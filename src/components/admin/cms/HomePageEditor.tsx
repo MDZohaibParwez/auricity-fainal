@@ -1,3 +1,4 @@
+import { authFetch } from '../../../utils/apiStore';
 import React, { useRef, useState } from 'react';
 import { useApp, HomePageSectionConfig } from '../../../context/AppContext';
 import { HomePageCanvas } from '../../home/HomePageCanvas';
@@ -118,7 +119,7 @@ export const HomePageEditor: React.FC = () => {
     setAiBusy(true);
     setAiResult('');
     try {
-      const res = await fetch('/api/ai/home-editor', {
+      const res = await authFetch('/api/ai/home-editor', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           instruction: instruction || 'Inspect the attached screenshot and apply the requested visual/content change.',

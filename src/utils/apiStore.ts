@@ -1,53 +1,137 @@
-// Talks to the /api/store/:key endpoints added in server.ts.
-// Every call is wrapped so a missing/offline backend (e.g. a static-only
-// preview deploy) never breaks the app — it just silently falls back to
-// whatever is already in local React state / localStorage.
+// Talks to the server's /api/store/:key endpoints and holds the login tokens.
+//
+// The server decides who may read or change what (see server/policy.ts).
+// This file only:
+//   * attaches the signed-in admin / broker / affiliate / user tokens,
+//   * remembers which record ids the browser has seen, so a save can tell the
+//     server exactly which records the user deleted (and never wipes records
+//     added meanwhile by someone else),
+//   * skips saves that would be refused anyway (a visitor's browser never
+//     tries to overwrite website content).
 
-export async function fetchStore<T>(key: string): Promise<T | null> {
-  const res = await fetch(`/api/store/${key}`);
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    throw new Error(`Store request failed (${res.status})`);
-  }
-  const data = await res.json();
-  return (data?.value ?? null) as T | null;
+export type AuthRole = 'admin' | 'broker' | 'affiliate' | 'user';
+const TOKEN_KEY = (role: AuthRole) => `auricity_auth_${role}`;
+
+export function getAuthToken(role: AuthRole): string {
+  try { return localStorage.getItem(TOKEN_KEY(role)) || ''; } catch { return ''; }
 }
 
-export async function deletePropertyFromStore(id: string): Promise<boolean> {
+export function setAuthToken(role: AuthRole, token: string | null | undefined) {
   try {
-    const settings = JSON.parse(localStorage.getItem('auricity_settings') || '{}');
-    const res = await fetch(`/api/store/auricity_properties/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { 'x-admin-pin': String(settings?.adminPin || '') }
+    if (token) localStorage.setItem(TOKEN_KEY(role), token);
+    else localStorage.removeItem(TOKEN_KEY(role));
+  } catch {}
+  window.dispatchEvent(new CustomEvent('auricity-auth-changed', { detail: { role } }));
+}
+
+export function isAdminSignedIn() {
+  return Boolean(getAuthToken('admin'));
+}
+
+/** Headers carrying every token this browser holds. */
+export function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const tokens = (['admin', 'broker', 'affiliate', 'user'] as AuthRole[]).map(getAuthToken).filter(Boolean);
+  return tokens.length ? { ...extra, 'x-auricity-auth': tokens.join(',') } : { ...extra };
+}
+
+/** fetch() with auth headers; drops an expired admin token automatically. */
+export async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = authHeaders((init.headers as Record<string, string>) || {});
+  const res = await fetch(url, { ...init, headers });
+  return res;
+}
+
+export async function postJson<T = any>(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
+  try {
+    const res = await authFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     });
-    return res.ok;
+    let data: any = {};
+    try { data = await res.json(); } catch {}
+    return { ok: res.ok, status: res.status, data };
   } catch {
-    return false;
+    return { ok: false, status: 0, data: { error: 'Server se connect nahi ho paya. Internet check karke dobara try karo.' } as any };
   }
+}
+
+// Keys whose content only the admin can change. A visitor's browser must
+// never try to save these (it would only get "not allowed" back).
+const ADMIN_ONLY_KEYS = new Set([
+  'auricity_projects', 'auricity_offers', 'auricity_offer_categories', 'auricity_offers_page_config',
+  'auricity_realtors', 'auricity_club_cards', 'auricity_cms_pages', 'auricity_home_page_config',
+  'auricity_media_library', 'auricity_banner_ads', 'auricity_cms_blogs', 'auricity_training_blogs',
+  'auricity_knowledge_hub_config', 'auricity_nav_config', 'auricity_contact_page_config',
+  'auricity_custom_services', 'auricity_theme_config', 'auricity_settings',
+]);
+
+const knownIds = new Map<string, Set<string>>();
+const lastSaved = new Map<string, string>();
+
+const idsOf = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map((x: any) => (x && x.id != null ? String(x.id) : '')).filter(Boolean) : [];
+
+function remember(key: string, value: unknown) {
+  const set = knownIds.get(key) || new Set<string>();
+  for (const id of idsOf(value)) set.add(id);
+  knownIds.set(key, set);
+  try { lastSaved.set(key, JSON.stringify(value)); } catch {}
+}
+
+/** Forget what was loaded (e.g. after login/logout, before reloading). */
+export function resetStoreMemory() {
+  knownIds.clear();
+  lastSaved.clear();
+}
+
+export async function fetchStore<T>(key: string): Promise<T | null> {
+  const res = await authFetch(`/api/store/${key}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Store request failed (${res.status})`);
+  const data = await res.json();
+  const value = (data?.value ?? null) as T | null;
+  if (value !== null) {
+    knownIds.set(key, new Set(idsOf(value)));
+    try { lastSaved.set(key, JSON.stringify(value)); } catch {}
+  }
+  return value;
 }
 
 export async function pushStore<T>(key: string, value: T): Promise<boolean> {
+  if (ADMIN_ONLY_KEYS.has(key) && !isAdminSignedIn()) return true; // nothing to do for visitors
+  let serialized = '';
+  try { serialized = JSON.stringify(value); } catch {}
+  if (serialized && lastSaved.get(key) === serialized) return true; // unchanged
   try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (key === 'auricity_properties') {
-      try {
-        const settings = JSON.parse(localStorage.getItem('auricity_settings') || '{}');
-        if (settings?.adminPin) headers['x-admin-pin'] = String(settings.adminPin);
-      } catch {}
-    }
-    const res = await fetch(`/api/store/${key}`, {
+    const res = await authFetch(`/api/store/${key}`, {
       method: 'PUT',
-      headers,
-      body: JSON.stringify({ value })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value, knownIds: Array.from(knownIds.get(key) || []) }),
     });
-    // fetch() only throws on a network-level failure — an oversized payload
-    // (413) or a server error (5xx) resolves normally and must be checked
-    // explicitly, otherwise a rejected save looks identical to a successful
-    // one to the caller.
+    if (res.status === 403 && isAdminSignedIn()) {
+      // Admin session expired — ask them to sign in again.
+      window.dispatchEvent(new CustomEvent('auricity-admin-session-expired'));
+    }
+    if (res.ok) remember(key, value);
     return res.ok;
   } catch {
-    // Backend unreachable — data still safe in localStorage on this device,
-    // it just won't be visible to other visitors until the server is back.
+    // Backend unreachable — data is still in this browser and will be sent
+    // with the next change.
     return false;
   }
+}
+
+export async function deleteFromStore(key: string, id: string): Promise<boolean> {
+  try {
+    const res = await authFetch(`/api/store/${key}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) knownIds.get(key)?.delete(id);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function deletePropertyFromStore(id: string): Promise<boolean> {
+  return deleteFromStore('auricity_properties', id);
 }

@@ -10,6 +10,8 @@ export interface Principal {
   admin: boolean;
   brokerId?: string;
   affiliateId?: string;
+  /** The affiliate's public code (AUR-AF-...) that referrals are tagged with. */
+  affiliateCode?: string;
   userId?: string;
 }
 
@@ -51,14 +53,14 @@ export async function initAuthSecret(storage: Storage) {
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 
-export function signToken(role: Role, sub: string, ttlHours = 12): string {
+export function signToken(role: Role, sub: string, ttlHours = 12, extra?: string): string {
   if (!secret) throw new Error('auth secret not initialised');
-  const payload = b64url(JSON.stringify({ r: role, s: sub, e: Date.now() + ttlHours * 3600_000 }));
+  const payload = b64url(JSON.stringify({ r: role, s: sub, e: Date.now() + ttlHours * 3600_000, ...(extra ? { x: extra } : {}) }));
   const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-export function verifyToken(token: string): { role: Role; sub: string } | null {
+export function verifyToken(token: string): { role: Role; sub: string; extra?: string } | null {
   if (!secret || !token) return null;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
@@ -69,7 +71,7 @@ export function verifyToken(token: string): { role: Role; sub: string } | null {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (typeof data.e !== 'number' || data.e < Date.now()) return null;
-    return { role: data.r, sub: String(data.s) };
+    return { role: data.r, sub: String(data.s), extra: data.x ? String(data.x) : undefined };
   } catch {
     return null;
   }
@@ -84,7 +86,7 @@ export function getPrincipal(req: express.Request): Principal {
     if (!v) continue;
     if (v.role === 'admin') principal.admin = true;
     if (v.role === 'broker') principal.brokerId = v.sub;
-    if (v.role === 'affiliate') principal.affiliateId = v.sub;
+    if (v.role === 'affiliate') { principal.affiliateId = v.sub; principal.affiliateCode = v.extra; }
     if (v.role === 'user') principal.userId = v.sub;
   }
   return principal;

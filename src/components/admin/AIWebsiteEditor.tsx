@@ -1,3 +1,4 @@
+import { authFetch } from '../../utils/apiStore';
 import React, { useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { HomePageCanvas } from '../home/HomePageCanvas';
@@ -149,7 +150,7 @@ export const AIWebsiteEditor: React.FC = () => {
     if (!instruction && !image) return;
     setBusy(true); setResult('');
     try {
-      const res = await fetch('/api/ai/home-editor', {
+      const res = await authFetch('/api/ai/home-editor', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           instruction: instruction || 'Use the screenshot as the source of truth and make the requested visual change.',

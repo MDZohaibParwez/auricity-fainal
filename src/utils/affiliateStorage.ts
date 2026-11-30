@@ -1,3 +1,5 @@
+import { fetchStore, pushStore, postJson, setAuthToken } from './apiStore';
+
 export type AffiliateStatus = 'under_review' | 'approved' | 'rejected' | 'suspended';
 
 export interface AffiliateApplication {
@@ -159,7 +161,7 @@ export function normalizeAffiliateApp(raw: any): AffiliateApplication & {
   const city = String(raw?.city || raw?.basic?.city || 'Chhatrapati Sambhajinagar').trim();
   const state = String(raw?.state || raw?.basic?.state || 'Maharashtra').trim();
   const profession = String(raw?.profession || raw?.profile?.affiliateType || 'Referral Partner').trim();
-  const password = String(raw?.password || 'password123');
+  const password = raw?.password ? String(raw.password) : '';
   const referralCode = String(raw?.referralCode || Math.random().toString(36).slice(2, 8).toUpperCase());
 
   return {
@@ -209,51 +211,58 @@ export function normalizeAffiliateApp(raw: any): AffiliateApplication & {
   };
 }
 
-// Applications
+// Applications (cached copy of what this browser may see: admin all, affiliate own)
 export function getAffiliateApplications(): AffiliateApplication[] {
   try {
     const raw = localStorage.getItem(APPS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map(normalizeAffiliateApp);
-      }
-    }
-  } catch {}
-  const defaults = INITIAL_AFFILIATE_APPS.map(normalizeAffiliateApp);
-  localStorage.setItem(APPS_KEY, JSON.stringify(defaults));
-  return defaults;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeAffiliateApp) : [];
+  } catch {
+    return [];
+  }
 }
 
-export function saveAffiliateApplications(apps: AffiliateApplication[]): void {
+function cacheAffiliateApplications(apps: any[]) {
+  try { localStorage.setItem(APPS_KEY, JSON.stringify(apps.map(a => ({ ...a, password: undefined })))); } catch {}
+}
+
+export async function refreshAffiliateApplications(): Promise<AffiliateApplication[]> {
   try {
-    const normalized = apps.map(normalizeAffiliateApp);
-    localStorage.setItem(APPS_KEY, JSON.stringify(normalized));
-    fetch(`/api/store/${APPS_KEY}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: normalized })
-    }).catch(() => {});
-  } catch {}
+    const value = await fetchStore<any[]>(APPS_KEY);
+    const list = Array.isArray(value) ? value.map(normalizeAffiliateApp) : [];
+    cacheAffiliateApplications(list);
+    return list;
+  } catch {
+    return getAffiliateApplications();
+  }
 }
 
-export function addAffiliateApplication(app: AffiliateApplication): void {
-  const all = getAffiliateApplications();
-  const cleanEmail = (app.email || (app as any).basic?.email || '').toLowerCase().trim();
-  const cleanMobile = (app.mobile || (app as any).basic?.mobile || '').replace(/[^0-9]/g, '');
-  
-  const filtered = all.filter(a => {
-    const aEmail = (a.email || (a as any).basic?.email || '').toLowerCase().trim();
-    const aMobile = (a.mobile || (a as any).basic?.mobile || '').replace(/[^0-9]/g, '');
-    const isSameEmail = cleanEmail && aEmail === cleanEmail;
-    const isSameMobile = cleanMobile && aMobile === cleanMobile;
-    const isSameId = a.id === app.id || a.affiliateId === app.affiliateId;
-    return !(isSameEmail || isSameMobile || isSameId);
-  });
-  
-  const normalizedApp = normalizeAffiliateApp(app);
-  const next = [normalizedApp, ...filtered];
-  saveAffiliateApplications(next);
+export function saveAffiliateApplications(apps: AffiliateApplication[]): Promise<boolean> {
+  const normalized = apps.map(normalizeAffiliateApp).map(a => ({ ...a, password: a.password || undefined }));
+  cacheAffiliateApplications(normalized);
+  return pushStore(APPS_KEY, normalized);
+}
+
+/** Sends a new affiliate application to the server (password is hashed there). */
+export async function addAffiliateApplication(app: any, password?: string): Promise<{ ok: boolean; error?: string; record?: AffiliateApplication }> {
+  const pw = password || app?.password || '';
+  const record = { ...normalizeAffiliateApp({ ...app, password: undefined }), ...app, password: undefined };
+  const { ok, data } = await postJson<{ record?: any }>('/api/auth/affiliate/register', { record, password: pw });
+  if (!ok) return { ok: false, error: data?.error || 'Application could not be submitted. Please try again.' };
+  const saved = normalizeAffiliateApp(data.record || record);
+  cacheAffiliateApplications([saved, ...getAffiliateApplications().filter(a => a.id !== saved.id)]);
+  return { ok: true, record: saved };
+}
+
+export async function loginAffiliate(identifier: string, password: string): Promise<{ ok: boolean; approved?: boolean; app?: AffiliateApplication; error?: string; status?: number }> {
+  const { ok, status, data } = await postJson<{ record?: any; approved?: boolean; token?: string }>('/api/auth/affiliate/login', { login: identifier, password });
+  if (!ok) return { ok: false, error: data?.error, status };
+  const app = normalizeAffiliateApp(data.record);
+  if (data.approved && data.token) {
+    setAuthToken('affiliate', data.token);
+    setCurrentAffiliate(app);
+  }
+  return { ok: true, approved: Boolean(data.approved), app };
 }
 
 export function updateAffiliateApplicationStatus(
@@ -285,24 +294,27 @@ export function updateAffiliateApplicationStatus(
 export function getAffiliateReferrals(): AffiliatePropertyReferral[] {
   try {
     const raw = localStorage.getItem(REFS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
-  localStorage.setItem(REFS_KEY, JSON.stringify(INITIAL_AFFILIATE_REFERRALS));
-  return INITIAL_AFFILIATE_REFERRALS;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function refreshAffiliateReferrals(): Promise<AffiliatePropertyReferral[]> {
+  try {
+    const value = await fetchStore<AffiliatePropertyReferral[]>(REFS_KEY);
+    const list = Array.isArray(value) ? value : [];
+    try { localStorage.setItem(REFS_KEY, JSON.stringify(list)); } catch {}
+    return list;
+  } catch {
+    return getAffiliateReferrals();
+  }
 }
 
 export function saveAffiliateReferrals(refs: AffiliatePropertyReferral[]): void {
-  try {
-    localStorage.setItem(REFS_KEY, JSON.stringify(refs));
-    fetch(`/api/store/${REFS_KEY}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: refs })
-    }).catch(() => {});
-  } catch {}
+  try { localStorage.setItem(REFS_KEY, JSON.stringify(refs)); } catch {}
+  void pushStore(REFS_KEY, refs);
 }
 
 export function addAffiliateReferral(ref: AffiliatePropertyReferral): void {
@@ -348,6 +360,7 @@ export function getCurrentAffiliate(): AffiliateApplication | null {
 export function setCurrentAffiliate(app: AffiliateApplication | null): void {
   if (!app) {
     localStorage.removeItem(SESSION_KEY);
+    setAuthToken('affiliate', null);
   } else {
     localStorage.setItem(SESSION_KEY, JSON.stringify(app));
   }

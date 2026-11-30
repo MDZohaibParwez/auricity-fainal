@@ -36,10 +36,9 @@ export const SuperAdminPinModal: React.FC = () => {
     }
 
     setLoading(true);
-    setTimeout(() => {
+    void verifyAdminPin(pin).then(({ ok, error: serverError }) => {
       setLoading(false);
-      const isValid = verifyAdminPin(pin);
-      if (isValid) {
+      if (ok) {
         confetti({
           particleCount: 70,
           spread: 60,
@@ -57,10 +56,10 @@ export const SuperAdminPinModal: React.FC = () => {
       } else {
         const nextAttempts = attempts + 1;
         setAttempts(nextAttempts);
-        setError(`Invalid administrative PIN. (${5 - nextAttempts} attempts remaining)`);
+        setError(serverError || `Invalid administrative PIN. (${5 - nextAttempts} attempts remaining)`);
         showToast('Incorrect Super Admin PIN', 'error');
       }
-    }, 400);
+    });
   };
 
   return (
@@ -91,7 +90,7 @@ export const SuperAdminPinModal: React.FC = () => {
             Super Admin Access
           </h3>
           <p className="text-xs text-[#64748B] max-w-xs mx-auto">
-            Authorized administrators only. Enter your secure master PIN (e.g. 9999) to unlock the central administrative hub.
+            Authorized administrators only. Enter your secure master PIN to unlock the central administrative hub.
           </p>
         </div>
 

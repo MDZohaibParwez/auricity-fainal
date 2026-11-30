@@ -33,7 +33,6 @@ export interface KeyPolicy {
 
 const now = () => new Date().toISOString();
 const isBroker = (p: Principal) => Boolean(p.brokerId);
-const isAffiliate = (p: Principal) => Boolean(p.affiliateId);
 
 const propertyOwnedBy = (v: any, p: Principal) =>
   Boolean(p.brokerId) && (v?.brokerId === p.brokerId || v?.listedBy?.id === p.brokerId);
@@ -129,9 +128,9 @@ export const POLICIES: Record<string, KeyPolicy> = {
   auricity_affiliate_referrals_v1: {
     kind: 'inbox',
     insertPerHour: 30,
-    canInsert: isAffiliate,
-    ownerOf: (v, p) => Boolean(p.affiliateId) && v?.affiliateId === p.affiliateId,
-    prepareInsert: (v, p) => ({ ...v, affiliateId: p.affiliateId, dealStatus: 'Open', payoutStatus: 'Pending', submittedAt: v?.submittedAt || now() }),
+    canInsert: p => Boolean(p.affiliateCode),
+    ownerOf: (v, p) => Boolean(p.affiliateCode) && v?.affiliateId === p.affiliateCode,
+    prepareInsert: (v, p) => ({ ...v, affiliateId: p.affiliateCode, dealStatus: 'Open', payoutStatus: 'Pending', submittedAt: v?.submittedAt || now() }),
     // Affiliates may edit their own referral details but never deal / payout status.
     prepareOwnerUpdate: (existing, incoming) => ({
       ...incoming,

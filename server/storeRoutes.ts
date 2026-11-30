@@ -92,7 +92,7 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     const isColl = await storage.hasCollection(key);
     if (!isColl) {
       const doc = await storage.getDoc(key);
-      if (doc === undefined) return undefined;
+      if (doc === undefined) return policy.kind === 'content' ? undefined : [];
       if (p.admin) {
         if (key === 'auricity_settings') return policy.publicView ? policy.publicView(doc) : doc;
         return doc;
@@ -123,9 +123,9 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     if (!VALID_KEY.test(key) || !policy) return res.status(404).json({ error: 'Not found' });
     try {
       const value = await readFor(key, policy, getPrincipal(req));
-      if (value === undefined) return res.status(404).json({ error: 'Not found' });
       res.setHeader('Cache-Control', 'no-store');
-      return res.json({ key, value });
+      // Nothing saved yet -> value: null (the site then uses its built-in defaults).
+      return res.json({ key, value: value === undefined ? null : value });
     } catch (err) {
       console.error(`[store] read ${key} failed`, err);
       return res.status(500).json({ error: 'Failed to read data' });
@@ -373,7 +373,7 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
         ok: true,
         record,
         approved,
-        token: approved ? signToken(kind, rec.id, kind === 'user' ? 24 * 30 : 24) : undefined,
+        token: approved ? signToken(kind, rec.id, kind === 'user' ? 24 * 30 : 24, kind === 'affiliate' ? String(record.affiliateId || '') : undefined) : undefined,
       });
     } catch (err) {
       console.error(`[auth] ${kind} login failed`, err);

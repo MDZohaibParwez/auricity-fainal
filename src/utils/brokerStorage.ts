@@ -1,3 +1,5 @@
+import { fetchStore, pushStore, postJson, setAuthToken } from './apiStore';
+
 export type BrokerStatus = 'under_review' | 'approved' | 'rejected' | 'more_information_required';
 
 export interface BrokerDocument {
@@ -169,7 +171,7 @@ export function normalizeBrokerAccount(raw: any): BrokerAccount {
     updatedAt: raw?.updatedAt || new Date().toISOString(),
     reviewedAt: raw?.reviewedAt,
     reviewerNotes: raw?.reviewerNotes,
-    password: raw?.password || 'password123',
+    password: raw?.password || undefined,
     reraNumber: raw?.reraNumber || '',
     rating: typeof raw?.rating === 'number' ? raw.rating : 4.8,
     dealsClosed: typeof raw?.dealsClosed === 'number' ? raw.dealsClosed : 0,
@@ -206,54 +208,63 @@ export function normalizeBrokerAccount(raw: any): BrokerAccount {
   };
 }
 
+/** Broker profiles this browser may see (admin: all, broker: own), from the last server load. */
 export function getBrokerApplications(): BrokerAccount[] {
   try {
     const raw = localStorage.getItem(BROKER_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map(normalizeBrokerAccount);
-      }
-    }
-    const defaults = INITIAL_BROKER_ACCOUNTS.map(normalizeBrokerAccount);
-    localStorage.setItem(BROKER_STORAGE_KEY, JSON.stringify(defaults));
-    return defaults;
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeBrokerAccount) : [];
   } catch {
-    return INITIAL_BROKER_ACCOUNTS.map(normalizeBrokerAccount);
+    return [];
   }
 }
 
-export async function saveBrokerApplications(apps: BrokerAccount[]): Promise<void> {
+function cacheBrokerApplications(apps: BrokerAccount[]) {
   try {
-    const normalized = apps.map(normalizeBrokerAccount);
-    localStorage.setItem(BROKER_STORAGE_KEY, JSON.stringify(normalized));
-    await fetch(`/api/store/${BROKER_STORAGE_KEY}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: normalized })
-    }).catch(() => {});
-  } catch (err) {
-    console.warn('Failed to persist broker applications:', err);
+    // Passwords are never kept in the browser.
+    localStorage.setItem(BROKER_STORAGE_KEY, JSON.stringify(apps.map(a => ({ ...a, password: undefined }))));
+  } catch {}
+}
+
+/** Loads the latest broker profiles from the server. */
+export async function refreshBrokerApplications(): Promise<BrokerAccount[]> {
+  try {
+    const value = await fetchStore<any[]>(BROKER_STORAGE_KEY);
+    const list = Array.isArray(value) ? value.map(normalizeBrokerAccount) : [];
+    cacheBrokerApplications(list);
+    return list;
+  } catch {
+    return getBrokerApplications();
   }
 }
 
-export function addBrokerApplication(app: BrokerAccount): void {
-  const current = getBrokerApplications();
-  const cleanEmail = (app.personal?.email || '').toLowerCase().trim();
-  const cleanMobile = (app.personal?.mobile || '').replace(/[^0-9]/g, '');
+export async function saveBrokerApplications(apps: BrokerAccount[]): Promise<boolean> {
+  const normalized = apps.map(normalizeBrokerAccount);
+  cacheBrokerApplications(normalized);
+  return pushStore(BROKER_STORAGE_KEY, normalized.map(a => (a.password ? a : { ...a, password: undefined })));
+}
 
-  const filtered = current.filter(a => {
-    const aEmail = (a.personal?.email || '').toLowerCase().trim();
-    const aMobile = (a.personal?.mobile || '').replace(/[^0-9]/g, '');
-    const isSameEmail = cleanEmail && aEmail === cleanEmail;
-    const isSameMobile = cleanMobile && aMobile === cleanMobile;
-    const isSameId = a.id === app.id || a.applicationId === app.applicationId;
-    return !(isSameEmail || isSameMobile || isSameId);
-  });
+/** Submits a new broker registration to the server. */
+export async function addBrokerApplication(app: BrokerAccount): Promise<{ ok: boolean; error?: string; record?: BrokerAccount }> {
+  const password = app.password || '';
+  const record = normalizeBrokerAccount({ ...app, password: undefined });
+  const { ok, data } = await postJson<{ record?: BrokerAccount }>('/api/auth/broker/register', { record: { ...record, password: undefined }, password });
+  if (!ok) return { ok: false, error: data?.error || 'Registration failed. Please try again.' };
+  const saved = normalizeBrokerAccount(data.record || record);
+  cacheBrokerApplications([saved, ...getBrokerApplications().filter(a => a.id !== saved.id)]);
+  return { ok: true, record: saved };
+}
 
-  const normalized = normalizeBrokerAccount(app);
-  const updated = [normalized, ...filtered];
-  saveBrokerApplications(updated);
+/** Signs a broker in. Only approved brokers receive a session. */
+export async function loginBroker(identifier: string, password: string): Promise<{ ok: boolean; approved?: boolean; account?: BrokerAccount; error?: string; status?: number }> {
+  const { ok, status, data } = await postJson<{ record?: any; approved?: boolean; token?: string }>('/api/auth/broker/login', { login: identifier, password });
+  if (!ok) return { ok: false, error: data?.error, status };
+  const account = normalizeBrokerAccount(data.record);
+  if (data.approved && data.token) {
+    setAuthToken('broker', data.token);
+    setCurrentBroker(account);
+  }
+  return { ok: true, approved: Boolean(data.approved), account };
 }
 
 export function updateBrokerAccount(id: string, patch: Partial<BrokerAccount>): BrokerAccount | null {
@@ -312,4 +323,5 @@ export function clearCurrentBroker(): void {
   try {
     localStorage.removeItem(CURRENT_BROKER_KEY);
   } catch {}
+  setAuthToken('broker', null);
 }

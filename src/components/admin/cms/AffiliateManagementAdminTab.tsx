@@ -5,6 +5,8 @@ import {
   saveAffiliateApplications, 
   updateAffiliateApplicationStatus,
   getAffiliateReferrals, 
+  refreshAffiliateApplications,
+  refreshAffiliateReferrals,
   saveAffiliateReferrals, 
   updateAffiliateReferral,
   AffiliateApplication, 
@@ -61,6 +63,14 @@ export const AffiliateManagementAdminTab: React.FC = () => {
     setApplications(getAffiliateApplications());
     setReferrals(getAffiliateReferrals());
   };
+
+  // Load the latest applications and referrals from the server.
+  useEffect(() => {
+    void Promise.all([refreshAffiliateApplications(), refreshAffiliateReferrals()]).then(([apps, refs]) => {
+      setApplications(apps);
+      setReferrals(refs);
+    });
+  }, []);
 
   const handleApproveApp = (app: AffiliateApplication) => {
     updateAffiliateApplicationStatus(app.id, 'approved', 'Approved by admin. Full referral portal access granted.');

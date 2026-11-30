@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
-  getAffiliateApplications, 
-  setCurrentAffiliate, 
+  loginAffiliate, 
   AffiliateApplication 
 } from '../../utils/affiliateStorage';
 import { 
@@ -44,33 +43,14 @@ export const AffiliateLogin: React.FC = () => {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      const apps = getAffiliateApplications();
-      const match = apps.find(a => 
-        a.email.toLowerCase() === cleanIdentifier || 
-        a.mobile.replace(/[^0-9]/g, '') === cleanIdentifier.replace(/[^0-9]/g, '') ||
-        a.affiliateId.toLowerCase() === cleanIdentifier
-      );
-
-      if (!match) {
+    void loginAffiliate(cleanIdentifier, cleanPassword).then(result => {
+      if (!result.ok || !result.app) {
         setLoading(false);
-        setStatusNotice({ type: 'not_found' });
-        showToast('No affiliate account found with these credentials.', 'error');
+        if (result.status === 401) setStatusNotice({ type: 'not_found' });
+        showToast(result.error || 'Login failed. Please try again.', 'error');
         return;
       }
-
-      if (match.password && match.password !== cleanPassword) {
-        setLoading(false);
-        showToast('Invalid password. Please check your credentials.', 'error');
-        return;
-      }
-
-      // Check Application Approval Status
-      if (match.status === 'under_review') {
-        setLoading(false);
-        setStatusNotice({ type: 'under_review', app: match });
-        return;
-      }
+      const match = result.app;
 
       if (match.status === 'rejected' || match.status === 'suspended') {
         setLoading(false);
@@ -78,24 +58,17 @@ export const AffiliateLogin: React.FC = () => {
         return;
       }
 
+      if (!result.approved) {
+        setLoading(false);
+        setStatusNotice({ type: 'under_review', app: match });
+        return;
+      }
+
       // Approved!
-      setCurrentAffiliate(match);
       setLoading(false);
       showToast(`Welcome back, ${match.fullName}!`, 'success');
       setActiveView('affiliate-dashboard');
-    }, 400);
-  };
-
-  const handleQuickDemoLogin = (email: string) => {
-    const apps = getAffiliateApplications();
-    const app = apps.find(a => a.email.toLowerCase() === email.toLowerCase());
-    if (app) {
-      setIdentifier(app.mobile);
-      setPassword(app.password || 'password123');
-      setCurrentAffiliate(app);
-      showToast(`Logged in as ${app.fullName} (Demo)`, 'success');
-      setActiveView('affiliate-dashboard');
-    }
+    });
   };
 
   return (
@@ -229,35 +202,6 @@ export const AffiliateLogin: React.FC = () => {
           </div>
         </div>
 
-        {/* Demo Fast-Switch Box */}
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-xs space-y-2">
-          <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-            Quick Test Accounts
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <button
-              onClick={() => handleQuickDemoLogin('sunil.shinde@auricitypartners.in')}
-              className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-400 text-left font-bold text-slate-800 text-[11px] shadow-xs flex items-center justify-between"
-            >
-              <span>Sunil Shinde <span className="text-[10px] text-emerald-600 font-extrabold">(Approved)</span></span>
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            </button>
-
-            <button
-              onClick={() => {
-                setIdentifier('9423188776');
-                setPassword('password123');
-                const apps = getAffiliateApplications();
-                const app = apps.find(a => a.mobile === '9423188776');
-                if (app) setStatusNotice({ type: 'under_review', app });
-              }}
-              className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-amber-400 text-left font-bold text-slate-800 text-[11px] shadow-xs flex items-center justify-between"
-            >
-              <span>Pooja Joshi <span className="text-[10px] text-amber-600 font-extrabold">(Under Review)</span></span>
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { fetchStore, pushStore, deletePropertyFromStore } from '../utils/apiStore';
+import { fetchStore, pushStore, deletePropertyFromStore, authHeaders, getAuthToken, setAuthToken, isAdminSignedIn, postJson, resetStoreMemory } from '../utils/apiStore';
 import { 
   Property, 
   Project,
@@ -82,7 +82,8 @@ interface AppContextType {
   setCurrentUser: (user: UserProfile | null) => void;
   showPinModal: boolean;
   setShowPinModal: (show: boolean) => void;
-  verifyAdminPin: (pin: string) => boolean;
+  verifyAdminPin: (pin: string) => Promise<{ ok: boolean; error?: string }>;
+  logoutAdmin: () => void;
 
   // Selected Details Navigation
   selectedPropertyId: string | null;
@@ -244,7 +245,7 @@ interface AppContextType {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
-  adminPin: '9999',
+  adminPin: '',
   supportPhone: '+91 8010506030',
   supportEmail: 'support@auricity.com',
   officeAddress: 'CIDCO Cannaught Place & Jalna Road, Chhatrapati Sambhajinagar, MH 431005',
@@ -353,7 +354,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try { window.history.pushState({ type: 'view', view }, '', nextPath); } catch {}
     }
   };
-  const [activeRole, setActiveRole] = useState<'public' | 'broker' | 'admin'>('public');
+  const [activeRole, setActiveRoleState] = useState<'public' | 'broker' | 'admin'>(() => (isAdminSignedIn() ? 'admin' : 'public'));
+  // Switching back to the public site signs the admin out on this device.
+  const setActiveRole = (role: 'public' | 'broker' | 'admin') => {
+    if (role === 'public' && getAuthToken('admin')) setAuthToken('admin', null);
+    setActiveRoleState(role);
+  };
+  const logoutAdmin = () => {
+    setAuthToken('admin', null);
+    setActiveRoleState('public');
+  };
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
       const saved = localStorage.getItem('auricity_current_user');
@@ -745,6 +755,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     const hydrate = async () => {
+      resetStoreMemory();
       await Promise.all(
         Object.entries(setters).map(async ([key, setter]) => {
           try {
@@ -753,6 +764,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (key === 'auricity_properties' && Array.isArray(value)) {
                 const normalized = value.map((p: any) => normalizeProperty(p));
                 setter(Array.from(new Map(normalized.map((p: Property) => [p.id, p])).values()));
+              } else if (key === 'auricity_settings' && value && typeof value === 'object') {
+                setter((prev: AppSettings) => ({ ...DEFAULT_SETTINGS, ...value, adminPin: prev?.adminPin || '' }));
               } else {
                 setter(value);
               }
@@ -765,20 +778,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       hydratedRef.current = true;
     };
+    // Reload everything when someone signs in or out: an admin / broker
+    // sees more data (leads, applications ...) than a visitor.
+    const onAuthChanged = () => {
+      hydratedRef.current = false;
+      void hydrate();
+    };
+    const onAdminExpired = () => {
+      setAuthToken('admin', null);
+      setActiveRoleState('public');
+      showToast('Admin session expire ho gaya — dobara PIN daal ke login karo. Last change save nahi hua.', 'error');
+      setShowPinModal(true);
+    };
+    window.addEventListener('auricity-auth-changed', onAuthChanged);
+    window.addEventListener('auricity-admin-session-expired', onAdminExpired);
+
+    // Restore an admin session after a page refresh only if the server still accepts it.
+    if (getAuthToken('admin')) {
+      fetch('/api/auth/admin/check', { headers: authHeaders() })
+        .then(r => r.json())
+        .then(d => { if (!d?.admin) { setAuthToken('admin', null); setActiveRoleState('public'); } })
+        .catch(() => {});
+    }
+
     const idle = (window as any).requestIdleCallback;
+    let cancel: () => void;
     if (typeof idle === 'function') {
       const id = idle(hydrate, { timeout: 1200 });
-      return () => (window as any).cancelIdleCallback?.(id);
+      cancel = () => (window as any).cancelIdleCallback?.(id);
+    } else {
+      const timer = window.setTimeout(hydrate, 350);
+      cancel = () => window.clearTimeout(timer);
     }
-    const timer = window.setTimeout(hydrate, 350);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancel();
+      window.removeEventListener('auricity-auth-changed', onAuthChanged);
+      window.removeEventListener('auricity-admin-session-expired', onAdminExpired);
+    };
   }, []);
 
   useEffect(() => {
     if (activeRole !== 'admin') return;
-    fetch('/api/contact/messages', { headers: { 'x-admin-pin': String(settings.adminPin || '') } })
+    fetch('/api/contact/messages', { headers: authHeaders() })
       .then(r => r.ok ? r.json() : null).then(data => { if (Array.isArray(data?.value)) setContactMessages(data.value); }).catch(() => {});
-  }, [activeRole, settings.adminPin]);
+  }, [activeRole]);
 
   // Push a collection to the shared server store and — unlike before — tell
   // the admin when it didn't actually save (oversized payload, server down,
@@ -968,6 +1011,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) { warnIfStorageFull(e, 'Leads'); }
     if (hydratedRef.current) syncToServer('auricity_leads', leads, 'Leads');
   }, [leads]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('auricity_service_provider_registrations', JSON.stringify(serviceProviderRegistrations));
+    } catch (e) { warnIfStorageFull(e, 'Service provider registrations'); }
+    if (hydratedRef.current) syncToServer('auricity_service_provider_registrations', serviceProviderRegistrations, 'Service provider registrations');
+  }, [serviceProviderRegistrations]);
 
   useEffect(() => {
     try {
@@ -1498,11 +1548,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateContactMessage = (id: string, updates: Partial<ContactMessage>) => {
     const nextUpdates = { ...updates, updatedAt: new Date().toISOString() };
     setContactMessages(prev => prev.map(m => m.id === id ? { ...m, ...nextUpdates } : m));
-    fetch(`/api/contact/messages/${encodeURIComponent(id)}`, { method:'PATCH', headers:{'Content-Type':'application/json','x-admin-pin':String(settings.adminPin||'')}, body:JSON.stringify(nextUpdates) }).catch(()=>{});
+    fetch(`/api/contact/messages/${encodeURIComponent(id)}`, { method:'PATCH', headers:authHeaders({'Content-Type':'application/json'}), body:JSON.stringify(nextUpdates) }).catch(()=>{});
   };
   const deleteContactMessage = (id: string) => {
     setContactMessages(prev => prev.filter(m => m.id !== id));
-    fetch(`/api/contact/messages/${encodeURIComponent(id)}`, { method:'DELETE', headers:{'x-admin-pin':String(settings.adminPin||'')} }).catch(()=>{});
+    fetch(`/api/contact/messages/${encodeURIComponent(id)}`, { method:'DELETE', headers:authHeaders() }).catch(()=>{});
   };
 
   // Settings Actions
@@ -1511,10 +1561,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Super Admin PIN Verification
-  const verifyAdminPin = (pin: string) => {
+  const verifyAdminPin = async (pin: string) => {
     const enteredPin = pin.trim();
-    const configuredPin = String(settings.adminPin || DEFAULT_SETTINGS.adminPin).trim();
-    return enteredPin.length > 0 && enteredPin === configuredPin;
+    if (!enteredPin) return { ok: false };
+    const { ok, data } = await postJson<{ token?: string }>('/api/auth/admin/login', { pin: enteredPin });
+    if (ok && data?.token) {
+      setAuthToken('admin', data.token);
+      return { ok: true };
+    }
+    return { ok: false, error: data?.error };
   };
 
   return (
@@ -1529,6 +1584,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showPinModal,
         setShowPinModal,
         verifyAdminPin,
+        logoutAdmin,
         searchParams,
         setSearchParams,
         localitiesList,

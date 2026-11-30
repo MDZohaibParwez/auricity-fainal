@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
-  getBrokerApplications, 
-  setCurrentBroker, 
   BrokerAccount,
-  approveBrokerAccount
+  loginBroker
 } from '../../utils/brokerStorage';
 import { 
   Building2, 
@@ -51,43 +49,33 @@ export const BrokerLogin: React.FC = () => {
 
     setLoading(true);
 
-    setTimeout(() => {
-      const accounts = getBrokerApplications();
-      const match = accounts.find(a => 
-        a.personal.email.toLowerCase() === cleanId || 
-        a.personal.mobile.replace(/[^0-9]/g, '') === cleanId.replace(/[^0-9]/g, '') ||
-        a.applicationId.toLowerCase() === cleanId
-      );
-
-      if (!match) {
+    void loginBroker(cleanId, cleanPass).then(result => {
+      if (!result.ok || !result.account) {
         setLoading(false);
-        setStatusNotice({ type: 'not_found' });
-        showToast('No broker account found with these credentials.', 'error');
+        if (result.status === 401) {
+          setStatusNotice({ type: 'not_found' });
+          showToast(result.error || 'Incorrect mobile/email or password.', 'error');
+        } else {
+          showToast(result.error || 'Login failed. Please try again.', 'error');
+        }
         return;
       }
-
-      // If user registered with a custom password, check it (or default sample password)
-      if (match.password && match.password !== cleanPass) {
-        setLoading(false);
-        showToast('Incorrect password. Please verify and try again.', 'error');
-        return;
-      }
+      const match = result.account;
 
       // Check Status
-      if (match.status === 'under_review') {
-        setLoading(false);
-        setStatusNotice({ type: 'under_review', account: match });
-        return;
-      }
-
       if (match.status === 'rejected') {
         setLoading(false);
         setStatusNotice({ type: 'rejected', account: match });
         return;
       }
 
+      if (!result.approved) {
+        setLoading(false);
+        setStatusNotice({ type: 'under_review', account: match });
+        return;
+      }
+
       // Approved! Successful login
-      setCurrentBroker(match);
       setActiveRole('broker');
       setCurrentUser({
         id: match.id,
@@ -109,34 +97,7 @@ export const BrokerLogin: React.FC = () => {
       setLoading(false);
       showToast(`Welcome back, ${match.personal.fullName}!`, 'success');
       setActiveView('broker-dashboard');
-    }, 350);
-  };
-
-  const handleInstantApproveAndLogin = (account: BrokerAccount) => {
-    const updated = approveBrokerAccount(account.id, 'Instant Approved via Admin/Demo');
-    if (updated) {
-      setCurrentBroker(updated);
-      setActiveRole('broker');
-      setCurrentUser({
-        id: updated.id,
-        name: updated.personal.fullName,
-        email: updated.personal.email,
-        phone: updated.personal.mobile,
-        role: 'realtor',
-        city: updated.personal.city,
-        createdAt: updated.submittedAt,
-        isVerified: true
-      } as any);
-      confetti({ particleCount: 50, spread: 60 });
-      showToast(`Broker "${updated.personal.fullName}" approved & logged in!`, 'success');
-      setActiveView('broker-dashboard');
-    }
-  };
-
-  const fillQuickDemo = (mobile: string, pass: string) => {
-    setIdentifier(mobile);
-    setPassword(pass);
-    setStatusNotice(null);
+    });
   };
 
   return (
@@ -185,14 +146,6 @@ export const BrokerLogin: React.FC = () => {
                 <MessageCircle className="w-4 h-4" />
                 <span>Message Admin on WhatsApp for Instant Approval</span>
               </a>
-
-              <button
-                type="button"
-                onClick={() => handleInstantApproveAndLogin(statusNotice.account!)}
-                className="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer text-center"
-              >
-                Instant Test Approval (Demo Mode)
-              </button>
             </div>
           </div>
         )}
@@ -265,7 +218,6 @@ export const BrokerLogin: React.FC = () => {
                 <label className="block text-xs font-black text-slate-800 uppercase tracking-wider">
                   Password <span className="text-red-500">*</span>
                 </label>
-                <span className="text-[11px] text-slate-400 font-medium">Default: password123</span>
               </div>
               <div className="relative">
                 <input
@@ -303,38 +255,6 @@ export const BrokerLogin: React.FC = () => {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Pre-fills */}
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Quick Test Demo Accounts:
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => fillQuickDemo('9822019988', 'password123')}
-                className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-left transition-all cursor-pointer"
-              >
-                <div className="font-black text-emerald-900 flex items-center justify-between">
-                  <span>Rameshwar Patil</span>
-                  <span className="text-[9px] bg-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded font-black">Approved</span>
-                </div>
-                <div className="text-[10px] text-emerald-700">Mob: 9822019988 • Pass: password123</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillQuickDemo('9422114455', 'password123')}
-                className="p-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-left transition-all cursor-pointer"
-              >
-                <div className="font-black text-amber-900 flex items-center justify-between">
-                  <span>Ganesh Jadhav</span>
-                  <span className="text-[9px] bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded font-black">Under Review</span>
-                </div>
-                <div className="text-[10px] text-amber-700">Mob: 9422114455 • Pass: password123</div>
-              </button>
-            </div>
-          </div>
 
           {/* Register Callout */}
           <div className="text-center pt-2 space-y-2">

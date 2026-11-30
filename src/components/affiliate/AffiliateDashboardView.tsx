@@ -4,6 +4,7 @@ import {
   getCurrentAffiliate, 
   setCurrentAffiliate, 
   getAffiliateReferrals, 
+  refreshAffiliateReferrals,
   addAffiliateReferral,
   AffiliatePropertyReferral,
   AffiliateApplication,
@@ -66,10 +67,10 @@ export const AffiliateDashboardView: React.FC = () => {
   }, []);
 
   const loadMyReferrals = (affId: string) => {
-    const all = getAffiliateReferrals();
-    // Filter referrals submitted by this affiliate
-    const mine = all.filter(r => r.affiliateId === affId);
-    setReferrals(mine);
+    const pick = (all: AffiliatePropertyReferral[]) => all.filter(r => r.affiliateId === affId);
+    setReferrals(pick(getAffiliateReferrals()));
+    // The server only returns this affiliate's own referrals.
+    void refreshAffiliateReferrals().then(all => setReferrals(pick(all)));
   };
 
   const handleLogout = () => {

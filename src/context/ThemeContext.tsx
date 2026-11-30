@@ -1,3 +1,4 @@
+import { fetchStore, pushStore } from '../utils/apiStore';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export interface ThemeConfig {
@@ -213,6 +214,25 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     applyThemeVariablesToDOM(theme);
   }, [theme]);
 
+  // The live theme is shared from the server, so the admin's saved theme is
+  // what every visitor sees (previously it only changed the admin's browser).
+  useEffect(() => {
+    fetchStore<Partial<ThemeConfig>>('auricity_theme_config')
+      .then(remote => {
+        if (remote && typeof remote === 'object') {
+          const next = { ...DEFAULT_THEME_CONFIG, ...remote };
+          setTheme(next);
+          setPreviewTheme(next);
+          try { localStorage.setItem('auricity_theme_config', JSON.stringify(next)); } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const publishTheme = (cfg: ThemeConfig) => {
+    void pushStore('auricity_theme_config', cfg);
+  };
+
   const applyThemeVariablesToDOM = (cfg: ThemeConfig) => {
     const root = document.documentElement;
 
@@ -292,6 +312,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       localStorage.setItem('auricity_theme_config', JSON.stringify(next));
     } catch (e) {}
+    publishTheme(next);
     setIsDirty(false);
   };
 
@@ -300,6 +321,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       localStorage.setItem('auricity_theme_config', JSON.stringify(previewTheme));
     } catch (e) {}
+    publishTheme(previewTheme);
     setIsDirty(false);
   };
 
@@ -314,6 +336,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       localStorage.setItem('auricity_theme_config', JSON.stringify(DEFAULT_THEME_CONFIG));
     } catch (e) {}
+    publishTheme(DEFAULT_THEME_CONFIG);
     setIsDirty(false);
   };
 

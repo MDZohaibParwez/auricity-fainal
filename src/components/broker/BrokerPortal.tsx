@@ -20,8 +20,10 @@ import {
   updateBrokerAccount, 
   getCurrentBroker, 
   setCurrentBroker, 
-  clearCurrentBroker 
+  clearCurrentBroker,
+  refreshBrokerApplications
 } from '../../utils/brokerStorage';
+import { getAuthToken } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
 import confetti from 'canvas-confetti';
 
@@ -132,7 +134,16 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
     if (list.length > 0 && !selected) {
       setSelected(list[0]);
     }
-    setLoading(false);
+    let alive = true;
+    const reload = () => refreshBrokerApplications().then(fresh => {
+      if (!alive) return;
+      setApplications(fresh);
+      setSelected((prev: BrokerAccount | null) => (prev ? fresh.find(a => a.id === prev.id) || fresh[0] || null : fresh[0] || null));
+      setLoading(false);
+    });
+    void reload();
+    window.addEventListener('auricity-auth-changed', reload);
+    return () => { alive = false; window.removeEventListener('auricity-auth-changed', reload); };
   }, []);
 
   useEffect(() => {
@@ -271,10 +282,15 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         }
       };
 
-      addBrokerApplication(app);
-      const updatedList = getBrokerApplications();
-      setApplications(updatedList);
-      setSubmitted(app);
+      const result = await addBrokerApplication(app);
+      if (!result.ok) {
+        setSubmitting(false);
+        showToast(result.error || 'Registration failed. Please try again.', 'error');
+        if (/already exists/i.test(result.error || '')) setActiveView('broker-login');
+        return;
+      }
+      setApplications(getBrokerApplications());
+      setSubmitted(result.record || app);
       try {
         localStorage.removeItem(`${API_KEY}_draft`);
       } catch {}
@@ -287,7 +303,7 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
     } catch (err) {
       console.error('Broker submit error:', err);
       setSubmitting(false);
-      showToast('Broker registration recorded successfully.', 'success');
+      showToast('Registration submit nahi hua — internet check karke dobara try karo.', 'error');
     }
   };
 
@@ -1155,10 +1171,7 @@ function StatusPage({ applications, loading, go, onSelect, selected }: any) {
                         Your broker credentials have been activated. You can now log into your broker workspace to manage inventory, upload properties, and receive qualified buyer enquiries.
                       </p>
                       <button 
-                        onClick={() => {
-                          setCurrentBroker(selected);
-                          go('broker-dashboard');
-                        }} 
+                        onClick={() => go('broker-login')} 
                         className="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-5 py-2.5 rounded-xl text-xs cursor-pointer shadow-sm flex items-center space-x-2"
                       >
                         <span>Open My Broker Workspace</span>
@@ -1403,12 +1416,39 @@ function AdminPortal({
                       <KeyRound className="w-3.5 h-3.5" /> Broker Password Configured
                     </span>
                     <span className="text-[10px] bg-blue-200/80 px-2 py-0.5 rounded-full text-blue-900 font-mono">
-                      {selected.password ? selected.password : 'password123'}
+                      Encrypted on server
                     </span>
                   </div>
                   <p className="text-slate-600 text-[11px]">
                     Once approved, this broker can immediately log in using their phone (<strong>{selected.personal.mobile}</strong>) and password.
                   </p>
+                </div>
+
+                {/* Uploaded verification documents (private, admin only) */}
+                <div className="p-3 bg-white border border-slate-200 rounded-2xl text-xs space-y-2">
+                  <div className="font-black text-slate-800 uppercase tracking-wider text-[11px]">
+                    Verification Documents ({selected.verification?.documents?.length || 0})
+                  </div>
+                  {(selected.verification?.documents || []).length === 0 && (
+                    <p className="text-slate-500 text-[11px]">No documents uploaded.</p>
+                  )}
+                  {(selected.verification?.documents || []).map((d: BrokerDocument) => (
+                    <div key={d.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate text-slate-700">{d.name}</span>
+                      {d.storageKey ? (
+                        <a
+                          href={`/api/broker/documents/${d.storageKey}?auth=${encodeURIComponent(getAuthToken('admin'))}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 text-[#1E4FA8] font-bold hover:underline"
+                        >
+                          View
+                        </a>
+                      ) : (
+                        <span className="shrink-0 text-slate-400">Not uploaded</span>
+                      )}
+                    </div>
+                  ))}
                 </div>
 
                 {/* Action Box: Approve / Reject / WhatsApp */}

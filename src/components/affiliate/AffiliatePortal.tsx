@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft, BarChart3, Check, CheckCircle2, ChevronDown, Copy, Link2, LockKeyhole, MailCheck, ShieldCheck, Sparkles, TrendingUp, Users, X, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { addAffiliateApplication, normalizeAffiliateApp, getAffiliateApplications } from '../../utils/affiliateStorage';
+import { addAffiliateApplication, normalizeAffiliateApp, refreshAffiliateApplications, saveAffiliateApplications } from '../../utils/affiliateStorage';
 
 type Status='under_review'|'approved'|'rejected'|'more_information_required'|'suspended';
 type AffiliateType='Content Creator'|'Blogger'|'Social Media Creator'|'Digital Marketer'|'Website Owner'|'Community Owner'|'Real Estate Enthusiast'|'Referral Partner'|'Other';
@@ -15,31 +15,13 @@ const makeId=()=>`AUR-AF-${new Date().getFullYear()}-${Math.random().toString(36
 const makeCode=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 
 async function loadApps():Promise<Application[]>{
-  try{
-    const stored = getAffiliateApplications();
-    if (stored && stored.length > 0) return stored as unknown as Application[];
-    const r = await fetch(`/api/store/${KEY}`);
-    if(r.ok){
-      const d=await r.json();
-      const a=Array.isArray(d?.value)?d.value.map(normalizeAffiliateApp):[];
-      localStorage.setItem(KEY,JSON.stringify(a));
-      return a as unknown as Application[];
-    }
-  }catch{}
-  try{
-    const raw = JSON.parse(localStorage.getItem(KEY)||'[]');
-    return Array.isArray(raw) ? raw.map(normalizeAffiliateApp) as unknown as Application[] : [];
-  }catch{
-    return [];
-  }
+  // Admin gets every application, a signed-in affiliate only their own.
+  const list = await refreshAffiliateApplications();
+  return list as unknown as Application[];
 }
 
 async function saveApps(a:Application[]){
-  try {
-    const normalized = a.map(normalizeAffiliateApp);
-    localStorage.setItem(KEY,JSON.stringify(normalized));
-    await fetch(`/api/store/${KEY}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:normalized})}).catch(()=>{});
-  }catch{}
+  await saveAffiliateApplications(a.map(normalizeAffiliateApp) as any);
 }
 
 function Pill({status}:{status:Status}){const m:Record<Status,[string,string]>={under_review:['Under Review','bg-amber-50 text-amber-700 border-amber-200'],approved:['Approved','bg-emerald-50 text-emerald-700 border-emerald-200'],rejected:['Rejected','bg-red-50 text-red-700 border-red-200'],more_information_required:['More Information Required','bg-blue-50 text-blue-700 border-blue-200'],suspended:['Suspended','bg-slate-100 text-slate-700 border-slate-200']};const [l,c]=m[status];return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${c}`}><span className="h-1.5 w-1.5 rounded-full bg-current"/>{l}</span>}
@@ -227,27 +209,31 @@ export const AffiliatePortal:React.FC<{mode:'landing'|'register'|'status'|'dashb
         rewards: []
       };
 
-      // Save into both affiliateStorage and portal state
-      addAffiliateApplication({
-        id: newApp.id,
-        affiliateId: newApp.affiliateId,
-        status: 'under_review',
+      if (password.length < 6) {
+        setSubmitting(false);
+        showToast('Please choose a password of at least 6 characters in Step 4.', 'error');
+        return;
+      }
+
+      // Submit to the server (password is stored there as a secure hash)
+      const result = await addAffiliateApplication({
+        ...newApp,
         fullName: newApp.basic.fullName,
         email: newApp.basic.email,
         mobile: newApp.basic.mobile,
-        password: password || 'password123',
         city: newApp.basic.city,
         state: newApp.basic.state,
         profession: newApp.profile.affiliateType,
-        referralCode: newApp.referralCode,
-        submittedAt: now,
-        adminNotes: 'New application submitted via affiliate portal. Pending admin review.'
-      });
+      }, password);
+      if (!result.ok) {
+        setSubmitting(false);
+        showToast(result.error || 'Application could not be submitted. Please try again.', 'error');
+        return;
+      }
 
       const nextApps = [newApp, ...apps];
       setApps(nextApps);
       setSubmitted(newApp);
-      saveApps(nextApps);
 
       try {
         localStorage.removeItem(DRAFT);
@@ -259,7 +245,7 @@ export const AffiliatePortal:React.FC<{mode:'landing'|'register'|'status'|'dashb
     } catch (err) {
       console.error('Affiliate submission error:', err);
       setSubmitting(false);
-      showToast('Application recorded. Our team will review your application.', 'success');
+      showToast('Application submit nahi hua — internet check karke dobara try karo.', 'error');
     }
   };
 
