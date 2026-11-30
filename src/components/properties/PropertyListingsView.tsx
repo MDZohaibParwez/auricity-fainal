@@ -99,7 +99,7 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
     }).sort((a, b) => {
       if (sortBy === 'price-asc') return a.price - b.price;
       if (sortBy === 'price-desc') return b.price - a.price;
-      if (sortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+      if (sortBy === 'newest') return (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0);
       return 0; // recommended
     });
   }, [allProperties, typeFilter, categoryFilter, localityFilter, searchParams.listingType, selectedLocality, selectedBhk, selectedPropType, maxBudget, verifiedOnly, searchTerm, sortBy]);

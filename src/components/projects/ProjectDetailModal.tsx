@@ -33,7 +33,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
 
   const bhkDisplay = project.configurations && project.configurations.length > 0
     ? project.configurations.join(', ')
-    : project.bhkRange || '2, 3 BHK Luxury Residences';
+    : (project as any).bhkRange || '2, 3 BHK Luxury Residences';
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">

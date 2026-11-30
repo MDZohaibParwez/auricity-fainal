@@ -536,7 +536,7 @@ export const ServicesManager: React.FC = () => {
                           value={bk.status}
                           onChange={(e) => updateServiceBookingStatus(bk.id, e.target.value as any)}
                           className={`text-[11px] font-bold px-2 py-1 rounded-lg border outline-none cursor-pointer ${
-                            bk.status === 'confirmed' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
+                            (bk.status as string) === 'confirmed' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' :
                             bk.status === 'completed' ? 'bg-blue-50 text-blue-800 border-blue-300' :
                             bk.status === 'cancelled' ? 'bg-rose-50 text-rose-800 border-rose-300' :
                             'bg-amber-50 text-amber-800 border-amber-300'

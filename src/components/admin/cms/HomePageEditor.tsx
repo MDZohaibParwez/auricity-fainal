@@ -193,7 +193,7 @@ export const HomePageEditor: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0"><Sparkles className="w-5 h-5 text-cyan-300"/><div><span className="font-black">AI Website Editor</span><span className="block text-[10px] text-slate-400">Bas normal language mein bolo — AI kaam karega.</span></div></div>
           <input value={aiText} onChange={e => setAiText(e.target.value)} onKeyDown={e => e.key === 'Enter' && askAI()} placeholder="Jaise: Services ko neeche karo, hero badlo, naya page banao…" className="flex-1 min-w-0 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none placeholder:text-slate-400" />
           <button onClick={() => aiFileRef.current?.click()} className="px-3 py-2.5 rounded-xl bg-white/10 text-white font-black text-xs border border-white/10" title="Screenshot attach karo">📎</button>
-          <button disabled={aiBusy || (!aiText.trim() && !aiImage)} onClick={askAI} className="px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 disabled:opacity-50"><Wand2 className="w-4 h-4"/>{aiBusy ? 'Working…' : 'Do It'}</button>
+          <button disabled={aiBusy || (!aiText.trim() && !aiImage)} onClick={() => askAI()} className="px-4 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 disabled:opacity-50"><Wand2 className="w-4 h-4"/>{aiBusy ? 'Working…' : 'Do It'}</button>
         </div>
         {(aiImage || aiResult) && <div className="flex flex-wrap gap-2">{aiImage && <span className="px-2.5 py-1 rounded-lg bg-white/10 text-[10px] text-cyan-200">📎 {aiImage.name}</span>}{aiResult && <span className="px-2.5 py-1 rounded-lg bg-emerald-400/10 text-[10px] text-emerald-200">{aiResult}</span>}</div>}
         <div className="flex flex-wrap gap-2">
@@ -267,7 +267,7 @@ export const HomePageEditor: React.FC = () => {
           <div className="bg-slate-950/95 backdrop-blur-xl border border-white/10 rounded-2xl p-2 shadow-2xl flex gap-2">
             <input value={aiText} onChange={e => setAiText(e.target.value)} onKeyDown={e => e.key === 'Enter' && askAI()} placeholder="Website mein kya change karna hai? (e.g. Services ko hide karo, naya page banao...)" className="flex-1 min-w-0 bg-white/10 text-white rounded-xl px-3 py-2.5 text-xs outline-none placeholder:text-slate-400"/>
             <button onClick={() => aiFileRef.current?.click()} className="px-3 rounded-xl bg-white/10 text-white text-xs font-black hover:bg-white/15" title="Screenshot attach karo">📎</button>
-            <button disabled={aiBusy || (!aiText.trim() && !aiImage)} onClick={askAI} className="px-4 rounded-xl bg-cyan-400 text-slate-950 text-xs font-black"><Wand2 className="w-4 h-4 inline mr-1"/>{aiBusy ? 'Working…' : 'Do it'}</button>
+            <button disabled={aiBusy || (!aiText.trim() && !aiImage)} onClick={() => askAI()} className="px-4 rounded-xl bg-cyan-400 text-slate-950 text-xs font-black"><Wand2 className="w-4 h-4 inline mr-1"/>{aiBusy ? 'Working…' : 'Do it'}</button>
           </div>
         </div>
       </div>}

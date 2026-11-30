@@ -422,6 +422,7 @@ export interface Lead {
   siteVisitDate?: string;
   siteVisitTime?: string;
   source?: 'Website Inflow' | 'Website Search' | 'Property Inquiry' | 'Site Visit Form' | 'Valuation Tool' | 'Direct Call' | 'Digital Card' | string;
+  message?: string;
 }
 
 export interface PaymentTransaction {
@@ -707,7 +708,9 @@ export interface PlatformSettings {
   };
 }
 
-export type AppSettings = PlatformSettings | {
+export type AppSettings = Partial<PlatformSettings> & {
+  brandLogoUrl?: string;
+  faviconUrl?: string;
   adminPin: string;
   supportPhone: string;
   supportEmail: string;

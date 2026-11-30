@@ -66,7 +66,7 @@ export const PropertiesInventoryManager: React.FC = () => {
       sale: allProperties.filter(p => p.listingType === 'sale').length,
       rent: allProperties.filter(p => p.listingType === 'rent').length,
       commercial: allProperties.filter(p => p.listingType === 'commercial' || p.category === 'Commercial').length,
-      plots: allProperties.filter(p => p.propertyType === 'Plot' || p.category === 'Plots').length,
+      plots: allProperties.filter(p => String(p.propertyType || '').toLowerCase().includes('plot') || p.category === 'Plots').length,
       verified: allProperties.filter(p => p.verified).length,
       featured: allProperties.filter(p => p.featured).length,
     };

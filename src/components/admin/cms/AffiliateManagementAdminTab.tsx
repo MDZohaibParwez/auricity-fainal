@@ -103,7 +103,10 @@ export const AffiliateManagementAdminTab: React.FC = () => {
       type: (ref.propertyType.toLowerCase().includes('flat') || ref.propertyType.toLowerCase().includes('apartment') ? 'flat' :
              ref.propertyType.toLowerCase().includes('villa') || ref.propertyType.toLowerCase().includes('house') ? 'house' :
              ref.propertyType.toLowerCase().includes('plot') ? 'plot' : 'commercial') as any,
-      listingType: ref.listingNature.toLowerCase() as any,
+      propertyType: (ref.propertyType.toLowerCase().includes('villa') || ref.propertyType.toLowerCase().includes('house') ? 'Independent House / Villa' :
+             ref.propertyType.toLowerCase().includes('plot') ? 'Residential Plot' :
+             ref.propertyType.toLowerCase().includes('shop') || ref.propertyType.toLowerCase().includes('office') || ref.propertyType.toLowerCase().includes('commercial') ? 'Commercial Shop / Showroom' : 'Apartment') as any,
+      listingType: (ref.listingNature.toLowerCase().includes('rent') ? 'rent' : 'sale') as any,
       price: ref.dealAmount || 6500000,
       locality: ref.locality,
       address: ref.address || ref.locality,
@@ -115,7 +118,7 @@ export const AffiliateManagementAdminTab: React.FC = () => {
       features: ['24/7 Water Supply', 'Clear Title', 'Town Planning Sanctioned', 'Immediate Possession'],
       verified: true,
       featured: true,
-      photos: [
+      images: [
         'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
         'https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=1000&q=80'
       ],
@@ -128,7 +131,7 @@ export const AffiliateManagementAdminTab: React.FC = () => {
       postedDate: new Date().toISOString().split('T')[0]
     };
 
-    addProperty(newListing);
+    addProperty(newListing as any);
     updateAffiliateReferral(ref.id, {
       dealStatus: 'Owner Contacted',
       adminNotes: 'Property published to live portal as direct listing!'

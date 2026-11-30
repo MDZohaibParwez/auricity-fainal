@@ -898,7 +898,7 @@ export const ProjectsManager: React.FC = () => {
                 </button>
 
                 <div className="flex items-center gap-2">
-                  {activeFormTab !== 'basics' && (
+                  {(activeFormTab as string) !== 'basics' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -912,7 +912,7 @@ export const ProjectsManager: React.FC = () => {
                     </button>
                   )}
 
-                  {activeFormTab !== 'amenities' ? (
+                  {(activeFormTab as string) !== 'amenities' ? (
                     <button
                       type="button"
                       onClick={() => {

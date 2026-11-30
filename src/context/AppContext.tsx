@@ -66,6 +66,13 @@ export interface ServiceBookingRecord {
   createdAt?: string;
 }
 
+export type NewLeadInput = Omit<Lead, 'id' | 'createdAt' | 'updatedAt' | 'email' | 'status'> & {
+  email?: string;
+  updatedAt?: string;
+  status: Lead['status'] | string;
+  [key: string]: any;
+};
+
 interface AppContextType {
   activeView: string;
   setActiveView: (view: string) => void;
@@ -210,7 +217,7 @@ interface AppContextType {
 
   // Leads & CRM
   leads: Lead[];
-  addLead: (lead: Omit<Lead, 'id' | 'createdAt'>) => void;
+  addLead: (lead: NewLeadInput) => void;
   updateLeadStatus: (leadId: string, status: Lead['status']) => void;
   deleteLead: (leadId: string) => void;
 
@@ -849,8 +856,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const reconcileOfferStatuses = () => {
       const t=Date.now();
       setOffers(prev=>{ let changed=false; const next=prev.map(o=>{
-        if(o.status==='published' && o.endAt && new Date(o.endAt).getTime()<t){changed=true;return {...o,status:'expired',published:false,updatedAt:new Date().toISOString()};}
-        if(o.status==='scheduled' && (!o.startAt || new Date(o.startAt).getTime()<=t) && (!o.endAt || new Date(o.endAt).getTime()>=t)){changed=true;return {...o,status:'published',published:true,updatedAt:new Date().toISOString()};}
+        if(o.status==='published' && o.endAt && new Date(o.endAt).getTime()<t){changed=true;return {...o,status:'expired' as const,published:false,updatedAt:new Date().toISOString()};}
+        if(o.status==='scheduled' && (!o.startAt || new Date(o.startAt).getTime()<=t) && (!o.endAt || new Date(o.endAt).getTime()>=t)){changed=true;return {...o,status:'published' as const,published:true,updatedAt:new Date().toISOString()};}
         return o;
       }); return changed?next:prev; });
     };
@@ -1264,8 +1271,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isFavorite = (propertyId: string) => favorites.includes(propertyId);
 
   // Lead Actions
-  const addLead = (lead: Omit<Lead, 'id' | 'createdAt'>) => {
+  const addLead = (lead: NewLeadInput) => {
     const newLead: Lead = {
+      email: '',
       ...lead,
       id: `lead-${Date.now()}`,
       createdAt: new Date().toISOString(),

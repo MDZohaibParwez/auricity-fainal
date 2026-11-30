@@ -17,7 +17,7 @@ interface AdvertiseModalProps {
 }
 
 export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose }) => {
-  const { addToast } = useApp();
+  const { showToast: addToast } = useApp();
   const [brandName, setBrandName] = useState('');
   const [contactPerson, setContactPerson] = useState('');
   const [phone, setPhone] = useState('');

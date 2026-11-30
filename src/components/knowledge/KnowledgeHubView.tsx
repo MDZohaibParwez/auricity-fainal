@@ -44,13 +44,13 @@ export const KnowledgeHubView: React.FC = () => {
     
     const matchesSearch = !searchQuery || 
       article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      article.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      article.content.toLowerCase().includes(searchQuery.toLowerCase());
+      (article.excerpt || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (article.content || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     return matchesCategory && matchesSearch;
   });
 
-  const featuredArticle = cmsBlogs.find(b => b.isFeatured) || cmsBlogs[0];
+  const featuredArticle = cmsBlogs.find(b => (b as any).isFeatured) || cmsBlogs[0];
 
   return (
     <div className="min-h-screen bg-[var(--surface-secondary)] pb-20">
@@ -140,7 +140,7 @@ export const KnowledgeHubView: React.FC = () => {
                   </span>
                   <span className="text-xs text-slate-300 flex items-center space-x-1">
                     <Clock className="w-3.5 h-3.5" />
-                    <span>{featuredArticle.readTime} read</span>
+                    <span>{featuredArticle.readTimeMinutes} min read</span>
                   </span>
                 </div>
 
@@ -149,7 +149,7 @@ export const KnowledgeHubView: React.FC = () => {
                 </h2>
 
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-3 font-normal">
-                  {featuredArticle.summary}
+                  {featuredArticle.excerpt}
                 </p>
               </div>
 
@@ -158,7 +158,7 @@ export const KnowledgeHubView: React.FC = () => {
                   <User className="w-3.5 h-3.5 text-[#F2621E]" />
                   <span>{featuredArticle.author}</span>
                   <span>•</span>
-                  <span>{featuredArticle.publishDate}</span>
+                  <span>{featuredArticle.publishedAt}</span>
                 </div>
 
                 <span className="inline-flex items-center space-x-1 text-xs font-black text-blue-300 group-hover:translate-x-1 transition-transform">
@@ -214,9 +214,9 @@ export const KnowledgeHubView: React.FC = () => {
                   <div className="absolute bottom-3 left-3 right-3 text-white flex items-center justify-between text-[11px] font-bold">
                     <span className="flex items-center space-x-1">
                       <Clock className="w-3.5 h-3.5 text-amber-300" />
-                      <span>{article.readTime}</span>
+                      <span>{article.readTimeMinutes} min read</span>
                     </span>
-                    <span className="text-slate-300">{article.publishDate}</span>
+                    <span className="text-slate-300">{article.publishedAt}</span>
                   </div>
                 </div>
 
@@ -226,7 +226,7 @@ export const KnowledgeHubView: React.FC = () => {
                       {article.title}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] line-clamp-3 leading-relaxed">
-                      {article.summary}
+                      {article.excerpt}
                     </p>
                   </div>
 
@@ -254,7 +254,7 @@ export const KnowledgeHubView: React.FC = () => {
                   {readingArticle.category}
                 </span>
                 <span className="text-xs text-[var(--text-secondary)] font-bold">
-                  {readingArticle.readTime} read
+                  {readingArticle.readTimeMinutes} min read
                 </span>
               </div>
 
@@ -280,7 +280,7 @@ export const KnowledgeHubView: React.FC = () => {
                 <span>•</span>
                 <div className="flex items-center space-x-1">
                   <Calendar className="w-3.5 h-3.5 text-[#F2621E]" />
-                  <span>{readingArticle.publishDate}</span>
+                  <span>{readingArticle.publishedAt}</span>
                 </div>
               </div>
 
@@ -295,7 +295,7 @@ export const KnowledgeHubView: React.FC = () => {
               )}
 
               <div className="bg-blue-50 border-l-4 border-[#1E4FA8] p-4 rounded-r-2xl text-xs sm:text-sm font-bold text-[#1E4FA8] leading-relaxed">
-                {readingArticle.summary}
+                {readingArticle.excerpt}
               </div>
 
               <div className="prose max-w-none text-[var(--text-primary)] text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line font-normal">

@@ -344,7 +344,7 @@ export const AuricityIcon: React.FC<AuricityIconProps> = ({
       strokeWidth={strokeWidth}
       className={`shrink-0 transition-colors duration-200 ${colorClass} ${className}`}
       aria-hidden="true"
-      title={title || item.label}
+      aria-label={title || item.label}
     />
   );
 };

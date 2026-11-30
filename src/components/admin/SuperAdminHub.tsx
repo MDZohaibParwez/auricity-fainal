@@ -683,9 +683,9 @@ export const SuperAdminHub: React.FC = () => {
                 {serviceBookings.map(b => (
                   <div key={b.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                     <div>
-                      <h4 className="font-black text-sm text-slate-900">{b.serviceName}</h4>
-                      <p className="text-slate-500">Customer: <b>{b.customerName}</b> • Phone: <b className="font-mono text-blue-600">{b.customerPhone}</b></p>
-                      <p className="text-slate-400 text-[11px]">Address: {b.customerAddress} • Date: {b.scheduledDate}</p>
+                      <h4 className="font-black text-sm text-slate-900">{b.serviceTitle}</h4>
+                      <p className="text-slate-500">Customer: <b>{b.userName}</b> • Phone: <b className="font-mono text-blue-600">{b.userPhone}</b></p>
+                      <p className="text-slate-400 text-[11px]">Locality: {b.locality} • Date: {b.date}{b.timeSlot ? ` (${b.timeSlot})` : ''}</p>
                     </div>
                     <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs shrink-0">
                       {b.status}

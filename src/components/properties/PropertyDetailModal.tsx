@@ -76,7 +76,6 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
       addLead({
         name: inquiryName,
         phone: inquiryPhone,
-        email: `${inquiryName.toLowerCase().replace(/\s+/g, '')}@gmail.com`,
         propertyId: property.id,
         propertyTitle: property.title,
         message: inquiryMsg,
@@ -126,10 +125,10 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
                 <span>Auricity Verified</span>
               </span>
             )}
-            {property.reraId && (
+            {(property.reraNumber || (property as any).reraId) && (
               <span className="bg-emerald-100 text-[#16A34A] text-[10px] font-bold px-2.5 py-1 rounded-full hidden sm:inline-flex items-center space-x-1">
                 <FileCheck className="w-3 h-3" />
-                <span>MahaRERA: {property.reraId}</span>
+                <span>MahaRERA: {(property.reraNumber || (property as any).reraId)}</span>
               </span>
             )}
           </div>
@@ -223,9 +222,9 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
                   {listingType === 'rent' && (
                     <span className="text-sm font-semibold text-[#64748B]">/ month</span>
                   )}
-                  {property.area && (
+                  {(property.carpetArea || (property as any).area) && (
                     <span className="text-xs text-[#64748B] font-medium">
-                      (₹{Math.round(property.price / property.area)}/sq.ft)
+                      (₹{Math.round(property.price / (property.carpetArea || (property as any).area))}/sq.ft)
                     </span>
                   )}
                 </div>
@@ -316,7 +315,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               <span className="text-[11px] text-[#64748B] font-semibold uppercase">Super Built-Up Area</span>
               <p className="text-base font-black text-[#0F172A] mt-1 flex items-center justify-center space-x-1">
                 <Maximize2 className="w-4 h-4 text-[#1E4FA8]" />
-                <span>{property.area} sq.ft</span>
+                <span>{(property.carpetArea || (property as any).area)} sq.ft</span>
               </p>
             </div>
 
@@ -347,8 +346,8 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0] text-xs">
                 <div><strong>Locality:</strong> {property.locality}, Chhatrapati Sambhajinagar</div>
                 <div><strong>Floor:</strong> {property.floor ? `${property.floor} of ${property.totalFloors || 5}` : 'Ground / Multi-level'}</div>
-                <div><strong>Property Age:</strong> {property.age || 'Brand New Construction'}</div>
-                <div><strong>Water Supply:</strong> {property.waterSupply || '24/7 Municipal + Borewell'}</div>
+                <div><strong>Property Age:</strong> {(property as any).age || 'Brand New Construction'}</div>
+                <div><strong>Water Supply:</strong> {(property as any).waterSupply || '24/7 Municipal + Borewell'}</div>
               </div>
             </div>
           </div>
@@ -440,7 +439,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
         {/* Modal Footer Bar */}
         <div className="p-4 bg-[#F7F8FA] border-t border-[#E2E8F0] flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2 text-xs text-[#64748B]">
-            <span>Listed by: <strong>{property.contactName || 'Direct Owner'}</strong></span>
+            <span>Listed by: <strong>{(property.ownerContact?.name || property.listedBy?.name || (property as any).contactName) || 'Direct Owner'}</strong></span>
             <span>•</span>
             <span>ID: <code className="font-mono text-[10px] bg-slate-200 px-1 py-0.5 rounded-sm">{property.id}</code></span>
           </div>
