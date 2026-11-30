@@ -1,0 +1,53 @@
+# Builds the website and publishes a ready-to-run copy to the `production`
+# branch. MilesWeb (cPanel → Git Version Control) pulls that branch, so the
+# server never has to run the heavy build itself.
+name: Build production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-production
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Assemble production bundle
+        run: |
+          mkdir -p release
+          cp -r dist app.cjs package.json package-lock.json .env.example DEPLOY_MILESWEB.md release/
+          cat > release/.gitignore <<'IGN'
+          node_modules
+          .env
+          data
+          IGN
+          sed -i 's/^ *//' release/.gitignore
+
+      - name: Publish to production branch
+        run: |
+          cd release
+          git init -q
+          git checkout -q -b production
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Production build of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" production
