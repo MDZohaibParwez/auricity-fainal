@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS auricity_properties (
+  id VARCHAR(200) NOT NULL PRIMARY KEY,
+  value JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_auricity_properties_created_at ON auricity_properties (created_at);
