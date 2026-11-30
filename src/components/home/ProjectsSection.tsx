@@ -119,7 +119,7 @@ export const ProjectsSection: React.FC = () => {
                 {/* Project Image */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                   <img
-                    src={project.images[0] || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'}
+                    src={project.images?.[0] || 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'}
                     alt={project.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
@@ -186,7 +186,7 @@ export const ProjectsSection: React.FC = () => {
             <div className="relative aspect-16/9 w-full bg-slate-950 overflow-hidden">
               {activeMediaView === 'gallery' ? (
                 <img
-                  src={selectedProject.images[activeImageIndex] || selectedProject.images[0]}
+                  src={selectedProject.images?.[activeImageIndex] || selectedProject.images?.[0]}
                   alt={selectedProject.name}
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"

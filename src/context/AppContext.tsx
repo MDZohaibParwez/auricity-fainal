@@ -765,6 +765,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (key === 'auricity_properties' && Array.isArray(value)) {
                 const normalized = value.map((p: any) => normalizeProperty(p));
                 setter(Array.from(new Map(normalized.map((p: Property) => [p.id, p])).values()));
+              } else if (key === 'auricity_projects' && Array.isArray(value)) {
+                // Make sure list fields are always lists so one incomplete
+                // project can never break the homepage.
+                setter(value.filter(Boolean).map((p: any) => ({
+                  ...p,
+                  name: String(p.name ?? p.title ?? ''),
+                  locality: String(p.locality ?? ''),
+                  images: Array.isArray(p.images) ? p.images : [],
+                  amenities: Array.isArray(p.amenities) ? p.amenities : [],
+                  configurations: Array.isArray(p.configurations) ? p.configurations : [],
+                })));
               } else if (key === 'auricity_settings' && value && typeof value === 'object') {
                 setter((prev: AppSettings) => ({ ...DEFAULT_SETTINGS, ...value, adminPin: prev?.adminPin || '' }));
               } else {

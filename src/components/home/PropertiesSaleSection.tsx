@@ -197,7 +197,7 @@ export const PropertiesSaleSection: React.FC = () => {
               >
                 {mainCards.map((property, index) => {
                   const coverImage = property.images && property.images.length > 0
-                    ? property.images[0]
+                    ? property.images?.[0]
                     : 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80';
 
                   return (
