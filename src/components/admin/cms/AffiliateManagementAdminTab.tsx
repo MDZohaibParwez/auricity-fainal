@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { postJson } from '../../../utils/apiStore';
 import { 
   getAffiliateApplications, 
   saveAffiliateApplications, 
@@ -405,7 +406,22 @@ export const AffiliateManagementAdminTab: React.FC = () => {
                             >
                               <PhoneCall className="w-3 h-3 text-emerald-600" /> WhatsApp Access
                             </a>
-                          ) : (
+                          ) : null}
+                          {isApproved && (
+                            <button
+                              onClick={async () => {
+                                const next = window.prompt(`Naya password set karein — ${app.fullName} (min 6 characters):`);
+                                if (!next) return;
+                                if (next.length < 6) return showToast('Password kam se kam 6 characters ka hona chahiye.', 'error');
+                                const r = await postJson('/api/auth/affiliate/change-password', { id: app.id, newPassword: next });
+                                showToast(r.ok ? 'Password update ho gaya.' : (r.data?.error || 'Password update nahi hua.'), r.ok ? 'success' : 'error');
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-blue-50 text-[#1E4FA8] hover:bg-blue-100 font-bold text-xs border border-blue-200"
+                            >
+                              Reset Password
+                            </button>
+                          )}
+                          {!isPending && !isApproved && (
                             <button
                               onClick={() => handleApproveApp(app)}
                               className="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"

@@ -92,8 +92,9 @@ export function getPrincipal(req: express.Request): Principal {
   return principal;
 }
 
+/** Visitor IP as seen by the hosting proxy (express 'trust proxy' = 1 hop). */
 export function clientIp(req: express.Request): string {
-  return String(req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+  return String(req.ip || req.socket?.remoteAddress || 'unknown');
 }
 
 /** Fixed-window in-memory rate limiter. */

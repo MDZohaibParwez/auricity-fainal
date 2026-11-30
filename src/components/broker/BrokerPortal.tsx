@@ -23,7 +23,7 @@ import {
   clearCurrentBroker,
   refreshBrokerApplications
 } from '../../utils/brokerStorage';
-import { getAuthToken } from '../../utils/apiStore';
+import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
 import confetti from 'canvas-confetti';
 
@@ -1415,9 +1415,19 @@ function AdminPortal({
                     <span className="flex items-center gap-1.5">
                       <KeyRound className="w-3.5 h-3.5" /> Broker Password Configured
                     </span>
-                    <span className="text-[10px] bg-blue-200/80 px-2 py-0.5 rounded-full text-blue-900 font-mono">
-                      Encrypted on server
-                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = window.prompt(`Naya password set karein — ${selected.personal.fullName} (min 6 characters):`);
+                        if (!next) return;
+                        if (next.length < 6) return alert('Password kam se kam 6 characters ka hona chahiye.');
+                        const r = await postJson('/api/auth/broker/change-password', { id: selected.id, newPassword: next });
+                        alert(r.ok ? 'Password update ho gaya. Broker ko naya password bata dein.' : (r.data?.error || 'Password update nahi hua.'));
+                      }}
+                      className="text-[10px] bg-blue-200/80 hover:bg-blue-300 px-2 py-0.5 rounded-full text-blue-900 font-bold"
+                    >
+                      Reset Password
+                    </button>
                   </div>
                   <p className="text-slate-600 text-[11px]">
                     Once approved, this broker can immediately log in using their phone (<strong>{selected.personal.mobile}</strong>) and password.

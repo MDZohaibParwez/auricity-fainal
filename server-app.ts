@@ -6,11 +6,14 @@ import dotenv from 'dotenv';
 import { createStorage } from './server/storage';
 import { initAuthSecret, getPrincipal, createLimiter, clientIp } from './server/auth';
 import { registerStoreRoutes } from './server/storeRoutes';
+import { importLegacyFiles } from './server/legacyImport';
 
 dotenv.config();
 
 const storage = createStorage();
-const ready = storage.init().then(() => initAuthSecret(storage));
+const ready = storage.init()
+  .then(() => initAuthSecret(storage))
+  .then(() => importLegacyFiles(storage));
 ready.catch(err => console.error('[auricity] storage init failed:', err));
 
 // Lazy initialization of Gemini client
@@ -82,7 +85,8 @@ function parseAIJson(raw: string): any {
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', true);
+  // MilesWeb (Apache/Passenger) sits in front of the app: trust exactly that one proxy hop.
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
 
   // Admin CMS saves can include compressed base64 photos.
   app.use(express.json({ limit: '25mb' }));
