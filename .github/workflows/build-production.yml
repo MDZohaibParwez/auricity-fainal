@@ -37,7 +37,7 @@ jobs:
           cat > release/.gitignore <<'IGN'
           node_modules
           .env
-          data
+          /data
           IGN
           sed -i 's/^ *//' release/.gitignore
 
