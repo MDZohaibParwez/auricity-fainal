@@ -1,105 +1,17 @@
-// The pure Express app: every /api/* route, nothing else. Deliberately
-// has NO import of 'vite' anywhere in this file or anything it imports —
-// that was the actual cause of "This Serverless Function has crashed" /
-// FUNCTION_INVOCATION_FAILED on Vercel. 'vite' is a heavyweight, dev-only
-// build tool (native esbuild/rollup binaries, filesystem watchers, etc.)
-// that has no business running inside a Lambda-style serverless function.
-// The previous version of this fix put createApp() in server.ts, which
-// also had a top-level `import ... from 'vite'` for local dev — a static
-// import executes at module load regardless of whether the code path
-// that uses it actually runs, so api/index.ts (which imports createApp)
-// dragged vite into the serverless bundle and crashed on cold start.
-// server.ts (local/Node-hosting entry point) now imports createApp FROM
-// this file instead of the other way around, so vite never enters any
-// path that Vercel's function bundler traces.
+// The Express app: every /api/* route, nothing else (no vite import here, so
+// it can also be bundled on its own for production hosting).
 import express from 'express';
-import path from 'path';
-import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
-import mysql from 'mysql2/promise';
+import { createStorage } from './server/storage';
+import { initAuthSecret, getPrincipal, createLimiter, clientIp } from './server/auth';
+import { registerStoreRoutes } from './server/storeRoutes';
 
 dotenv.config();
 
-const mysqlUrl = process.env.MYSQL_URL;
-const propertyDb = mysqlUrl
-  ? mysql.createPool(mysqlUrl, {
-      connectionLimit: 5,
-      waitForConnections: true,
-      enableKeepAlive: true,
-      namedPlaceholders: false,
-    })
-  : process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_DATABASE
-    ? mysql.createPool({
-        host: process.env.MYSQL_HOST,
-        port: Number(process.env.MYSQL_PORT || 3306),
-        user: process.env.MYSQL_USER,
-        password: process.env.MYSQL_PASSWORD,
-        database: process.env.MYSQL_DATABASE,
-        connectionLimit: 5,
-        waitForConnections: true,
-        enableKeepAlive: true,
-      })
-    : null;
-
-// ---------------------------------------------------------------------------
-// Shared Data Store (replaces browser-only localStorage persistence)
-// ---------------------------------------------------------------------------
-// Previously, every admin CMS edit (properties, leads, banners, blog posts,
-// settings, etc.) was saved ONLY to the browser's localStorage. That meant
-// changes made in the admin panel never reached real site visitors, and
-// switching devices/browsers (or clearing cache) silently wiped everything
-// back to the hardcoded defaults. This is a tiny file-based JSON store so
-// that data is shared across every visitor and survives cache clears.
-// It intentionally has zero extra npm dependencies (just Node's built-in fs)
-// so it will not need any additional `npm install` step.
-// IMPORTANT PLATFORM LIMITATION — read this before assuming CMS saves are
-// durable in production:
-// On a traditional Node host (Render/Railway/a VPS/Docker), process.cwd()
-// is a normal writable disk and this file store is genuinely persistent.
-// On Vercel specifically, the deployed bundle is READ-ONLY — only /tmp is
-// writable, and /tmp is wiped whenever the serverless container recycles
-// (which happens routinely, not just on redeploys). So on Vercel this can
-// only ever be a same-warm-container cache, not real persistence: an admin
-// save can appear to work and then vanish minutes later when a fresh
-// container spins up. There is no code-only fix for this — it needs an
-// actual external store (Vercel KV/Postgres, Supabase, Upstash Redis, etc.)
-// wired up with real credentials, which nobody has provided. What this
-// code DOES do: pick /tmp automatically when process.cwd() isn't writable
-// (so saves don't hard-fail with a raw filesystem error on Vercel), and
-// report which mode it's in via /api/health so the admin panel can show an
-// honest warning instead of pretending everything is safely saved.
-import os from 'os';
-import crypto from 'crypto';
-
-function resolveDataDir(): { dir: string; persistent: boolean } {
-  const preferred = path.join(process.cwd(), 'data');
-  try {
-    fs.mkdirSync(preferred, { recursive: true });
-    fs.accessSync(preferred, fs.constants.W_OK);
-    return { dir: preferred, persistent: true };
-  } catch {
-    const fallback = path.join(os.tmpdir(), 'auricity-data');
-    fs.mkdirSync(fallback, { recursive: true });
-    console.warn(
-      `[auricity] "${preferred}" is not writable (expected on Vercel). ` +
-      `Falling back to "${fallback}", which is NOT durable across ` +
-      `container restarts. Admin CMS saves will appear to work but are ` +
-      `not permanently persistent until a real database is configured.`
-    );
-    return { dir: fallback, persistent: false };
-  }
-}
-
-const { dir: DATA_DIR, persistent: DATA_DIR_PERSISTENT } = resolveDataDir();
-
-// Only allow simple alphanumeric/underscore keys — prevents any path
-// traversal via the :key URL parameter.
-const VALID_KEY = /^[a-zA-Z0-9_]{1,64}$/;
-
-function storeFilePath(key: string): string {
-  return path.join(DATA_DIR, `${key}.json`);
-}
+const storage = createStorage();
+const ready = storage.init().then(() => initAuthSecret(storage));
+ready.catch(err => console.error('[auricity] storage init failed:', err));
 
 // Lazy initialization of Gemini client
 let aiClient: GoogleGenAI | null = null;
@@ -169,216 +81,43 @@ function parseAIJson(raw: string): any {
 //     vercel.json for the other half of this fix).
 export function createApp() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', true);
 
-  // Default express.json() limit is only 100kb. Admin CMS saves include
-  // base64-encoded photos (property images, banners, page images) which are
-  // almost always bigger than that, so every save containing a new/changed
-  // image was being silently rejected by Express before it ever reached our
-  // route handlers. 20mb gives real headroom even for several compressed
-  // photos in one collection save.
-  app.use(express.json({ limit: '20mb' }));
+  // Admin CMS saves can include compressed base64 photos.
+  app.use(express.json({ limit: '25mb' }));
 
-  // Health endpoint
-  app.get('/api/health', (req, res) => {
+  // Wait for the database to be ready before serving any API call.
+  app.use('/api', (_req, res, next) => {
+    ready.then(() => next(), () => res.status(503).json({ error: 'Database is not reachable. Check MySQL settings in .env' }));
+  });
+
+  app.get('/api/health', async (_req, res) => {
+    let db = 'ok';
+    try { await storage.getDoc('_health'); } catch { db = 'error'; }
     res.json({
       status: 'ok',
       service: 'Auricity PropTech Engine',
-      city: 'Chhatrapati Sambhajinagar',
+      storage: storage.kind,
+      db,
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
-      // See resolveDataDir() above: false means saves are running on a
-      // temporary disk that will NOT survive a container restart. The
-      // admin panel polls this so it can show a real warning instead of
-      // silently letting the owner believe every save is safe forever.
-      storagePersistent: DATA_DIR_PERSISTENT
+      storagePersistent: storage.kind === 'mysql',
     });
   });
 
-  // ---------------------------------------------------------------------
-  // Broker verification document vault. Files are kept outside public/ and
-  // never receive a public URL. The upload route validates type/size and
-  // stores an opaque key that the application record can reference.
-  // ---------------------------------------------------------------------
-  const BROKER_DOC_DIR = path.join(DATA_DIR, 'broker-documents');
-  fs.mkdirSync(BROKER_DOC_DIR, { recursive: true });
-  const BROKER_DOC_TYPES: Record<string, string> = {
-    'application/pdf': '.pdf',
-    'image/jpeg': '.jpg',
-    'image/png': '.png'
-  };
-  const readAdminPin = () => {
-    if (process.env.AURICITY_ADMIN_PIN) return process.env.AURICITY_ADMIN_PIN;
-    try {
-      const settingsPath = storeFilePath('auricity_settings');
-      if (fs.existsSync(settingsPath)) return JSON.parse(fs.readFileSync(settingsPath, 'utf8'))?.adminPin || '9999';
-    } catch {}
-    return '9999';
-  };
-  const isAdminRequest = (req: express.Request) => String(req.header('x-admin-pin') || '') === String(readAdminPin());
+  registerStoreRoutes(app, storage);
 
-  app.post('/api/broker/documents', (req, res) => {
-    try {
-      const { data, name, type, size } = req.body || {};
-      if (!data || !name || !BROKER_DOC_TYPES[type]) return res.status(400).json({ error: 'Valid PDF, JPG or PNG document is required' });
-      if (!Number.isFinite(Number(size)) || Number(size) <= 0 || Number(size) > 5 * 1024 * 1024) return res.status(400).json({ error: 'Document must be 5 MB or smaller' });
-      const cleanName = path.basename(String(name)).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const storageKey = crypto.randomBytes(24).toString('hex');
-      const target = path.join(BROKER_DOC_DIR, `${storageKey}${BROKER_DOC_TYPES[type]}`);
-      const bytes = Buffer.from(String(data), 'base64');
-      if (bytes.length > 5 * 1024 * 1024) return res.status(400).json({ error: 'Document is too large' });
-      fs.writeFileSync(target, bytes, { flag: 'wx' });
-      fs.writeFileSync(path.join(BROKER_DOC_DIR, `${storageKey}.json`), JSON.stringify({ storageKey, originalName: cleanName, type, size: bytes.length, uploadedAt: new Date().toISOString() }), 'utf8');
-      return res.json({ storageKey, name: cleanName, type, size: bytes.length });
-    } catch (err) {
-      console.error('Broker document upload error:', err);
-      return res.status(500).json({ error: 'Failed to store verification document' });
+  // AI endpoints cost money per call: rate-limit them per visitor, and keep
+  // the website editor for the admin only.
+  const aiLimiter = createLimiter(40, 3600_000);
+  app.use('/api/ai', (req, res, next) => {
+    if (req.path.startsWith('/home-editor') && !getPrincipal(req).admin) {
+      return res.status(403).json({ error: 'Admin login required' });
     }
-  });
-
-  app.get('/api/broker/documents/:storageKey', (req, res) => {
-    if (!isAdminRequest(req)) return res.status(403).json({ error: 'Admin authorization required' });
-    const key = String(req.params.storageKey || '');
-    if (!/^[a-f0-9]{48}$/.test(key)) return res.status(400).json({ error: 'Invalid document key' });
-    const metaPath = path.join(BROKER_DOC_DIR, `${key}.json`);
-    if (!fs.existsSync(metaPath)) return res.status(404).json({ error: 'Document not found' });
-    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-    const filePath = path.join(BROKER_DOC_DIR, `${key}${BROKER_DOC_TYPES[meta.type] || ''}`);
-    if (!filePath.startsWith(BROKER_DOC_DIR) || !fs.existsSync(filePath)) return res.status(404).json({ error: 'Document not found' });
-    res.type(meta.type).sendFile(filePath);
-  });
-
-  // ---------------------------------------------------------------------
-  // Contact messages — validated server-side, rate-limited, and admin-only
-  // reads. Records are stored in the same server-side persistence layer as
-  // the existing CMS collections so they are never exposed through the UI.
-  // ---------------------------------------------------------------------
-  const contactRate = new Map<string, { count: number; resetAt: number }>();
-  const cleanText = (v: unknown, max: number) => String(v ?? '').trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, max);
-  const validEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-  const contactStoreKey = 'auricity_contact_messages';
-  const readContactMessages = (): any[] => {
-    try { const f=storeFilePath(contactStoreKey); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f,'utf8')) : []; } catch { return []; }
-  };
-  app.post('/api/contact/messages', (req, res) => {
-    try {
-      const ip = String(req.ip || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-      const now = Date.now(); const bucket = contactRate.get(ip);
-      if (!bucket || bucket.resetAt < now) contactRate.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
-      else if (bucket.count >= 5) return res.status(429).json({ error: 'Too many messages. Please try again later.' });
-      else bucket.count++;
-      const body=req.body||{};
-      if (String(body.website || '').trim()) return res.status(400).json({error:'Invalid submission'});
-      const name=cleanText(body.name,120), email=cleanText(body.email,160), phone=cleanText(body.phone,40), subject=cleanText(body.subject,180), inquiryType=cleanText(body.inquiryType,80), message=cleanText(body.message,5000);
-      if(!name || !validEmail(email) || !subject || !message || message.length<10 || !inquiryType) return res.status(400).json({error:'Please provide valid required fields.'});
-      const list=readContactMessages(); const createdAt=new Date().toISOString();
-      const record={id:`contact-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,name,email,phone:phone||undefined,subject,inquiryType,message,status:'new',createdAt,updatedAt:createdAt};
-      fs.writeFileSync(storeFilePath(contactStoreKey),JSON.stringify([record,...list],null,2),'utf8');
-      return res.status(201).json({ ok:true, id:record.id });
-    } catch (err) { console.error('Contact message error:',err); return res.status(500).json({error:'Unable to submit message'}); }
-  });
-  app.get('/api/contact/messages', (req,res) => {
-    if(!isAdminRequest(req)) return res.status(403).json({error:'Admin authorization required'});
-    return res.json({value:readContactMessages()});
-  });
-  app.patch('/api/contact/messages/:id', (req,res) => {
-    if(!isAdminRequest(req)) return res.status(403).json({error:'Admin authorization required'});
-    const list=readContactMessages(); const idx=list.findIndex(x=>x.id===req.params.id); if(idx<0)return res.status(404).json({error:'Message not found'});
-    const allowedStatus=new Set(['new','read','in_progress','resolved','archived']); const patch=req.body||{};
-    const next={...list[idx], status:allowedStatus.has(patch.status)?patch.status:list[idx].status, adminNotes:cleanText(patch.adminNotes,2000), updatedAt:new Date().toISOString()}; list[idx]=next;
-    fs.writeFileSync(storeFilePath(contactStoreKey),JSON.stringify(list,null,2),'utf8'); return res.json({value:next});
-  });
-  app.delete('/api/contact/messages/:id', (req,res) => {
-    if(!isAdminRequest(req)) return res.status(403).json({error:'Admin authorization required'});
-    const list=readContactMessages(); const next=list.filter(x=>x.id!==req.params.id); fs.writeFileSync(storeFilePath(contactStoreKey),JSON.stringify(next,null,2),'utf8'); return res.json({ok:true});
-  });
-
-  // ---------------------------------------------------------------------
-  // Shared Data Store API — GET reads, PUT writes. Used by AppContext.tsx
-  // so every admin edit is visible to every visitor, on every device.
-  // ---------------------------------------------------------------------
-  app.get('/api/store/:key', async (req, res) => {
-  const { key } = req.params;
-  if (!VALID_KEY.test(key)) return res.status(400).json({ error: 'Invalid key' });
-  if (key === 'auricity_properties') {
-    if (!propertyDb) return res.status(503).json({ error: 'Database is not configured' });
-    try {
-      const [rows] = await propertyDb.query('SELECT value FROM auricity_properties ORDER BY created_at DESC');
-      return res.json({ key, value: (rows as Array<{ value: unknown }>).map(row => typeof row.value === 'string' ? JSON.parse(row.value) : row.value) });
-    } catch (err) {
-      console.error('Property database read error:', err);
-      return res.status(500).json({ error: 'Failed to read properties' });
+    if (!getPrincipal(req).admin && !aiLimiter.hit(clientIp(req))) {
+      return res.status(429).json({ error: 'Too many AI requests. Please try again later.' });
     }
-  }
-  const filePath = storeFilePath(key);
-  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Not found' });
-  try {
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    return res.json({ key, value: JSON.parse(raw) });
-  } catch (err) {
-    console.error(`Store read error for "${key}":`, err);
-    return res.status(500).json({ error: 'Failed to read store' });
-  }
-  });
-
-  app.delete('/api/store/auricity_properties/:id', async (req, res) => {
-    if (!isAdminRequest(req)) return res.status(403).json({ error: 'Admin authorization required to delete properties' });
-    if (!propertyDb) return res.status(503).json({ error: 'Database is not configured' });
-    const id = String(req.params.id || '').trim();
-    if (!id || id.length > 200) return res.status(400).json({ error: 'Invalid property id' });
-    try {
-      const [result] = await propertyDb.execute('DELETE FROM auricity_properties WHERE id = ?', [id]);
-      if ((result as mysql.ResultSetHeader).affectedRows !== 1) return res.status(404).json({ error: 'Property not found' });
-      return res.json({ ok: true, id });
-    } catch (err) {
-      console.error('Property database delete error:', err);
-      return res.status(500).json({ error: 'Failed to delete property' });
-    }
-  });
-
-  app.put('/api/store/:key', async (req, res) => {
-  const { key } = req.params;
-  if (!VALID_KEY.test(key)) return res.status(400).json({ error: 'Invalid key' });
-  if (req.body === undefined || req.body.value === undefined) return res.status(400).json({ error: 'Request body must be { "value": ... }' });
-  if (key === 'auricity_properties') {
-    if (!isAdminRequest(req)) return res.status(403).json({ error: 'Admin authorization required to write properties' });
-    if (!propertyDb) return res.status(503).json({ error: 'Database is not configured' });
-    if (!Array.isArray(req.body.value)) return res.status(400).json({ error: 'Properties must be an array' });
-    const incoming = req.body.value as Array<Record<string, unknown>>;
-    try {
-      const [existingRows] = await propertyDb.query('SELECT id FROM auricity_properties');
-      const existing = existingRows as Array<{ id: string }>;
-      const incomingIds = new Set(incoming.map(property => String(property.id || '')));
-      const removesExisting = existing.some(row => !incomingIds.has(String(row.id)));
-      if (removesExisting && !isAdminRequest(req)) return res.status(403).json({ error: 'Admin authorization required to delete properties' });
-      const connection = await propertyDb.getConnection();
-      try {
-        await connection.beginTransaction();
-        await connection.query('DELETE FROM auricity_properties');
-        for (const property of incoming) {
-          const id = String(property.id || '').trim();
-          if (!id) continue;
-          await connection.execute(
-            'INSERT INTO auricity_properties (id, value, updated_at, created_at) VALUES (?, ?, NOW(), NOW())',
-            [id, JSON.stringify(property)]
-          );
-        }
-        await connection.commit();
-      } catch (err) {
-        await connection.rollback();
-        throw err;
-      } finally { connection.release(); }
-      return res.json({ key, value: incoming });
-    } catch (err) {
-      console.error('Property database write error:', err);
-      return res.status(500).json({ error: 'Failed to write properties' });
-    }
-  }
-  try {
-    fs.writeFileSync(storeFilePath(key), JSON.stringify(req.body.value, null, 2), 'utf-8');
-    return res.json({ key, value: req.body.value });
-  } catch (err) {
-    console.error(`Store write error for "${key}":`, err);
-    return res.status(500).json({ error: 'Failed to write store' });
-  }
+    next();
   });
 
   // Multilingual AI Property Assistant (English, Marathi, Hindi)
