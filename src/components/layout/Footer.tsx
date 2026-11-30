@@ -1,3 +1,4 @@
+import { siteWa, siteTel, sitePhone } from '../../utils/siteContact';
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { AuricityLogo } from '../common/AuricityLogo';
@@ -64,7 +65,7 @@ export const Footer: React.FC<FooterProps> = () => {
     ['Instagram', navigationConfig?.socialLinks?.instagram || 'https://instagram.com/auricity.official', Instagram],
     ['YouTube', navigationConfig?.socialLinks?.youtube || 'https://youtube.com/@auricity', Youtube],
     ['LinkedIn', navigationConfig?.socialLinks?.linkedin || 'https://linkedin.com/company/auricity', Linkedin],
-    ['WhatsApp', navigationConfig?.joinAuricityLink || 'https://wa.me/918010506030', MessageSquare],
+    ['WhatsApp', navigationConfig?.joinAuricityLink || `https://wa.me/${siteWa()}`, MessageSquare],
   ] as const;
 
   return (
@@ -105,9 +106,9 @@ export const Footer: React.FC<FooterProps> = () => {
           <div className="min-w-0">
             <h4 className="text-[10px] font-black uppercase tracking-wider text-amber-400">Contact & Registration</h4>
             <div className="mt-2 space-y-1.5 text-[11px]">
-              <a className="flex items-center gap-2 text-slate-300 hover:text-white" href="tel:+918010506030">
+              <a className="flex items-center gap-2 text-slate-300 hover:text-white" href={`tel:${siteTel()}`}>
                 <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[#F2621E]" />
-                <span>+91 8010506030</span>
+                <span>{sitePhone()}</span>
               </a>
               <a className="flex items-center gap-2 text-slate-300 hover:text-white truncate" href={`mailto:${navigationConfig?.footerEmail || 'support@auricity.com'}`}>
                 <Mail className="h-3.5 w-3.5 shrink-0 text-[#F2621E]" />

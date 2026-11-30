@@ -1,3 +1,4 @@
+import { siteWa, sitePhone } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { Property } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -93,7 +94,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
 
   const handleWhatsApp = () => {
     const text = encodeURIComponent(`Namaste! I am interested in "${property.title}" (ID: ${property.id}) priced at ${formatPriceINR(property.price)} in ${property.locality}, Chhatrapati Sambhajinagar. Please share full brochure and schedule visit.`);
-    window.open(`https://wa.me/918010506030?text=${text}`, '_blank');
+    window.open(`https://wa.me/${siteWa()}?text=${text}`, '_blank');
   };
 
   const handleShare = () => {
@@ -293,7 +294,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
                       className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Chat on WhatsApp (+91 8010506030)</span>
+                      <span>Chat on WhatsApp ({sitePhone()})</span>
                     </button>
                   </form>
                 )}

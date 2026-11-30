@@ -1,3 +1,4 @@
+import { authFetch } from '../../../utils/apiStore';
 import React, { useRef, useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { 
@@ -44,102 +45,51 @@ export const BackupRestoreManager: React.FC = () => {
   const [restoring, setRestoring] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
-  // 1. Export All Website Data to JSON file
-  const handleExportBackup = () => {
+  // 1. Export ALL website data (straight from the server database)
+  const handleExportBackup = async () => {
     try {
-      const backupData = {
-        meta: {
-          app: 'Auricity Real Estate Portal',
-          version: '14.0',
-          exportedAt: new Date().toISOString()
-        },
-        allProperties,
-        projects,
-        offers,
-        homePageConfig,
-        cmsPages,
-        navigationConfig,
-        settings,
-        realtors,
-        clubCardsConfig,
-        bannerAds,
-        cmsBlogs,
-        trainingBlogs,
-        knowledgeHubConfig,
-        leads,
-        serviceBookings,
-        contactPageConfig,
-        contactMessages
-      };
-
-      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(backupData, null, 2))}`;
+      const res = await authFetch('/api/admin/backup');
+      if (!res.ok) throw new Error(res.status === 403 ? 'Admin session expired — login again' : `Server error ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
       const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', jsonString);
-      const dateStr = new Date().toISOString().slice(0, 10);
-      downloadAnchor.setAttribute('download', `auricity-full-backup-${dateStr}.json`);
+      downloadAnchor.href = url;
+      downloadAnchor.download = `auricity-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
-
-      showToast('Full website backup exported successfully!', 'success');
-    } catch (err) {
-      showToast('Failed to export backup data', 'error');
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('Full website backup downloaded!', 'success');
+    } catch (err: any) {
+      showToast(`Backup failed: ${err?.message || 'unknown error'}`, 'error');
     }
   };
 
-  // 2. Restore All Website Data from uploaded JSON file
+  // 2. Restore website data from a backup file (writes to the server database)
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!window.confirm('Backup restore karne se file mein jo data hai wo current data ko REPLACE kar dega. Continue?')) {
+      e.target.value = '';
+      return;
+    }
 
     setRestoring(true);
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
-        const content = event.target?.result as string;
-        const parsed = JSON.parse(content);
-
-        // Check if valid backup
-        if (!parsed || typeof parsed !== 'object') {
-          throw new Error('Invalid JSON format');
-        }
-
-        // Apply to localStorage & sync
-        if (parsed.allProperties) localStorage.setItem('auricity_properties', JSON.stringify(parsed.allProperties));
-        if (parsed.projects) localStorage.setItem('auricity_projects', JSON.stringify(parsed.projects));
-        if (parsed.offers) localStorage.setItem('auricity_offers', JSON.stringify(parsed.offers));
-        if (parsed.homePageConfig) {
-          localStorage.setItem('auricity_home_config', JSON.stringify(parsed.homePageConfig));
-          updateHomePageConfig(parsed.homePageConfig);
-        }
-        if (parsed.cmsPages) localStorage.setItem('auricity_cms_pages', JSON.stringify(parsed.cmsPages));
-        if (parsed.navigationConfig) {
-          localStorage.setItem('auricity_nav_config', JSON.stringify(parsed.navigationConfig));
-          updateNavigationConfig(parsed.navigationConfig);
-        }
-        if (parsed.settings) {
-          localStorage.setItem('auricity_settings', JSON.stringify(parsed.settings));
-          updateSettings(parsed.settings);
-        }
-        if (parsed.realtors) localStorage.setItem('auricity_realtors', JSON.stringify(parsed.realtors));
-        if (parsed.clubCardsConfig) {
-          localStorage.setItem('auricity_club_cards', JSON.stringify(parsed.clubCardsConfig));
-          updateClubCardsConfig(parsed.clubCardsConfig);
-        }
-        if (parsed.bannerAds) localStorage.setItem('auricity_banner_ads', JSON.stringify(parsed.bannerAds));
-        if (parsed.cmsBlogs) localStorage.setItem('auricity_cms_blogs', JSON.stringify(parsed.cmsBlogs));
-        if (parsed.trainingBlogs) localStorage.setItem('auricity_training_blogs', JSON.stringify(parsed.trainingBlogs));
-        if (parsed.leads) localStorage.setItem('auricity_leads', JSON.stringify(parsed.leads));
-        if (parsed.serviceBookings) localStorage.setItem('auricity_bookings', JSON.stringify(parsed.serviceBookings));
-        if (parsed.contactPageConfig) {
-          localStorage.setItem('auricity_contact_page_config', JSON.stringify(parsed.contactPageConfig));
-          updateContactPageConfig(parsed.contactPageConfig);
-        }
-
-        showToast('Backup restored successfully! Reloading...', 'success');
-        setTimeout(() => {
-          window.location.reload();
-        }, 1200);
+        const parsed = JSON.parse(event.target?.result as string);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON format');
+        const res = await authFetch('/api/admin/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error || `Server error ${res.status}`);
+        if (!data.restored?.length) throw new Error('File mein koi Auricity data nahi mila');
+        showToast(`Backup restored (${data.restored.length} sections). Reloading...`, 'success');
+        setTimeout(() => window.location.reload(), 1200);
       } catch (err: any) {
         showToast(`Restore failed: ${err.message || 'Invalid file format'}`, 'error');
         setRestoring(false);
@@ -149,22 +99,21 @@ export const BackupRestoreManager: React.FC = () => {
     e.target.value = '';
   };
 
-  // 3. Reset Website to Initial Seed Data
-  const handleFactoryReset = () => {
+  // 3. Reset website content (pages, menus, banners, theme...) to defaults.
+  // Properties, leads, bookings, messages and accounts are NOT touched.
+  const handleFactoryReset = async () => {
     try {
-      const keysToClear = [
-        'auricity_properties', 'auricity_projects', 'auricity_offers', 
-        'auricity_home_config', 'auricity_cms_pages', 'auricity_nav_config', 
-        'auricity_settings', 'auricity_realtors', 'auricity_club_cards', 
-        'auricity_banner_ads', 'auricity_cms_blogs', 'auricity_training_blogs', 
-        'auricity_leads', 'auricity_bookings', 'auricity_contact_page_config'
-      ];
-      keysToClear.forEach(k => localStorage.removeItem(k));
-      showToast('Website restored to factory defaults. Reloading...', 'info');
+      const res = await authFetch('/api/admin/reset-content', { method: 'POST' });
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      [
+        'auricity_projects', 'auricity_offers', 'auricity_home_page_config', 'auricity_cms_pages', 'auricity_nav_config',
+        'auricity_realtors', 'auricity_club_cards', 'auricity_banner_ads', 'auricity_cms_blogs', 'auricity_training_blogs',
+        'auricity_contact_page_config', 'auricity_theme_config', 'auricity_media_library', 'auricity_knowledge_hub_config',
+        'auricity_offer_categories', 'auricity_offers_page_config', 'auricity_custom_services',
+      ].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+      showToast('Website content restored to defaults (properties & leads kept). Reloading...', 'info');
       setResetConfirmOpen(false);
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
+      setTimeout(() => window.location.reload(), 1000);
     } catch (err) {
       showToast('Failed to reset defaults', 'error');
     }
@@ -241,7 +190,7 @@ export const BackupRestoreManager: React.FC = () => {
             </div>
             <h3 className="font-black text-base text-slate-900">Reset to Factory Defaults</h3>
             <p className="text-xs text-slate-500">
-              Clears customized overrides and restores initial verified Sambhajinagar properties, projects, and clean layout defaults.
+              Website ka design/content (pages, menu, banners, theme, projects, blogs) default par wapas. Properties, leads, bookings, messages aur accounts safe rehte hain.
             </p>
           </div>
           <button
@@ -296,7 +245,7 @@ export const BackupRestoreManager: React.FC = () => {
             <div className="text-center space-y-1">
               <h3 className="text-lg font-black text-slate-900">Are you absolutely sure?</h3>
               <p className="text-xs text-slate-500">
-                This will reset all properties, projects, homepage layout, and settings to original defaults. We strongly recommend exporting a JSON backup first.
+                Pages, menu, banners, theme, projects aur blogs default par reset ho jayenge (properties, leads aur accounts nahi hatenge). Pehle JSON backup download kar lein.
               </p>
             </div>
             <div className="flex gap-2 pt-2">

@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -102,7 +103,7 @@ export const AffiliateLogin: React.FC = () => {
             </p>
             <div className="pt-1 flex flex-wrap gap-2">
               <a
-                href={`https://wa.me/918010506030?text=Hello%20Auricity%20Admin,%20please%20review%20my%20affiliate%20application%20ID:%20${statusNotice.app.affiliateId}%20(${statusNotice.app.fullName})`}
+                href={`https://wa.me/${siteWa()}?text=Hello%20Auricity%20Admin,%20please%20review%20my%20affiliate%20application%20ID:%20${statusNotice.app.affiliateId}%20(${statusNotice.app.fullName})`}
                 target="_blank"
                 rel="noreferrer"
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm hover:bg-emerald-700"

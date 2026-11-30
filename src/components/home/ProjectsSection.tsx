@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
@@ -357,7 +358,7 @@ export const ProjectsSection: React.FC = () => {
 
               <button
                 onClick={() => {
-                  window.open(`https://wa.me/918010506030?text=Hi%20Auricity,%20I%20am%20interested%20in%20${encodeURIComponent(selectedProject.name)}`, '_blank');
+                  window.open(`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20am%20interested%20in%20${encodeURIComponent(selectedProject.name)}`, '_blank');
                 }}
                 className="btn-theme-secondary flex-1 py-2.5 text-xs font-black rounded-xl shadow-xs flex items-center justify-center space-x-1.5 cursor-pointer"
               >

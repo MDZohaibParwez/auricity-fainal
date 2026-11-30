@@ -1,3 +1,4 @@
+import { sitePhone } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { MessageCircle, X, Send, CheckCircle2, PhoneCall } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -8,7 +9,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
   const [userMsg, setUserMsg] = useState('Hi Auricity, I would like to know more about property services in Chhatrapati Sambhajinagar.');
 
   // Keep every general website enquiry on the admin desk number.
-  const rawPhone = '+91 8010506030';
+  const rawPhone = sitePhone();
   const phoneNumber = rawPhone.replace(/\D/g, '');
   const displayPhone = rawPhone;
   const encodedText = encodeURIComponent(userMsg);
@@ -99,7 +100,7 @@ export const FloatingWhatsAppButton: React.FC = () => {
                 className="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-md transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Chat on WhatsApp (+91 8010506030)</span>
+                <span>Chat on WhatsApp ({sitePhone()})</span>
               </a>
             </div>
           </div>

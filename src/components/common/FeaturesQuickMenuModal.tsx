@@ -1,3 +1,4 @@
+import { siteWa, siteTel } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -739,7 +740,7 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
 
             <div className="flex items-center space-x-2 shrink-0">
               <a
-                href="https://wa.me/918010506030?text=Hi%20Auricity%2C%20I%20need%20assistance%20with%20properties%20in%20Sambhajinagar."
+                href={`https://wa.me/${siteWa()}?text=Hi%20Auricity%2C%20I%20need%20assistance%20with%20properties%20in%20Sambhajinagar.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold flex items-center space-x-1.5 shadow-xs"
@@ -748,7 +749,7 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
                 <span>WhatsApp Desk</span>
               </a>
               <a
-                href="tel:+918010506030"
+                href={`tel:${siteTel()}`}
                 className="bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-xl font-bold flex items-center space-x-1"
               >
                 <PhoneCall className="w-3.5 h-3.5" />

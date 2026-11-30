@@ -103,6 +103,9 @@ export function normalizeProperty(p: Partial<Property> & Record<string, any>): P
     : ['24/7 Security', 'Covered Parking', 'Water Supply', 'Power Backup'];
 
   return {
+    // Keep every field the listing already has (approval status, published,
+    // homepage flags, listedBy, category ...) — only normalise the ones below.
+    ...p,
     id: p.id || `prop-${Date.now()}`,
     title: p.title || 'Residential Property in Chhatrapati Sambhajinagar',
     description: p.description || '',

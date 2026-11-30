@@ -2,7 +2,7 @@
 import crypto from 'crypto';
 import express from 'express';
 import type { Storage } from './storage';
-import { getPolicy, VALID_KEY, PRIVATE_SETTING_FIELDS, type KeyPolicy } from './policy';
+import { getPolicy, VALID_KEY, PRIVATE_SETTING_FIELDS, sanitizeItem, type KeyPolicy } from './policy';
 import {
   getPrincipal, clientIp, createLimiter, hashPassword, verifyPassword, signToken,
   normaliseLogin, verifyToken, type Principal,
@@ -191,7 +191,9 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
             }
             if (json(next) !== json(prev)) upserts.push({ id, value: next });
           } else if (policy.ownerOf?.(prev, p) || (accountKind && isOwnProfile(accountKind, id, p))) {
-            let next = policy.prepareOwnerUpdate ? policy.prepareOwnerUpdate(prev, item, p) : item;
+            const clean = sanitizeItem(policy, item);
+            if (!clean) { rejected++; continue; }
+            let next = policy.prepareOwnerUpdate ? policy.prepareOwnerUpdate(prev, clean, p) : clean;
             if (accountKind) {
               next = stripSecrets(next);
               for (const f of PROTECTED_PROFILE_FIELDS) if (f in prev) next[f] = prev[f];
@@ -216,10 +218,12 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
         if (!allowed) { rejected++; continue; }
         const size = Buffer.byteLength(json(item));
         if (size > (policy.maxItemBytes ?? 256 * 1024)) { rejected++; continue; }
+        const clean = sanitizeItem(policy, item);
+        if (!clean) { rejected++; continue; }
         if (!limiterFor(key, policy.insertPerHour ?? 20).hit(clientIp(req))) {
           return res.status(429).json({ error: 'Too many submissions. Please try again later.' });
         }
-        inserts.push({ id, value: policy.prepareInsert ? policy.prepareInsert(item, p) : item });
+        inserts.push({ id, value: policy.prepareInsert ? policy.prepareInsert(clean, p) : clean });
       }
 
       // Deletions: only ids the browser knew about and has now removed.
@@ -490,6 +494,57 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     res.setHeader('Content-Disposition', `inline; filename="${file.name}"`);
     res.setHeader('Cache-Control', 'private, no-store');
     res.send(file.data);
+  });
+
+  // -------------------------------------------------------------------------
+  // Restore (admin): replaces each key present in the backup file.
+  // Accepts the new format { data: { auricity_x: value } } and the older
+  // export format ({ allProperties, projects, ... }).
+  // -------------------------------------------------------------------------
+  const LEGACY_BACKUP_NAMES: Record<string, string> = {
+    allProperties: 'auricity_properties', projects: 'auricity_projects', offers: 'auricity_offers',
+    homePageConfig: 'auricity_home_page_config', cmsPages: 'auricity_cms_pages', navigationConfig: 'auricity_nav_config',
+    settings: 'auricity_settings', realtors: 'auricity_realtors', clubCardsConfig: 'auricity_club_cards',
+    bannerAds: 'auricity_banner_ads', cmsBlogs: 'auricity_cms_blogs', trainingBlogs: 'auricity_training_blogs',
+    knowledgeHubConfig: 'auricity_knowledge_hub_config', leads: 'auricity_leads', serviceBookings: 'auricity_bookings',
+    contactPageConfig: 'auricity_contact_page_config', contactMessages: 'auricity_contact_messages',
+  };
+
+  app.post('/api/admin/restore', requireAdmin, async (req, res) => {
+    const body = req.body || {};
+    const source: Record<string, unknown> = body.data && typeof body.data === 'object' ? body.data : {};
+    if (!body.data) for (const [name, key] of Object.entries(LEGACY_BACKUP_NAMES)) if (body[name] !== undefined) source[key] = body[name];
+    const restored: string[] = [];
+    try {
+      for (const [key, value] of Object.entries(source)) {
+        if (!getPolicy(key) || value === undefined || value === null) continue;
+        await storage.clearKey(key);
+        if (isRecordArray(value) && (value.length > 0 || getPolicy(key)!.kind !== 'content')) {
+          await storage.upsertRecords(key, (value as any[]).map(v => ({ id: idOf(v), value: kindForKey(key) ? stripSecrets(v) : v })));
+        } else {
+          let doc: any = value;
+          if (key === 'auricity_settings' && doc && typeof doc === 'object') {
+            doc = { ...doc };
+            for (const f of PRIVATE_SETTING_FIELDS) delete doc[f];
+          }
+          await storage.setDoc(key, doc);
+        }
+        restored.push(key);
+      }
+      return res.json({ ok: true, restored });
+    } catch (err) {
+      console.error('[admin] restore failed', err);
+      return res.status(500).json({ error: 'Restore failed part-way. Please try again.', restored });
+    }
+  });
+
+  // Reset website content (design, pages, menus, banners...) to the built-in
+  // defaults. Properties, leads, bookings, messages and accounts are kept.
+  app.post('/api/admin/reset-content', requireAdmin, async (_req, res) => {
+    const { POLICIES } = await import('./policy');
+    const keys = Object.keys(POLICIES).filter(k => POLICIES[k].kind === 'content' && k !== 'auricity_properties' && k !== 'auricity_settings');
+    for (const key of keys) await storage.clearKey(key);
+    res.json({ ok: true, cleared: keys });
   });
 
   // -------------------------------------------------------------------------

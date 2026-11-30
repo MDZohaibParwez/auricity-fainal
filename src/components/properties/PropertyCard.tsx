@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Property } from '../../types';
@@ -49,7 +50,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }
   const handleWhatsApp = (e: React.MouseEvent) => {
     e.stopPropagation();
     const text = encodeURIComponent(`Hi, I'm interested in "${property.title}" (ID: ${property.id}) listed on Auricity.com for ${formatPriceINR(property.price)}. Please share more details.`);
-    window.open(`https://wa.me/918010506030?text=${text}`, '_blank');
+    window.open(`https://wa.me/${siteWa()}?text=${text}`, '_blank');
   };
 
   return (

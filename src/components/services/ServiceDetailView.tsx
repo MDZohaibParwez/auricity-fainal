@@ -1,3 +1,4 @@
+import { siteWa, siteTel, sitePhone } from '../../utils/siteContact';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -147,11 +148,11 @@ export const ServiceDetailView: React.FC = () => {
             </button>
 
             <a
-              href="tel:+918010506030"
+              href={`tel:${siteTel()}`}
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#1E4FA8] hover:bg-[#15397d] text-white text-xs font-black shadow-xs transition-all active:scale-95"
             >
               <PhoneCall className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              <span className="hidden sm:inline">Expert Helpline:</span> <span>+91 8010506030</span>
+              <span className="hidden sm:inline">Expert Helpline:</span> <span>{sitePhone()}</span>
             </a>
           </div>
         </div>
@@ -200,7 +201,7 @@ export const ServiceDetailView: React.FC = () => {
             </a>
 
             <a
-              href={`https://wa.me/918010506030?text=${encodeURIComponent(`Hi Auricity! I would like to inquire about "${service.title}".`)}`}
+              href={`https://wa.me/${siteWa()}?text=${encodeURIComponent(`Hi Auricity! I would like to inquire about "${service.title}".`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center justify-center space-x-1.5 transition-all text-center"
@@ -536,7 +537,7 @@ export const ServiceDetailView: React.FC = () => {
               {/* WhatsApp Quick Order */}
               <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
                 <a
-                  href={`https://wa.me/918010506030?text=${encodeURIComponent(`Hi Auricity! I want to book "${service.title}" (${selectedTier}). Please get in touch.`)}`}
+                  href={`https://wa.me/${siteWa()}?text=${encodeURIComponent(`Hi Auricity! I want to book "${service.title}" (${selectedTier}). Please get in touch.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center justify-center space-x-1.5 transition-all"
@@ -546,11 +547,11 @@ export const ServiceDetailView: React.FC = () => {
                 </a>
 
                 <a
-                  href="tel:+918010506030"
+                  href={`tel:${siteTel()}`}
                   className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black border border-slate-300 flex items-center justify-center space-x-1.5 transition-all"
                 >
                   <PhoneCall className="w-4 h-4 text-[#1E4FA8]" />
-                  <span>Call +91 8010506030</span>
+                  <span>Call {sitePhone()}</span>
                 </a>
               </div>
             </div>

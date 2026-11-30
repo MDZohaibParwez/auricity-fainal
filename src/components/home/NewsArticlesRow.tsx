@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
@@ -196,7 +197,7 @@ export const NewsArticlesRow: React.FC = () => {
             <div className="p-4 bg-[var(--surface-secondary)] border-t border-[var(--border)] flex items-center justify-between">
               <button
                 onClick={() => {
-                  window.open(`https://wa.me/918010506030?text=Hi%20Auricity,%20I%20read%20your%20article%20on%20${encodeURIComponent(selectedArticle.title)}`, '_blank');
+                  window.open(`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20read%20your%20article%20on%20${encodeURIComponent(selectedArticle.title)}`, '_blank');
                 }}
                 className="btn-theme-secondary py-2 px-4 rounded-xl text-xs font-black flex items-center space-x-1.5 cursor-pointer"
               >

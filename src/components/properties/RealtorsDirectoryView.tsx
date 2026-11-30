@@ -1,3 +1,5 @@
+import { siteWa } from '../../utils/siteContact';
+import { useCmsSection } from '../../utils/useCmsSection';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Realtor } from '../../types';
@@ -21,6 +23,7 @@ import {
 
 export const RealtorsDirectoryView: React.FC = () => {
   const { realtors, setActiveView, showToast } = useApp();
+  const hdr = useCmsSection('realtors');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('All');
   const [contactModalRealtor, setContactModalRealtor] = useState<Realtor | null>(null);
@@ -97,13 +100,13 @@ export const RealtorsDirectoryView: React.FC = () => {
           <div className="relative z-10 space-y-3 max-w-3xl">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-amber-300 text-xs font-black uppercase tracking-wider border border-white/20">
               <ShieldCheck className="w-4 h-4 text-[#F2621E]" />
-              <span>100% RERA Registered & KYC Audited Agents</span>
+              <span>{hdr.badge || '100% RERA Registered & KYC Audited Agents'}</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              Meet Our Verified Realtors & Mandate Advisors
+              {hdr.heading || 'Meet Our Verified Realtors & Mandate Advisors'}
             </h1>
             <p className="text-xs sm:text-sm text-blue-100 leading-relaxed font-medium">
-              Connect with top-tier, licensed property specialists in Chhatrapati Sambhajinagar. Direct advisory for CIDCO, Beed Bypass, Jalna Road, Waluj MIDC, and AURIC Smart City with verified inventory and zero inflated pricing.
+              {hdr.subheading || 'Connect with top-tier, licensed property specialists in Chhatrapati Sambhajinagar. Direct advisory for CIDCO, Beed Bypass, Jalna Road, Waluj MIDC, and AURIC Smart City with verified inventory and zero inflated pricing.'}
             </p>
           </div>
 
@@ -249,7 +252,7 @@ export const RealtorsDirectoryView: React.FC = () => {
                 {/* Bottom Actions: Contact Button & WhatsApp */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)]">
                   <a
-                    href={`https://wa.me/${(realtor.whatsapp || realtor.phone || '918010506030').replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(realtor.name)},%20I%20saw%20your%20verified%20profile%20on%20Auricity.`}
+                    href={`https://wa.me/${(realtor.whatsapp || realtor.phone || siteWa()).replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(realtor.name)},%20I%20saw%20your%20verified%20profile%20on%20Auricity.`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2.5 px-3 rounded-xl transition-all shadow-2xs"

@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
@@ -198,7 +199,7 @@ export const VerifiedRealtorsRow: React.FC = () => {
               </a>
 
               <a
-                href={`https://wa.me/${(contactModalRealtor.whatsapp || contactModalRealtor.phone || '918010506030').replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(contactModalRealtor.name)},%20I%20saw%20your%20verified%20profile%20on%20Auricity.`}
+                href={`https://wa.me/${(contactModalRealtor.whatsapp || contactModalRealtor.phone || siteWa()).replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(contactModalRealtor.name)},%20I%20saw%20your%20verified%20profile%20on%20Auricity.`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2.5 px-3 rounded-xl shadow-xs transition-all"

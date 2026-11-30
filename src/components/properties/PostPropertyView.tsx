@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -444,7 +445,7 @@ export const PostPropertyView: React.FC = () => {
 
               <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                 <a
-                  href="https://wa.me/918010506030?text=Hi%20Auricity,%20I%20have%20reached%20my%202%20free%20listings%20and%20want%20to%20list%20more%20properties."
+                  href={`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20have%20reached%20my%202%20free%20listings%20and%20want%20to%20list%20more%20properties.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-3 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-xs hover:bg-emerald-700 inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-initial"

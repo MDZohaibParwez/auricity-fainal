@@ -38,6 +38,7 @@ import {
   SAMBHAJINAGAR_LOCALITIES as LOCALITIES 
 } from '../data/mockData';
 import { normalizeProperty } from '../utils/propertyUtils';
+import { setSiteContact } from '../utils/siteContact';
 import { 
   INITIAL_CMS_PAGES, 
   INITIAL_MEDIA_LIBRARY, 
@@ -1571,6 +1572,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return { ok: false, error: data?.error };
   };
+
+  // Every call / WhatsApp button on the site uses the numbers from settings.
+  setSiteContact(settings.supportPhone, settings.whatsappNumber);
 
   return (
     <AppContext.Provider

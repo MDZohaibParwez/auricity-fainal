@@ -1,3 +1,4 @@
+import { useCmsSection } from '../../utils/useCmsSection';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { HOME_SERVICE_CATEGORIES, HomeServiceCategory } from '../../data/homeServicesData';
@@ -33,6 +34,7 @@ import confetti from 'canvas-confetti';
 
 export const HomeServicesView: React.FC = () => {
   const { localitiesList, showToast, addServiceBooking, navigateToServiceDetail } = useApp();
+  const hdr = useCmsSection('services');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'shifting' | 'cleaning' | 'repairs' | 'legal'>('all');
   const [serviceGroup, setServiceGroup] = useState<'property' | 'home'>('home');
@@ -157,13 +159,13 @@ export const HomeServicesView: React.FC = () => {
             <div className="space-y-2">
               <div className="inline-flex items-center space-x-2 bg-blue-50 text-[#1E4FA8] px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border border-blue-100">
                 <ShieldCheck className="w-4 h-4 text-[#1E4FA8]" />
-                <span>Verified Doorstep Real Estate Services</span>
+                <span>{hdr.badge || 'Verified Doorstep Real Estate Services'}</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-[#0F172A] tracking-tight">
-                All Home Services in Chhatrapati Sambhajinagar
+                {hdr.heading || 'All Home Services in Chhatrapati Sambhajinagar'}
               </h1>
               <p className="text-xs sm:text-sm text-[#64748B] max-w-3xl leading-relaxed font-medium">
-                Book verified professionals for shifting, painting, deep cleaning, pest control, legal title verification, and all household repairs with upfront pricing and service warranty.
+                {hdr.subheading || 'Book verified professionals for shifting, painting, deep cleaning, pest control, legal title verification, and all household repairs with upfront pricing and service warranty.'}
               </p>
             </div>
 

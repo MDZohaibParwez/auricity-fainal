@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
@@ -50,7 +51,7 @@ export const LoanBannerSection: React.FC<LoanBannerSectionProps> = ({
   const subheading = sectionData?.subheading || 'Home Loans, Plot Loans, Balance Transfers & Commercial Finance starting at 8.25% ROI with 10+ leading nationalized banks in Sambhajinagar.';
   const badge = sectionData?.badge || 'Instant Paperless Sanctions';
   const ctaText = sectionData?.ctaText || 'Apply Now';
-  const ctaLink = sectionData?.ctaLink || 'https://wa.me/918010506030?text=Hi%20Auricity,%20I%20want%20to%20apply%20for%20a%20Home%20Loan.';
+  const ctaLink = sectionData?.ctaLink || `https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20want%20to%20apply%20for%20a%20Home%20Loan.`;
 
   const customFields = sectionData?.customFields || {};
   const calcCtaText = customFields.calcCtaText || 'EMI Calculator';
@@ -78,7 +79,7 @@ export const LoanBannerSection: React.FC<LoanBannerSectionProps> = ({
     } else if (onOpenEMIModal) {
       onOpenEMIModal();
     } else {
-      window.open('https://wa.me/918010506030?text=Hi%20Auricity,%20I%20want%20to%20apply%20for%20a%20Home%20Loan.', '_blank');
+      window.open(`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20want%20to%20apply%20for%20a%20Home%20Loan.`, '_blank');
     }
   };
 

@@ -63,6 +63,20 @@ const PageLoadingSkeleton: React.FC = () => (
 
 const AppContent: React.FC = () => {
   const { activeView, setActiveView, cmsPages, selectedPropertyId, selectedProjectId, selectedServiceId } = useApp();
+
+  // Page <title> and meta description come from Admin → Pages Content (SEO fields).
+  useEffect(() => {
+    const alias: Record<string, string> = {
+      rentals: 'properties', pgs: 'properties', commercial: 'properties', plots: 'properties',
+      'knowledge-hub': 'blogs',
+    };
+    const page = cmsPages?.[alias[activeView] || activeView];
+    const fallbackTitle = 'Auricity — 0% Brokerage | 100% Trust Real Estate Sambhajinagar';
+    document.title = page?.metaTitle?.trim() || fallbackTitle;
+    const desc = page?.metaDescription?.trim();
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta && desc) meta.setAttribute('content', desc);
+  }, [activeView, cmsPages]);
   const [iconModalOpen, setIconModalOpen] = useState(false);
   const [featuresMenuOpen, setFeaturesMenuOpen] = useState(false);
   const [emiModalOpen, setEmiModalOpen] = useState(false);

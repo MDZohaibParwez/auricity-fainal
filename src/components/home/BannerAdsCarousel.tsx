@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
@@ -24,7 +25,7 @@ export const BannerAdsCarousel: React.FC<BannerAdsCarouselProps> = ({ onOpenEMIM
     switch(ad.ctaActionType) {
       case 'emi_modal': onOpenEMIModal ? onOpenEMIModal() : setActiveView('services'); break;
       case 'post_property': setActiveView('post-property'); break;
-      case 'whatsapp': window.open(ad.ctaLink || 'https://wa.me/918010506030','_blank','noopener,noreferrer'); break;
+      case 'whatsapp': window.open(ad.ctaLink || `https://wa.me/${siteWa()}`,'_blank','noopener,noreferrer'); break;
       case 'external': if(ad.ctaLink) window.open(ad.ctaLink,'_blank','noopener,noreferrer'); break;
       default: setActiveView(ad.ctaLink || 'properties');
     }

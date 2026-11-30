@@ -187,7 +187,7 @@ export const BrokerHub: React.FC = () => {
 
                   <div className="flex items-center space-x-2">
                     <a
-                      href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}`}
+                      href={`https://wa.me/${String(lead.phone || "").replace(/[^0-9]/g, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] flex items-center space-x-1"

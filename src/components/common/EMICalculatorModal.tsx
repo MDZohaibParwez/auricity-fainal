@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { 
   X, 
@@ -226,7 +227,7 @@ export const EMICalculatorModal: React.FC<EMICalculatorModalProps> = ({
             </div>
 
             <a
-              href="https://wa.me/918010506030?text=Hi%20Auricity,%20I%20want%20Home%20Loan%20assistance%20for%20a%20property%20in%20Sambhajinagar"
+              href={`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20want%20Home%20Loan%20assistance%20for%20a%20property%20in%20Sambhajinagar`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-[#1E4FA8] hover:bg-[#153B82] text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-1.5 shadow-blue-brand shrink-0 text-center justify-center cursor-pointer"

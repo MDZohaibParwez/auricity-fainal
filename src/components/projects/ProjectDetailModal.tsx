@@ -1,3 +1,4 @@
+import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { Project } from '../../types';
 import { 
@@ -263,7 +264,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
             )}
 
             <a
-              href={`https://wa.me/918010506030?text=Hi%20Auricity,%20I%20am%20interested%20in%20visiting%20${encodeURIComponent(project.name)}%20(${encodeURIComponent(project.locality || '')}).`}
+              href={`https://wa.me/${siteWa()}?text=Hi%20Auricity,%20I%20am%20interested%20in%20visiting%20${encodeURIComponent(project.name)}%20(${encodeURIComponent(project.locality || '')}).`}
               target="_blank"
               rel="noreferrer"
               className="px-5 py-2 rounded-xl bg-[#1E4FA8] hover:bg-[#163D85] text-white text-xs font-bold shadow-md flex items-center gap-1.5"

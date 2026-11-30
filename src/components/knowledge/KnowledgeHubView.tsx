@@ -1,3 +1,4 @@
+import { useCmsSection } from '../../utils/useCmsSection';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -22,6 +23,7 @@ import { BlogPost } from '../../types';
 
 export const KnowledgeHubView: React.FC = () => {
   const { cmsBlogs, setActiveView, knowledgeHubConfig, showToast } = useApp();
+  const hdr = useCmsSection('blogs');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [readingArticle, setReadingArticle] = useState<BlogPost | null>(null);
@@ -80,13 +82,13 @@ export const KnowledgeHubView: React.FC = () => {
           <div className="max-w-3xl space-y-2">
             <div className="inline-flex items-center space-x-1.5 bg-white/15 backdrop-blur-md text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full border border-white/20">
               <Sparkles className="w-3.5 h-3.5 text-[#F2621E]" />
-              <span>Auricity Knowledge Hub</span>
+              <span>{hdr.badge || 'Auricity Knowledge Hub'}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Real Estate Guides, Market Trends & Legal Insights
+              {hdr.heading || 'Real Estate Guides, Market Trends & Legal Insights'}
             </h1>
             <p className="text-sm text-blue-100/90 leading-relaxed font-normal">
-              Your comprehensive resource center for buying flats, NA land verification, MahaRERA compliance, and Samruddhi Expressway corridor growth in Chhatrapati Sambhajinagar.
+              {hdr.subheading || 'Your comprehensive resource center for buying flats, NA land verification, MahaRERA compliance, and Samruddhi Expressway corridor growth in Chhatrapati Sambhajinagar.'}
             </p>
           </div>
         </div>

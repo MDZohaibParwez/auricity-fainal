@@ -550,7 +550,7 @@ export const ServicesManager: React.FC = () => {
                       </td>
                       <td className="p-3 text-right space-x-2">
                         <a
-                          href={`https://wa.me/91${bk.userPhone.replace(/\D/g, '')}?text=Hi%20${encodeURIComponent(bk.userName)},%20regarding%20your%20Auricity%20home%20service%20inquiry.`}
+                          href={`https://wa.me/91${String(bk.userPhone || "").replace(/\D/g, '')}?text=Hi%20${encodeURIComponent(bk.userName)},%20regarding%20your%20Auricity%20home%20service%20inquiry.`}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700"

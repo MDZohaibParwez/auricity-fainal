@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuricityLogo } from '../common/AuricityLogo';
+import { postJson } from '../../utils/apiStore';
 import { useApp } from '../../context/AppContext';
 import { ThemeCustomizerPanel } from './ThemeCustomizerPanel';
 import { PageContentEditor } from './cms/PageContentEditor';
@@ -56,7 +57,9 @@ import {
   ArrowRight,
   TrendingUp,
   Landmark,
-  Star
+  Star,
+  KeyRound,
+  LogOut
 } from 'lucide-react';
 import { formatPriceINR } from '../../utils/propertyUtils';
 
@@ -111,8 +114,24 @@ export const SuperAdminHub: React.FC = () => {
     projects,
     offers,
     realtors,
-    contactMessages
+    contactMessages,
+    logoutAdmin
   } = useApp();
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinForm, setPinForm] = useState({ current: '', next: '', confirm: '' });
+  const [pinSaving, setPinSaving] = useState(false);
+  const submitPinChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinForm.next.length < 6) return showToast('Naya PIN kam se kam 6 characters ka hona chahiye.', 'error');
+    if (pinForm.next !== pinForm.confirm) return showToast('Naya PIN aur confirm PIN match nahi kar rahe.', 'error');
+    setPinSaving(true);
+    const r = await postJson('/api/auth/admin/change-pin', { currentPin: pinForm.current, newPin: pinForm.next });
+    setPinSaving(false);
+    if (!r.ok) return showToast(r.data?.error || 'PIN change nahi hua.', 'error');
+    setPinModalOpen(false);
+    setPinForm({ current: '', next: '', confirm: '' });
+    showToast('Admin PIN badal gaya. Agli baar naya PIN use karein.', 'success');
+  };
 
   const [activeTab, setActiveTabState] = useState<AdminTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -148,6 +167,7 @@ export const SuperAdminHub: React.FC = () => {
   };
 
   const totalListings = allProperties.length;
+  const pendingListings = allProperties.filter(p => p.approvalStatus === 'pending').length;
   const verifiedListings = allProperties.filter(p => p.verified).length;
   const newLeads = leads.filter(l => l.status === 'new').length;
   const totalBookings = serviceBookings.length;
@@ -163,7 +183,7 @@ export const SuperAdminHub: React.FC = () => {
     {
       title: 'Real Estate Catalog',
       items: [
-        { id: 'properties', label: 'Properties (Ghar / Flat / Plot)', hint: 'Individual Sale & Rent listings', icon: Home, badge: totalListings, badgeColor: 'bg-emerald-600 text-white' },
+        { id: 'properties', label: 'Properties (Ghar / Flat / Plot)', hint: 'Individual Sale & Rent listings', icon: Home, badge: pendingListings > 0 ? `${pendingListings} Pending` : totalListings, badgeColor: pendingListings > 0 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-emerald-600 text-white' },
         { id: 'projects', label: 'Mega Projects (Townships / Mandates)', hint: 'RERA developer high-rises & townships', icon: Building2, badge: projects.length, badgeColor: 'bg-blue-600 text-white' },
         { id: 'services', label: 'Doorstep Home Services', hint: 'Painting, cleaning, packers', icon: Wrench },
         { id: 'offers', label: 'Offers & Campaigns', hint: 'Discounts & festive vouchers', icon: Tag, badge: offers.length }
@@ -332,6 +352,19 @@ export const SuperAdminHub: React.FC = () => {
                     className="w-full px-4 py-2 text-left text-xs font-bold hover:bg-blue-50 hover:text-[#1E4FA8] flex items-center gap-2"
                   >
                     <Eye className="w-4 h-4 text-purple-600" /> Edit Homepage Sections
+                  </button>
+                  <div className="border-t border-slate-100 my-1"></div>
+                  <button
+                    onClick={() => { setPinModalOpen(true); setQuickAddMenuOpen(false); }}
+                    className="w-full px-4 py-2 text-left text-xs font-bold hover:bg-blue-50 hover:text-[#1E4FA8] flex items-center gap-2"
+                  >
+                    <KeyRound className="w-4 h-4 text-slate-600" /> Change Admin PIN
+                  </button>
+                  <button
+                    onClick={() => { setQuickAddMenuOpen(false); logoutAdmin(); setActiveView('home'); showToast('Admin logged out', 'info'); }}
+                    className="w-full px-4 py-2 text-left text-xs font-bold hover:bg-red-50 hover:text-red-600 flex items-center gap-2"
+                  >
+                    <LogOut className="w-4 h-4 text-red-500" /> Logout Admin
                   </button>
                 </div>
               )}
@@ -560,7 +593,7 @@ export const SuperAdminHub: React.FC = () => {
                           {lead.status}
                         </span>
                         <a
-                          href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}`}
+                          href={`https://wa.me/${String(lead.phone || "").replace(/[^0-9]/g, '')}`}
                           target="_blank"
                           rel="noreferrer"
                           className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold flex items-center gap-1 text-[11px]"
@@ -648,7 +681,7 @@ export const SuperAdminHub: React.FC = () => {
 
                     <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
                       <a
-                        href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}`}
+                        href={`https://wa.me/${String(lead.phone || "").replace(/[^0-9]/g, '')}`}
                         target="_blank"
                         rel="noreferrer"
                         className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5"
@@ -772,6 +805,32 @@ export const SuperAdminHub: React.FC = () => {
           )}
         </main>
       </div>
+
+      {pinModalOpen && (
+        <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={submitPinChange} className="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-2"><KeyRound className="w-5 h-5 text-[#1E4FA8]" /> Change Admin PIN</h3>
+              <button type="button" onClick={() => setPinModalOpen(false)} className="text-slate-400 hover:text-slate-700 text-xl leading-none">×</button>
+            </div>
+            {([['current', 'Current PIN'], ['next', 'New PIN (min 6)'], ['confirm', 'Confirm New PIN']] as const).map(([key, label]) => (
+              <label key={key} className="block">
+                <span className="text-xs font-bold text-slate-700">{label}</span>
+                <input
+                  type="password"
+                  required
+                  value={pinForm[key]}
+                  onChange={e => setPinForm(prev => ({ ...prev, [key]: e.target.value }))}
+                  className="mt-1 w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-[#1E4FA8]"
+                />
+              </label>
+            ))}
+            <button disabled={pinSaving} className="w-full py-3 rounded-2xl bg-[#1E4FA8] text-white font-black text-sm disabled:opacity-50">
+              {pinSaving ? 'Saving…' : 'Update PIN'}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

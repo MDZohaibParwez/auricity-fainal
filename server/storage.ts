@@ -44,6 +44,8 @@ export interface Storage {
   init(): Promise<void>;
   getDoc(key: string): Promise<any | undefined>;
   setDoc(key: string, value: any): Promise<void>;
+  /** Removes a key completely (document and/or collection). */
+  clearKey(key: string): Promise<void>;
   listRecords(key: string): Promise<StoredRecord[]>;
   hasCollection(key: string): Promise<boolean>;
   upsertRecords(key: string, records: Array<{ id: string; value: any }>): Promise<void>;
@@ -128,6 +130,11 @@ class MySqlStorage implements Storage {
       'INSERT INTO auricity_kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)',
       [key, JSON.stringify(value)]
     );
+  }
+
+  async clearKey(key: string) {
+    await this.pool.execute('DELETE FROM auricity_kv WHERE k = ?', [key]);
+    await this.pool.execute('DELETE FROM auricity_records WHERE k = ?', [key]);
   }
 
   async listRecords(key: string) {
@@ -273,6 +280,12 @@ class FileStorage implements Storage {
     const docs = this.read<Record<string, any>>('_docs.json', {});
     docs[key] = value;
     this.write('_docs.json', docs);
+  }
+
+  async clearKey(key: string) {
+    const docs = this.read<Record<string, any>>('_docs.json', {});
+    if (key in docs) { delete docs[key]; this.write('_docs.json', docs); }
+    try { fs.unlinkSync(this.p(`c_${key}.json`)); } catch {}
   }
 
   private coll(key: string) { return this.read<StoredRecord[] | null>(`c_${key}.json`, null); }

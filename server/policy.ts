@@ -29,6 +29,25 @@ export interface KeyPolicy {
   publicFilter?: (value: any, p: Principal) => boolean;
   /** Remove private fields before sending to a non-admin. */
   publicView?: (value: any) => any;
+  /** Fields forced to strings on items from non-admins (missing -> ''). */
+  stringFields?: string[];
+  /** Of those, the ones that must not be empty (item is rejected). */
+  requiredFields?: string[];
+  /** Fields forced to arrays. */
+  arrayFields?: string[];
+}
+
+/** Coerce a visitor-submitted item into a safe shape; null = reject. */
+export function sanitizeItem(policy: KeyPolicy, item: any): any | null {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const out: any = { ...item, id: String(item.id) };
+  for (const f of policy.stringFields || []) {
+    const v = out[f];
+    out[f] = v == null ? '' : typeof v === 'string' ? v.slice(0, 5000) : String(v).slice(0, 5000);
+  }
+  for (const f of policy.requiredFields || []) if (!String(out[f] || '').trim()) return null;
+  for (const f of policy.arrayFields || []) if (!Array.isArray(out[f])) out[f] = [];
+  return out;
 }
 
 const now = () => new Date().toISOString();
@@ -66,6 +85,9 @@ export const POLICIES: Record<string, KeyPolicy> = {
   // own listings.
   auricity_properties: {
     kind: 'content',
+    stringFields: ['title', 'description', 'locality', 'address', 'city', 'propertyType', 'listingType', 'priceDisplay'],
+    requiredFields: ['title'],
+    arrayFields: ['images', 'amenities'],
     insertPerHour: 10,
     maxItemBytes: 12 * 1024 * 1024,
     canInsert: () => true,
@@ -91,6 +113,8 @@ export const POLICIES: Record<string, KeyPolicy> = {
   // them and can add their own CRM leads.
   auricity_leads: {
     kind: 'inbox',
+    stringFields: ['name', 'phone', 'email', 'propertyTitle', 'preferredLocality', 'status', 'source', 'message'],
+    requiredFields: ['name', 'phone'],
     insertPerHour: 20,
     ownerOf: (v, p) => Boolean(p.brokerId) && v?.assignedBrokerId === p.brokerId,
     prepareInsert: (v, p) => ({
@@ -102,10 +126,10 @@ export const POLICIES: Record<string, KeyPolicy> = {
     prepareOwnerUpdate: (existing, incoming, p) => ({ ...existing, ...incoming, assignedBrokerId: p.brokerId, updatedAt: now() }),
   },
 
-  auricity_bookings: { kind: 'inbox', insertPerHour: 20 },
-  auricity_offer_claims: { kind: 'inbox', insertPerHour: 20 },
-  auricity_offer_analytics: { kind: 'inbox', insertPerHour: 300, maxItemBytes: 2048 },
-  auricity_service_provider_registrations: { kind: 'inbox', insertPerHour: 10, maxItemBytes: 4 * 1024 * 1024 },
+  auricity_bookings: { kind: 'inbox', insertPerHour: 20, stringFields: ['serviceId', 'serviceTitle', 'userName', 'userPhone', 'locality', 'date', 'status'], requiredFields: ['userName', 'userPhone'] },
+  auricity_offer_claims: { kind: 'inbox', insertPerHour: 20, stringFields: ['offerId', 'name', 'email', 'phone', 'status'], requiredFields: ['name', 'phone'] },
+  auricity_offer_analytics: { kind: 'inbox', insertPerHour: 300, maxItemBytes: 2048, stringFields: ['offerId', 'eventType', 'createdAt'] },
+  auricity_service_provider_registrations: { kind: 'inbox', insertPerHour: 10, maxItemBytes: 4 * 1024 * 1024, stringFields: ['phone', 'status'], requiredFields: ['phone'] },
   auricity_free_property_postings: { kind: 'inbox', insertPerHour: 10 },
   auricity_contact_messages: { kind: 'inbox', canInsert: () => false },
 
@@ -127,6 +151,8 @@ export const POLICIES: Record<string, KeyPolicy> = {
 
   auricity_affiliate_referrals_v1: {
     kind: 'inbox',
+    stringFields: ['propertyTitle', 'propertyType', 'listingNature', 'locality', 'ownerName', 'ownerPhone', 'affiliateName', 'affiliatePhone', 'expectedPrice'],
+    requiredFields: ['ownerPhone'],
     insertPerHour: 30,
     canInsert: p => Boolean(p.affiliateCode),
     ownerOf: (v, p) => Boolean(p.affiliateCode) && v?.affiliateId === p.affiliateCode,

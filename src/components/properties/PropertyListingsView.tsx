@@ -1,3 +1,4 @@
+import { useCmsSection } from '../../utils/useCmsSection';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PropertyCard } from './PropertyCard';
@@ -115,12 +116,13 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
     setSearchParams({});
   };
 
+  const hdr = useCmsSection('properties');
   const getPageTitle = () => {
   if (titleOverride && !searchParams.locality) return titleOverride;
   if (localityFilter || searchParams.locality) return `Properties in ${localityFilter || searchParams.locality}, Chhatrapati Sambhajinagar`;
   if (typeFilter === 'rent') return 'Direct Owner Rental Homes in Sambhajinagar';
     if (typeFilter === 'pg') return 'PG, Hostels & Co-Living in Sambhajinagar';
-    return 'Properties for Sale in Chhatrapati Sambhajinagar';
+    return hdr.heading || 'Properties for Sale in Chhatrapati Sambhajinagar';
   };
 
   return (
@@ -132,7 +134,7 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <span className="bg-[#F2621E] text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
-                0% Brokerage
+                {hdr.badge || '0% Brokerage'}
               </span>
               <span className="text-xs text-[#64748B] font-semibold">
                 {filteredProperties.length} Properties Available
@@ -142,7 +144,7 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
               {getPageTitle()}
             </h1>
             <p className="text-xs text-[#64748B]">
-              Verified direct listings with genuine photographs and direct contact channels.
+              {hdr.subheading || 'Verified direct listings with genuine photographs and direct contact channels.'}
             </p>
           </div>
 

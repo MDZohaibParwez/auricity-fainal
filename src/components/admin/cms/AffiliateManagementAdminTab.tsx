@@ -170,7 +170,7 @@ export const AffiliateManagementAdminTab: React.FC = () => {
       r.ownerName.toLowerCase().includes(searchDeal.toLowerCase()) ||
       r.ownerPhone.includes(searchDeal) ||
       r.affiliateName.toLowerCase().includes(searchDeal.toLowerCase()) ||
-      r.locality.toLowerCase().includes(searchDeal.toLowerCase());
+      String(r.locality || '').toLowerCase().includes(searchDeal.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 

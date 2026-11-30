@@ -49,6 +49,10 @@ export const PropertiesInventoryManager: React.FC = () => {
   const [localityFilter, setLocalityFilter] = useState<string>('all');
   const [verifiedFilter, setVerifiedFilter] = useState<string>('all');
   const [featuredFilter, setFeaturedFilter] = useState<string>('all');
+  const [approvalFilter, setApprovalFilter] = useState<string>('all');
+  const isPending = (p: Property) => p.approvalStatus === 'pending';
+  const isLive = (p: Property) => p.published !== false && (p.approvalStatus ?? 'approved') === 'approved';
+  const pendingCount = allProperties.filter(isPending).length;
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -77,19 +81,32 @@ export const PropertiesInventoryManager: React.FC = () => {
     return allProperties.filter(p => {
       const q = searchTerm.toLowerCase();
       const matchesSearch = !q || 
-        p.title.toLowerCase().includes(q) || 
-        p.locality.toLowerCase().includes(q) || 
-        p.address.toLowerCase().includes(q) ||
+        String(p.title || '').toLowerCase().includes(q) || 
+        String(p.locality || '').toLowerCase().includes(q) || 
+        String(p.address || '').toLowerCase().includes(q) ||
         (p.ownerContact?.name && p.ownerContact.name.toLowerCase().includes(q));
 
       const matchesListingType = listingTypeFilter === 'all' || p.listingType === listingTypeFilter;
-      const matchesLocality = localityFilter === 'all' || p.locality.toLowerCase() === localityFilter.toLowerCase();
+      const matchesLocality = localityFilter === 'all' || String(p.locality || '').toLowerCase() === localityFilter.toLowerCase();
       const matchesVerified = verifiedFilter === 'all' || (verifiedFilter === 'verified' ? p.verified : !p.verified);
       const matchesFeatured = featuredFilter === 'all' || (featuredFilter === 'featured' ? p.featured : !p.featured);
 
-      return matchesSearch && matchesListingType && matchesLocality && matchesVerified && matchesFeatured;
+      const matchesApproval = approvalFilter === 'all' ||
+        (approvalFilter === 'pending' ? isPending(p) : approvalFilter === 'live' ? isLive(p) : !isLive(p) && !isPending(p));
+
+      return matchesSearch && matchesListingType && matchesLocality && matchesVerified && matchesFeatured && matchesApproval;
     });
-  }, [allProperties, searchTerm, listingTypeFilter, localityFilter, verifiedFilter, featuredFilter]);
+  }, [allProperties, searchTerm, listingTypeFilter, localityFilter, verifiedFilter, featuredFilter, approvalFilter]);
+
+  const approveProperty = (property: Property) => {
+    updateProperty(property.id, { approvalStatus: 'approved', published: true });
+    showToast(`"${property.title}" approved & live on website`, 'success');
+  };
+  const rejectProperty = (property: Property) => {
+    if (!window.confirm(`Reject "${property.title}"? It will stay hidden from the website.`)) return;
+    updateProperty(property.id, { approvalStatus: 'rejected', published: false });
+    showToast('Listing rejected (hidden from website)', 'info');
+  };
 
   // Open Add Modal
   const handleOpenAdd = () => {
@@ -277,7 +294,7 @@ export const PropertiesInventoryManager: React.FC = () => {
         </div>
 
         {/* Search & Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-2">
           <div className="relative sm:col-span-2">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             <input
@@ -321,8 +338,29 @@ export const PropertiesInventoryManager: React.FC = () => {
             <option value="verified">Verified Only</option>
             <option value="unverified">Unverified</option>
           </select>
+
+          <select
+            value={approvalFilter}
+            onChange={e => setApprovalFilter(e.target.value)}
+            className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold bg-white outline-none"
+          >
+            <option value="all">All Approval Status</option>
+            <option value="pending">Pending Approval ({pendingCount})</option>
+            <option value="live">Live on Website</option>
+            <option value="hidden">Hidden / Rejected</option>
+          </select>
         </div>
       </div>
+
+      {pendingCount > 0 && approvalFilter !== 'pending' && (
+        <button
+          onClick={() => setApprovalFilter('pending')}
+          className="w-full text-left p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold flex items-center justify-between gap-3"
+        >
+          <span>⏳ {pendingCount} {pendingCount === 1 ? 'property is' : 'properties are'} waiting for your approval (posted by owners). Approve karne tak website par nahi dikhegi.</span>
+          <span className="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black">Review Now</span>
+        </button>
+      )}
 
       {/* Property Cards Table / Grid */}
       <div className="space-y-3">
@@ -460,7 +498,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                           <span className="truncate">Owner: <b>{property.ownerContact.name}</b></span>
                           {property.ownerContact.phone && (
                             <a 
-                              href={`https://wa.me/${property.ownerContact.phone.replace(/[^0-9]/g, '')}`} 
+                              href={`https://wa.me/${String(property.ownerContact.phone || "").replace(/[^0-9]/g, '')}`} 
                               target="_blank" 
                               rel="noreferrer"
                               className="text-emerald-600 font-bold hover:underline shrink-0"
@@ -472,6 +510,30 @@ export const PropertiesInventoryManager: React.FC = () => {
                       )}
                     </div>
                   </div>
+
+                  {(isPending(property) || !isLive(property)) && (
+                    <div className={`px-3 py-2 border-t text-xs flex items-center justify-between gap-2 ${isPending(property) ? 'bg-amber-50 border-amber-100' : 'bg-slate-100 border-slate-200'}`}>
+                      <span className={`font-black ${isPending(property) ? 'text-amber-800' : 'text-slate-600'}`}>
+                        {isPending(property) ? 'Pending Approval' : property.approvalStatus === 'rejected' ? 'Rejected (hidden)' : 'Hidden from website'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => approveProperty(property)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-black hover:bg-emerald-700 flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Approve & Publish
+                        </button>
+                        {isPending(property) && (
+                          <button
+                            onClick={() => rejectProperty(property)}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-red-200 text-red-600 font-bold hover:bg-red-50 flex items-center gap-1"
+                          >
+                            <XCircle className="w-3.5 h-3.5" /> Reject
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Actions Footer */}
                   <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">

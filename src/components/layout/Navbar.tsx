@@ -1,3 +1,4 @@
+import { siteWa, siteTel, sitePhone } from '../../utils/siteContact';
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -136,12 +137,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const loanText = navigationConfig?.loanButtonText || 'Loan';
   const loanLink = navigationConfig?.loanButtonLink || 'loan';
   // Website-wide customer contact must always point to the admin desk.
-  const phoneText = 'Call +91 8010506030';
-  const phoneTel = '+918010506030';
+  const phoneText = `Call ${sitePhone()}`;
+  const phoneTel = siteTel();
   const topText = navigationConfig?.topBarText || 'Are You A Property Owner? List Your Property';
   const topPillText = navigationConfig?.topAnnouncementPillText || 'FREE';
   const joinText = navigationConfig?.joinAuricityText || 'Join Auricity';
-  const joinLink = navigationConfig?.joinAuricityLink || 'https://wa.me/918010506030';
+  const joinLink = navigationConfig?.joinAuricityLink || `https://wa.me/${siteWa()}`;
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { siteWa, siteTel, sitePhone } from '../../utils/siteContact';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -234,11 +235,11 @@ export const PropertyDetailView: React.FC = () => {
             </button>
 
             <a
-              href="tel:+918010506030"
+              href={`tel:${siteTel()}`}
               className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#1E4FA8] hover:bg-[#15397d] text-white text-xs font-black shadow-xs transition-all active:scale-95"
             >
               <PhoneCall className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              <span>Call +91 8010506030</span>
+              <span>Call {sitePhone()}</span>
             </a>
           </div>
 
@@ -786,7 +787,7 @@ export const PropertyDetailView: React.FC = () => {
               {/* Direct Call & WhatsApp Action Buttons */}
               <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
                 <a
-                  href={`https://wa.me/918010506030?text=${encodeURIComponent(`Hi Auricity! I am interested in "${title}" located in ${item?.locality}. Please share more details and arrange a site visit.`)}`}
+                  href={`https://wa.me/${siteWa()}?text=${encodeURIComponent(`Hi Auricity! I am interested in "${title}" located in ${item?.locality}. Please share more details and arrange a site visit.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
@@ -796,11 +797,11 @@ export const PropertyDetailView: React.FC = () => {
                 </a>
 
                 <a
-                  href="tel:+918010506030"
+                  href={`tel:${siteTel()}`}
                   className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black border border-slate-300 flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
                 >
                   <PhoneCall className="w-4 h-4 text-[#1E4FA8]" />
-                  <span>Call +91 8010506030</span>
+                  <span>Call {sitePhone()}</span>
                 </a>
               </div>
             </div>
