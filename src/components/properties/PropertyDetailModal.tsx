@@ -36,7 +36,7 @@ interface PropertyDetailModalProps {
 }
 
 export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ property, onClose }) => {
-  const { toggleFavorite, isFavorite, showToast, addLead } = useApp();
+  const { toggleFavorite, isFavorite, showToast, addLead, requireLoginForEnquiry } = useApp();
   const [activeImg, setActiveImg] = useState(0);
   const [inquiryName, setInquiryName] = useState('');
   const [inquiryPhone, setInquiryPhone] = useState('');
@@ -67,6 +67,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireLoginForEnquiry()) return;
     if (!inquiryName || !inquiryPhone) {
       showToast('Please enter your Name and Phone Number', 'error');
       return;

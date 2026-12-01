@@ -34,7 +34,8 @@ export const ServiceDetailView: React.FC = () => {
     setActiveView, 
     navigateToServiceDetail, 
     addServiceBooking, 
-    showToast 
+    showToast,
+    requireLoginForEnquiry,
   } = useApp();
 
   // Find the base service from enhanced dataset
@@ -83,6 +84,7 @@ export const ServiceDetailView: React.FC = () => {
   // Handle Service Booking Form
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireLoginForEnquiry()) return;
     if (!clientName.trim() || !clientPhone.trim()) {
       showToast('Please provide your name and contact phone number', 'error');
       return;

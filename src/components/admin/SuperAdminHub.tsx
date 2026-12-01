@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuricityLogo } from '../common/AuricityLogo';
 import { postJson } from '../../utils/apiStore';
+import { UsersManager } from './cms/UsersManager';
 import { useApp } from '../../context/AppContext';
 import { ThemeCustomizerPanel } from './ThemeCustomizerPanel';
 import { PageContentEditor } from './cms/PageContentEditor';
@@ -59,7 +60,8 @@ import {
   Landmark,
   Star,
   KeyRound,
-  LogOut
+  LogOut,
+  UserRound
 } from 'lucide-react';
 import { formatPriceINR } from '../../utils/propertyUtils';
 
@@ -86,7 +88,8 @@ export type AdminTab =
   | 'backup_restore'
   | 'ai_editor'
   | 'settings'
-  | 'help';
+  | 'help'
+  | 'users';
 
 interface NavGroup {
   title: string;
@@ -194,7 +197,8 @@ export const SuperAdminHub: React.FC = () => {
       items: [
         { id: 'leads', label: 'Buyer & Inquiry Leads', hint: 'Direct WhatsApp matching', icon: Users, badge: newLeads > 0 ? `${newLeads} New` : leads.length, badgeColor: newLeads > 0 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-200 text-slate-700' },
         { id: 'bookings', label: 'Service Bookings', hint: 'Doorstep service orders', icon: FileCheck, badge: totalBookings },
-        { id: 'contact', label: 'Contact Messages', hint: 'Public form submissions', icon: PhoneCall, badge: contactMessages?.length || 0 }
+        { id: 'contact', label: 'Contact Messages', hint: 'Public form submissions', icon: PhoneCall, badge: contactMessages?.length || 0 },
+        { id: 'users', label: 'Website Users (Owners)', hint: 'Accounts, listings & password reset', icon: UserRound }
       ]
     },
     {
@@ -798,6 +802,8 @@ export const SuperAdminHub: React.FC = () => {
           {activeTab === 'settings' && (
             <SiteWideSettingsManager />
           )}
+
+          {activeTab === 'users' && <UsersManager />}
 
           {/* TAB 22: ADMIN HELP GUIDE */}
           {activeTab === 'help' && (

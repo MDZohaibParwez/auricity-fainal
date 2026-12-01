@@ -1,3 +1,4 @@
+import { authFetch } from '../../../utils/apiStore';
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -204,6 +205,25 @@ export const SiteWideSettingsManager: React.FC = () => {
     }
 
     setIsOfferModalOpen(false);
+  };
+
+  const [videoUploading, setVideoUploading] = useState('');
+  const uploadBannerVideo = async (file: File) => {
+    const maxMb = 60;
+    if (!/^video\/(mp4|webm|quicktime)$/.test(file.type)) return showToast('Sirf MP4, WebM ya MOV video upload karein.', 'error');
+    if (file.size > maxMb * 1024 * 1024) return showToast(`Video ${maxMb} MB se chhoti honi chahiye (abhi ${(file.size / 1048576).toFixed(1)} MB).`, 'error');
+    setVideoUploading(`${(file.size / 1048576).toFixed(1)} MB`);
+    try {
+      const res = await authFetch('/api/media', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error || `Server error ${res.status}`);
+      setBannerForm(prev => ({ ...prev, videoUrl: data.url }));
+      showToast('Video upload ho gaya. Ab banner Save karein.', 'success');
+    } catch (err: any) {
+      showToast(`Video upload fail: ${err.message}`, 'error');
+    } finally {
+      setVideoUploading('');
+    }
   };
 
   const handleImageSelected = (newUrl: string) => {
@@ -480,6 +500,29 @@ export const SiteWideSettingsManager: React.FC = () => {
               />
             </div>
 
+            <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-blue-50/60 border border-blue-100">
+              <label className="flex items-start gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 w-4 h-4"
+                  checked={settings.requireLoginForEnquiries !== false}
+                  onChange={(e) => updateSettings({ requireLoginForEnquiries: e.target.checked })}
+                />
+                <span><b>Enquiry / booking / offer claim ke liye login zaroori</b><br />On rakhne par har enquiry user ke account mein save hoti hai. (Call aur WhatsApp buttons hamesha khule rehte hain.)</span>
+              </label>
+              <label className="block text-xs font-semibold text-slate-700">
+                Free property listings per owner account
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={Number(settings.freeListingLimit ?? 2)}
+                  onChange={(e) => updateSettings({ freeListingLimit: Math.max(0, Number(e.target.value) || 0) })}
+                  className="mt-1 w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none"
+                />
+              </label>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number (blank = same as helpline)</label>
               <input
@@ -697,9 +740,28 @@ export const SiteWideSettingsManager: React.FC = () => {
                   />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            <label className="block text-xs font-semibold text-slate-700">Video URL (optional)
-              <input type="url" value={bannerForm.videoUrl || ''} onChange={(e) => setBannerForm(prev => ({ ...prev, videoUrl: e.target.value }))} placeholder="https://…/banner.mp4" className="mt-1 w-full px-3 py-2 text-xs rounded-xl border border-slate-200" />
-            </label>
+            <div className="block text-xs font-semibold text-slate-700">
+              <div className="flex items-center justify-between">
+                <span>Banner Video (optional)</span>
+                <label className={`text-xs font-bold flex items-center gap-1 cursor-pointer ${videoUploading ? 'text-slate-400' : 'text-[#F2621E] hover:underline'}`}>
+                  {videoUploading ? `Uploading… ${videoUploading}` : '⬆ Upload Video'}
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    className="hidden"
+                    disabled={Boolean(videoUploading)}
+                    onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadBannerVideo(f); }}
+                  />
+                </label>
+              </div>
+              <input type="text" value={bannerForm.videoUrl || ''} onChange={(e) => setBannerForm(prev => ({ ...prev, videoUrl: e.target.value }))} placeholder="Upload karein ya video link paste karein (.mp4)" className="mt-1 w-full px-3 py-2 text-xs rounded-xl border border-slate-200" />
+              {bannerForm.videoUrl && (
+                <div className="mt-2 flex items-center gap-2">
+                  <video src={bannerForm.videoUrl} muted loop autoPlay playsInline className="w-28 h-16 rounded-lg object-cover bg-slate-900 border border-slate-200" />
+                  <button type="button" onClick={() => setBannerForm(prev => ({ ...prev, videoUrl: '' }))} className="text-[11px] font-bold text-red-600 hover:underline">Remove video</button>
+                </div>
+              )}
+            </div>
             <label className="block text-xs font-semibold text-slate-700">Click destination URL (optional)
               <input type="url" value={bannerForm.linkUrl || ''} onChange={(e) => setBannerForm(prev => ({ ...prev, linkUrl: e.target.value }))} placeholder="https://example.com" className="mt-1 w-full px-3 py-2 text-xs rounded-xl border border-slate-200" />
             </label>

@@ -1,3 +1,4 @@
+import { passwordProblem } from '../../../utils/password';
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../../context/AppContext';
 import { postJson } from '../../../utils/apiStore';
@@ -410,9 +411,9 @@ export const AffiliateManagementAdminTab: React.FC = () => {
                           {isApproved && (
                             <button
                               onClick={async () => {
-                                const next = window.prompt(`Naya password set karein — ${app.fullName} (min 6 characters):`);
+                                const next = window.prompt(`Naya password set karein — ${app.fullName} (min 8 characters, letter + number):`);
                                 if (!next) return;
-                                if (next.length < 6) return showToast('Password kam se kam 6 characters ka hona chahiye.', 'error');
+                                if (passwordProblem(next)) return showToast(passwordProblem(next)!, 'error');
                                 const r = await postJson('/api/auth/affiliate/change-password', { id: app.id, newPassword: next });
                                 showToast(r.ok ? 'Password update ho gaya.' : (r.data?.error || 'Password update nahi hua.'), r.ok ? 'success' : 'error');
                               }}

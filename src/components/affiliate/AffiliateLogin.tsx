@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export const AffiliateLogin: React.FC = () => {
-  const { setActiveView, showToast } = useApp();
+  const { setActiveView, showToast, setCurrentUser } = useApp();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -66,6 +66,7 @@ export const AffiliateLogin: React.FC = () => {
       }
 
       // Approved!
+      setCurrentUser({ id: match.id, name: match.fullName, email: match.email, phone: match.mobile, role: 'affiliate', city: match.city, createdAt: match.submittedAt, isVerified: true } as any);
       setLoading(false);
       showToast(`Welcome back, ${match.fullName}!`, 'success');
       setActiveView('affiliate-dashboard');

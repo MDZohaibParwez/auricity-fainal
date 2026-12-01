@@ -59,7 +59,8 @@ export const PropertyDetailView: React.FC = () => {
     isFavorite, 
     toggleFavorite, 
     addLead, 
-    showToast 
+    showToast,
+    requireLoginForEnquiry,
   } = useApp();
 
   // Find either property or project
@@ -118,6 +119,7 @@ export const PropertyDetailView: React.FC = () => {
   // Handle Inquiry Submit
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireLoginForEnquiry()) return;
     if (!inquiryName.trim() || !inquiryPhone.trim()) {
       showToast('Please provide your Name and Phone Number', 'error');
       return;

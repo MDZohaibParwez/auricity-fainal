@@ -1,3 +1,4 @@
+import { passwordProblem } from '../../utils/password';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowLeft, BadgeCheck, BarChart3, Bell, Building2, Check, CheckCircle2,
@@ -173,7 +174,7 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
     if (s === 1) {
       const p = form.personal;
       const validBasics = Boolean(p.fullName.trim() && p.email.trim() && p.mobile.trim());
-      const validPass = Boolean(p.password && p.password.length >= 6 && (!p.confirmPassword || p.password === p.confirmPassword));
+      const validPass = Boolean(p.password && !passwordProblem(p.password) && (!p.confirmPassword || p.password === p.confirmPassword));
       return validBasics && validPass;
     }
     if (s === 2) return Boolean(form.professional.agencyName.trim() || true);
@@ -200,8 +201,8 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
       setStep(1);
       return;
     }
-    if (!p.password || p.password.length < 6) {
-      showToast('Please choose a password with at least 6 characters in Step 1.', 'error');
+    if (passwordProblem(p.password || '')) {
+      showToast(`${passwordProblem(p.password || '')} (Step 1)`, 'error');
       setStep(1);
       return;
     }
@@ -684,7 +685,7 @@ function Registration(props: any) {
 
           <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-slate-500">
             <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-[#B68A32]" /> 
-            Submitted information is used strictly for broker verification and platform security. Your password is encrypted and stored locally.
+            Submitted information is used strictly for broker verification and platform security. Your password is encrypted and stored securely on our server.
           </p>
         </div>
       </div>
@@ -752,10 +753,10 @@ function StepOne({ form, update }: any) {
           <div className="relative">
             <input 
               type={showPass ? 'text' : 'password'}
-              className={fieldClass(!form.personal.password || form.personal.password.length < 6)} 
+              className={fieldClass(Boolean(passwordProblem(form.personal.password || '')))} 
               value={form.personal.password} 
               onChange={e => update('personal', 'password', e.target.value)} 
-              placeholder="Create your broker password" 
+              placeholder="Min 8 characters, letter + number" 
             />
             <button 
               type="button" 
@@ -765,7 +766,7 @@ function StepOne({ form, update }: any) {
               {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">You will use this password to sign in to your dashboard.</span>
+          <span className="text-[11px] text-slate-400 mt-1 block">Min 8 characters with a letter and a number. You will sign in with your email or mobile + this password.</span>
         </div>
 
         <div className="sm:col-span-1">
@@ -1418,9 +1419,9 @@ function AdminPortal({
                     <button
                       type="button"
                       onClick={async () => {
-                        const next = window.prompt(`Naya password set karein — ${selected.personal.fullName} (min 6 characters):`);
+                        const next = window.prompt(`Naya password set karein — ${selected.personal.fullName} (min 8 characters, letter + number):`);
                         if (!next) return;
-                        if (next.length < 6) return alert('Password kam se kam 6 characters ka hona chahiye.');
+                        if (passwordProblem(next)) return alert(passwordProblem(next));
                         const r = await postJson('/api/auth/broker/change-password', { id: selected.id, newPassword: next });
                         alert(r.ok ? 'Password update ho gaya. Broker ko naya password bata dein.' : (r.data?.error || 'Password update nahi hua.'));
                       }}
@@ -1536,7 +1537,7 @@ function BrokerDashboard({
   realtors, 
   go 
 }: any) {
-  const { showToast, setActiveView } = useApp();
+  const { logoutAccount, showToast, setActiveView } = useApp();
   const [activeTab, setActiveTab] = useState<'inventory' | 'upload' | 'leads' | 'analytics'>('inventory');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Sold'>('all');
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -1660,8 +1661,7 @@ function BrokerDashboard({
 
   const handleLogout = () => {
     clearCurrentBroker();
-    showToast('Signed out of Broker Workspace.', 'info');
-    go('broker-login');
+    logoutAccount();
   };
 
   // If no application exists, prompt to sign in

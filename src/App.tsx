@@ -38,6 +38,7 @@ const PropertyDetailView = lazy(() => import('./components/properties/PropertyDe
 const ServiceDetailView = lazy(() => import('./components/services/ServiceDetailView').then(m => ({ default: m.ServiceDetailView })));
 const CmsPageView = lazy(() => import('./components/common/CmsPageView').then(m => ({ default: m.CmsPageView })));
 const ContactPage = lazy(() => import('./components/contact/ContactPage').then(m => ({ default: m.ContactPage })));
+const MyAccountView = lazy(() => import('./components/account/MyAccountView').then(m => ({ default: m.MyAccountView })));
 const AccountAuthPortal = lazy(() => import('./components/auth/AccountAuthPortal').then(m => ({ default: m.AccountAuthPortal })));
 
 // Common Overlays & Modals
@@ -190,6 +191,7 @@ const AppContent: React.FC = () => {
         {activeView === 'contact' && <ContactPage />}
 
         {activeView === 'register' && <AccountAuthPortal mode="register" />}
+        {activeView === 'my-account' && <MyAccountView />}
         {activeView === 'signin' && <AccountAuthPortal mode="signin" />}
 
         {activeView === 'legal' && (
@@ -238,7 +240,7 @@ const AppContent: React.FC = () => {
         {activeView === 'affiliate-status' && <AffiliatePortal mode="status" />}
         {activeView === 'affiliate-admin' && <AffiliatePortal mode="admin" />}
 
-        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
+        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
           <CmsPageView pageId={activeView} />
         )}
         </Suspense>

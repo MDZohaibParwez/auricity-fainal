@@ -35,7 +35,20 @@ export interface KeyPolicy {
   requiredFields?: string[];
   /** Fields forced to arrays. */
   arrayFields?: string[];
+  /**
+   * Visitors must be signed in (owner / broker / affiliate account) to add items.
+   * 'always' = always; 'setting' = unless the admin turned off
+   * "Require login for enquiries" in settings.
+   */
+  requiresLogin?: 'always' | 'setting';
+  /** Extra check before a non-admin insert; return an error message to refuse. */
+  beforeInsert?: (item: any, existing: any[], p: Principal, settings: any) => string | null;
 }
+
+export const isSignedIn = (p: Principal) => Boolean(p.userId || p.brokerId || p.affiliateId);
+
+/** Items a signed-in visitor submitted themselves (readable in their account). */
+export const submittedBy = (v: any, p: Principal) => Boolean(p.userId) && v?.submittedByUserId === p.userId;
 
 /** Coerce a visitor-submitted item into a safe shape; null = reject. */
 export function sanitizeItem(policy: KeyPolicy, item: any): any | null {
@@ -45,6 +58,7 @@ export function sanitizeItem(policy: KeyPolicy, item: any): any | null {
     const v = out[f];
     out[f] = v == null ? '' : typeof v === 'string' ? v.slice(0, 5000) : String(v).slice(0, 5000);
   }
+  if ('status' in out && out.status === '' && (policy.stringFields || []).includes('status')) out.status = 'new';
   for (const f of policy.requiredFields || []) if (!String(out[f] || '').trim()) return null;
   for (const f of policy.arrayFields || []) if (!Array.isArray(out[f])) out[f] = [];
   return out;
@@ -54,7 +68,8 @@ const now = () => new Date().toISOString();
 const isBroker = (p: Principal) => Boolean(p.brokerId);
 
 const propertyOwnedBy = (v: any, p: Principal) =>
-  Boolean(p.brokerId) && (v?.brokerId === p.brokerId || v?.listedBy?.id === p.brokerId);
+  (Boolean(p.brokerId) && (v?.brokerId === p.brokerId || v?.listedBy?.id === p.brokerId)) ||
+  (Boolean(p.userId) && v?.ownerUserId === p.userId);
 
 const CONTENT_KEYS = [
   'auricity_projects', 'auricity_offers', 'auricity_offer_categories', 'auricity_offers_page_config',
@@ -91,17 +106,30 @@ export const POLICIES: Record<string, KeyPolicy> = {
     insertPerHour: 10,
     maxItemBytes: 12 * 1024 * 1024,
     canInsert: () => true,
+    requiresLogin: 'always',
     ownerOf: propertyOwnedBy,
+    // Owners get a limited number of free listings per account.
+    beforeInsert: (_item, existing, p, settings) => {
+      if (!p.userId || p.brokerId) return null;
+      const limit = Number(settings?.freeListingLimit ?? 2);
+      const used = existing.filter(v => v?.ownerUserId === p.userId).length;
+      return used >= limit
+        ? `Aapki ${limit} free listings poori ho chuki hain. Aur property list karne ke liye Auricity team se WhatsApp par baat karein.`
+        : null;
+    },
     publicFilter: (v, p) =>
       propertyOwnedBy(v, p) || (v?.published !== false && (v?.approvalStatus ?? 'approved') === 'approved'),
     prepareInsert: (v, p) => {
       const base = { ...v, createdAt: v?.createdAt || now() };
       if (isBroker(p)) return { ...base, brokerId: p.brokerId };
-      return { ...base, approvalStatus: 'pending', published: false, verified: false, featured: false, showOnHomepage: false };
+      return { ...base, ownerUserId: p.userId, approvalStatus: 'pending', published: false, verified: false, featured: false, showOnHomepage: false };
     },
-    prepareOwnerUpdate: (existing, incoming, p) => ({
+    prepareOwnerUpdate: (existing, incoming) => ({
       ...incoming,
-      brokerId: p.brokerId,
+      brokerId: existing?.brokerId,
+      ownerUserId: existing?.ownerUserId,
+      published: existing?.published,
+      showOnHomepage: existing?.showOnHomepage,
       verified: existing?.verified ?? false,
       featured: existing?.featured ?? false,
       approvalStatus: existing?.approvalStatus ?? incoming?.approvalStatus,
@@ -116,6 +144,7 @@ export const POLICIES: Record<string, KeyPolicy> = {
     stringFields: ['name', 'phone', 'email', 'propertyTitle', 'preferredLocality', 'status', 'source', 'message'],
     requiredFields: ['name', 'phone'],
     insertPerHour: 20,
+    requiresLogin: 'setting',
     ownerOf: (v, p) => Boolean(p.brokerId) && v?.assignedBrokerId === p.brokerId,
     prepareInsert: (v, p) => ({
       ...v,
@@ -126,11 +155,11 @@ export const POLICIES: Record<string, KeyPolicy> = {
     prepareOwnerUpdate: (existing, incoming, p) => ({ ...existing, ...incoming, assignedBrokerId: p.brokerId, updatedAt: now() }),
   },
 
-  auricity_bookings: { kind: 'inbox', insertPerHour: 20, stringFields: ['serviceId', 'serviceTitle', 'userName', 'userPhone', 'locality', 'date', 'status'], requiredFields: ['userName', 'userPhone'] },
-  auricity_offer_claims: { kind: 'inbox', insertPerHour: 20, stringFields: ['offerId', 'name', 'email', 'phone', 'status'], requiredFields: ['name', 'phone'] },
+  auricity_bookings: { kind: 'inbox', insertPerHour: 20, requiresLogin: 'setting', stringFields: ['serviceId', 'serviceTitle', 'userName', 'userPhone', 'locality', 'date', 'status'], requiredFields: ['userName', 'userPhone'] },
+  auricity_offer_claims: { kind: 'inbox', insertPerHour: 20, requiresLogin: 'setting', stringFields: ['offerId', 'name', 'email', 'phone', 'status'], requiredFields: ['name', 'phone'] },
   auricity_offer_analytics: { kind: 'inbox', insertPerHour: 300, maxItemBytes: 2048, stringFields: ['offerId', 'eventType', 'createdAt'] },
   auricity_service_provider_registrations: { kind: 'inbox', insertPerHour: 10, maxItemBytes: 4 * 1024 * 1024, stringFields: ['phone', 'status'], requiredFields: ['phone'] },
-  auricity_free_property_postings: { kind: 'inbox', insertPerHour: 10 },
+  auricity_free_property_postings: { kind: 'inbox', insertPerHour: 10, requiresLogin: 'always' },
   auricity_contact_messages: { kind: 'inbox', canInsert: () => false },
 
   auricity_broker_access_requests: {

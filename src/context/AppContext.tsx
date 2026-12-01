@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { fetchStore, pushStore, deletePropertyFromStore, authHeaders, getAuthToken, setAuthToken, isAdminSignedIn, postJson, resetStoreMemory } from '../utils/apiStore';
+import { fetchStore, pushStore, deletePropertyFromStore, authHeaders, getAuthToken, setAuthToken, isAdminSignedIn, postJson, resetStoreMemory, lastStoreError } from '../utils/apiStore';
 import { 
   Property, 
   Project,
@@ -85,6 +85,16 @@ interface AppContextType {
   setShowPinModal: (show: boolean) => void;
   verifyAdminPin: (pin: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
+  /** Which account is signed in on this device (owner / broker / affiliate), if any. */
+  accountKind: 'user' | 'broker' | 'affiliate' | null;
+  /** True if signed in; otherwise shows a message and opens Sign In (returns false). */
+  requireLogin: (message?: string) => boolean;
+  /** Like requireLogin, but only when admin setting "Require login for enquiries" is on (default on). */
+  requireLoginForEnquiry: () => boolean;
+  /** Sign out of owner / broker / affiliate account. */
+  logoutAccount: () => void;
+  /** After a successful sign-in: go back to the page that asked for login, else `fallback`. */
+  continueAfterLogin: (fallback: string) => void;
 
   // Selected Details Navigation
   selectedPropertyId: string | null;
@@ -325,7 +335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       '/about': 'about', '/contact': 'contact', '/services': 'services', '/offers': 'offers',
       '/blogs': 'blogs', '/legal': 'legal', '/valuator': 'valuator', '/post-property': 'post-property',
       '/realtors': 'realtors', '/knowledge-hub': 'knowledge-hub', '/broker-knowledge-hub': 'broker-knowledge-hub',
-      '/admin': 'admin-hub', '/admin-hub': 'admin-hub', '/broker': 'broker-hub', '/broker-hub': 'broker-hub', '/broker-login': 'broker-login', '/brokers': 'broker-landing', '/broker-register': 'broker-register', '/broker-status': 'broker-status', '/broker-dashboard': 'broker-dashboard', '/admin/brokers': 'broker-admin', '/affiliate': 'affiliate-landing', '/affiliate-register': 'affiliate-register', '/service-providers': 'service-provider', '/service-provider': 'service-provider', '/service-provider-register': 'service-provider-register', '/service-provider-status': 'service-provider-status', '/admin/service-providers': 'service-provider-admin', '/affiliate-status': 'affiliate-status', '/affiliate-dashboard': 'affiliate-dashboard', '/admin/affiliates': 'affiliate-admin', '/register': 'register', '/signin': 'signin'
+      '/admin': 'admin-hub', '/admin-hub': 'admin-hub', '/broker': 'broker-hub', '/broker-hub': 'broker-hub', '/broker-login': 'broker-login', '/brokers': 'broker-landing', '/broker-register': 'broker-register', '/broker-status': 'broker-status', '/broker-dashboard': 'broker-dashboard', '/admin/brokers': 'broker-admin', '/affiliate': 'affiliate-landing', '/affiliate-register': 'affiliate-register', '/service-providers': 'service-provider', '/service-provider': 'service-provider', '/service-provider-register': 'service-provider-register', '/service-provider-status': 'service-provider-status', '/admin/service-providers': 'service-provider-admin', '/affiliate-status': 'affiliate-status', '/affiliate-dashboard': 'affiliate-dashboard', '/admin/affiliates': 'affiliate-admin', '/my-account': 'my-account', '/register': 'register', '/signin': 'signin'
     };
     return known[path] || 'home';
   };
@@ -336,7 +346,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       rentals: '/rentals', pgs: '/pgs', about: '/about', contact: '/contact', services: '/services',
       offers: '/offers', blogs: '/blogs', legal: '/legal', valuator: '/valuator', 'post-property': '/post-property',
       realtors: '/realtors', 'knowledge-hub': '/knowledge-hub', 'broker-knowledge-hub': '/broker-knowledge-hub',
-      'admin-hub': '/admin', 'broker-hub': '/broker', 'broker-login': '/broker-login', 'broker-landing': '/brokers', 'broker-register': '/broker-register', 'broker-status': '/broker-status', 'broker-dashboard': '/broker-dashboard', 'broker-admin': '/admin/brokers', 'affiliate-landing': '/affiliate', 'affiliate-register': '/affiliate-register', 'affiliate-status': '/affiliate-status', 'affiliate-dashboard': '/affiliate-dashboard', 'affiliate-admin': '/admin/affiliates', register: '/register', signin: '/signin', 'service-provider': '/service-providers', 'service-provider-register': '/service-provider-register', 'service-provider-status': '/service-provider-status', 'service-provider-admin': '/admin/service-providers'
+      'admin-hub': '/admin', 'broker-hub': '/broker', 'broker-login': '/broker-login', 'broker-landing': '/brokers', 'broker-register': '/broker-register', 'broker-status': '/broker-status', 'broker-dashboard': '/broker-dashboard', 'broker-admin': '/admin/brokers', 'affiliate-landing': '/affiliate', 'affiliate-register': '/affiliate-register', 'affiliate-status': '/affiliate-status', 'affiliate-dashboard': '/affiliate-dashboard', 'affiliate-admin': '/admin/affiliates', 'my-account': '/my-account', register: '/register', signin: '/signin', 'service-provider': '/service-providers', 'service-provider-register': '/service-provider-register', 'service-provider-status': '/service-provider-status', 'service-provider-admin': '/admin/service-providers'
     };
     if (view.startsWith('offer-detail:')) return `/offers/${encodeURIComponent(view.slice('offer-detail:'.length))}`;
     return known[view] || `/${view}`;
@@ -365,6 +375,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthToken('admin', null);
     setActiveRoleState('public');
   };
+
+  const readAccountKind = (): 'user' | 'broker' | 'affiliate' | null =>
+    getAuthToken('user') ? 'user' : getAuthToken('broker') ? 'broker' : getAuthToken('affiliate') ? 'affiliate' : null;
+  const [accountKind, setAccountKind] = useState(readAccountKind);
+  useEffect(() => {
+    const sync = () => setAccountKind(readAccountKind());
+    window.addEventListener('auricity-auth-changed', sync);
+    return () => window.removeEventListener('auricity-auth-changed', sync);
+  }, []);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
       const saved = localStorage.getItem('auricity_current_user');
@@ -870,7 +889,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const lastWarned = lastSyncWarningRef.current[key] || 0;
         if (now - lastWarned > 8000) {
           lastSyncWarningRef.current[key] = now;
-          showToast(`${label} save nahi hua — file bahut badi ho sakti hai ya connection issue. Dobara try karo.`, 'error');
+          const serverMsg = lastStoreError(key);
+          showToast(serverMsg && serverMsg !== 'Not allowed' ? serverMsg : `${label} save nahi hua — file bahut badi ho sakti hai ya connection issue. Dobara try karo.`, 'error');
         }
       }
       delete syncTimersRef.current[key];
@@ -1567,6 +1587,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     fetch(`/api/contact/messages/${encodeURIComponent(id)}`, { method:'DELETE', headers:authHeaders() }).catch(()=>{});
   };
 
+  // Owner / broker / affiliate sign-in helpers
+  const requireLogin = (message?: string) => {
+    if (accountKind || isAdminSignedIn()) return true;
+    try { sessionStorage.setItem('auricity_after_login', activeView); } catch {}
+    showToast(message || 'Ye karne ke liye pehle Sign In ya Register karein — aapka record aapke account mein save rahega.', 'info');
+    setActiveView('signin');
+    return false;
+  };
+  const requireLoginForEnquiry = () =>
+    settings.requireLoginForEnquiries === false ? true : requireLogin('Enquiry / booking bhejne ke liye pehle Sign In karein — aapka record aapke account mein save rahega.');
+  const continueAfterLogin = (fallback: string) => {
+    let back = '';
+    try { back = sessionStorage.getItem('auricity_after_login') || ''; sessionStorage.removeItem('auricity_after_login'); } catch {}
+    setActiveView(back && !['signin', 'register', 'broker-login', 'affiliate-login'].includes(back) ? back : fallback);
+  };
+  const logoutAccount = () => {
+    (['user', 'broker', 'affiliate'] as const).forEach(r => setAuthToken(r, null));
+    try {
+      localStorage.removeItem('auricity_current_broker');
+      localStorage.removeItem('auricity_current_affiliate');
+    } catch {}
+    setCurrentUser(null);
+    if (activeRole === 'broker') setActiveRoleState('public');
+    showToast('Aap logout ho gaye.', 'info');
+    setActiveView('home');
+  };
+
   // Settings Actions
   const updateSettings = (updates: Partial<AppSettings>) => {
     setSettings(prev => ({ ...prev, ...updates }));
@@ -1600,6 +1647,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setShowPinModal,
         verifyAdminPin,
         logoutAdmin,
+        accountKind,
+        requireLogin,
+        requireLoginForEnquiry,
+        logoutAccount,
+        continueAfterLogin,
         searchParams,
         setSearchParams,
         localitiesList,

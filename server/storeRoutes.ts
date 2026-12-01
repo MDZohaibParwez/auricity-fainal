@@ -2,7 +2,7 @@
 import crypto from 'crypto';
 import express from 'express';
 import type { Storage } from './storage';
-import { getPolicy, VALID_KEY, PRIVATE_SETTING_FIELDS, sanitizeItem, type KeyPolicy } from './policy';
+import { getPolicy, VALID_KEY, PRIVATE_SETTING_FIELDS, sanitizeItem, isSignedIn, submittedBy, type KeyPolicy } from './policy';
 import {
   getPrincipal, clientIp, createLimiter, hashPassword, verifyPassword, signToken,
   normaliseLogin, verifyToken, type Principal,
@@ -68,6 +68,14 @@ async function setAccountPassword(storage: Storage, kind: AccountKind, record: a
   }
 }
 
+/** Strong-password rule for broker / affiliate / owner accounts. */
+export function passwordProblem(pw: string): string | null {
+  if (pw.length < 8) return 'Password kam se kam 8 characters ka hona chahiye.';
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'Password mein kam se kam ek letter aur ek number hona chahiye.';
+  if (/^(password|12345678|qwerty)/i.test(pw)) return 'Ye password bahut common hai, koi aur chuniye.';
+  return null;
+}
+
 /** Fields an account owner may never change on their own profile. */
 const PROTECTED_PROFILE_FIELDS = ['id', 'status', 'reviewedAt', 'reviewerNotes', 'adminNotes', 'applicationId', 'affiliateId', 'referralCode', 'rating', 'dealsClosed', 'rewards', 'clicks', 'referrals'];
 
@@ -107,7 +115,9 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     if (policy.kind === 'content') {
       if (policy.publicFilter) values = values.filter(v => policy.publicFilter!(v, p));
     } else {
-      values = policy.ownerOf ? values.filter(v => policy.ownerOf!(v, p)) : [];
+      // Brokers/affiliates see records assigned to them; signed-in owners
+      // see what they submitted themselves.
+      values = values.filter(v => policy.ownerOf?.(v, p) || submittedBy(v, p));
     }
     if (policy.kind === 'accounts') {
       const kind = kindForKey(key);
@@ -177,6 +187,7 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
       const upserts: Array<{ id: string; value: any }> = [];
       const inserts: Array<{ id: string; value: any }> = [];
       let rejected = 0;
+      const reasons: string[] = [];
 
       for (const item of incoming) {
         const id = idOf(item);
@@ -216,6 +227,18 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
         if (accountKind) { rejected++; continue; } // use /api/auth/:kind/register
         const allowed = policy.canInsert ? policy.canInsert(p) : policy.kind === 'inbox';
         if (!allowed) { rejected++; continue; }
+        if (policy.requiresLogin && !isSignedIn(p)) {
+          const settings = policy.requiresLogin === 'setting' ? await getSettings() : null;
+          if (policy.requiresLogin === 'always' || settings?.requireLoginForEnquiries !== false) {
+            reasons.push('Pehle login karein — Sign In / Register karke dobara try karein.');
+            rejected++;
+            continue;
+          }
+        }
+        if (policy.beforeInsert) {
+          const refusal = policy.beforeInsert(item, existingList.map(r => r.value).concat(inserts.map(i => i.value)), p, await getSettings());
+          if (refusal) { reasons.push(refusal); rejected++; continue; }
+        }
         const size = Buffer.byteLength(json(item));
         if (size > (policy.maxItemBytes ?? 256 * 1024)) { rejected++; continue; }
         const clean = sanitizeItem(policy, item);
@@ -223,7 +246,10 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
         if (!limiterFor(key, policy.insertPerHour ?? 20).hit(clientIp(req))) {
           return res.status(429).json({ error: 'Too many submissions. Please try again later.' });
         }
-        inserts.push({ id, value: policy.prepareInsert ? policy.prepareInsert(clean, p) : clean });
+        const prepared = policy.prepareInsert ? policy.prepareInsert(clean, p) : clean;
+        // Remember who submitted it so it shows up in their account.
+        if (p.userId) prepared.submittedByUserId = p.userId;
+        inserts.push({ id, value: prepared });
       }
 
       // Deletions: only ids the browser knew about and has now removed.
@@ -241,7 +267,7 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
         if (accountKind) for (const id of deletions) await storage.deleteAccountByRef(accountKind, id);
       }
       if (!upserts.length && !inserts.length && !deletions.length && rejected && !p.admin) {
-        return res.status(403).json({ error: 'Not allowed' });
+        return res.status(403).json({ error: reasons[0] || 'Not allowed', reasons });
       }
       // Make sure an empty-but-existing collection is remembered as a collection.
       if (!existingList.length && !upserts.length && !inserts.length && p.admin) await storage.upsertRecords(key, []);
@@ -251,6 +277,10 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
       return res.status(500).json({ error: 'Failed to save data' });
     }
   });
+
+  async function getSettings() {
+    try { return (await storage.getDoc('auricity_settings')) || {}; } catch { return {}; }
+  }
 
   function isOwnProfile(kind: AccountKind, id: string, p: Principal) {
     return (kind === 'broker' && p.brokerId === id) || (kind === 'affiliate' && p.affiliateId === id) || (kind === 'user' && p.userId === id);
@@ -328,7 +358,8 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     const record = req.body?.record;
     const password = String(req.body?.password || passwordIn(record) || '');
     if (!record || typeof record !== 'object' || !idOf(record)) return res.status(400).json({ error: 'Invalid registration' });
-    if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    const weak = passwordProblem(password);
+    if (weak) return res.status(400).json({ error: weak });
     if (Buffer.byteLength(json(record)) > (policy.maxItemBytes ?? 1024 * 1024)) return res.status(413).json({ error: 'Registration is too large (photos?)' });
     if (!limiterFor(`register:${kind}`, policy.insertPerHour ?? 5).hit(clientIp(req))) {
       return res.status(429).json({ error: 'Too many registrations from this network. Try again later.' });
@@ -392,7 +423,8 @@ export function registerStoreRoutes(app: express.Express, storage: Storage) {
     const p = getPrincipal(req);
     const id = String(req.body?.id || '');
     const next = String(req.body?.newPassword || '');
-    if (next.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    const weak = passwordProblem(next);
+    if (weak) return res.status(400).json({ error: weak });
     const rec = (await storage.listRecords(key)).find(r => r.id === id);
     if (!rec) return res.status(404).json({ error: 'Account not found' });
     if (!p.admin) {

@@ -44,7 +44,8 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { setActiveView } = useApp();
+  const { setActiveView, accountKind, logoutAccount } = useApp();
+  const myPanelView = accountKind === 'broker' ? 'broker-dashboard' : accountKind === 'affiliate' ? 'affiliate-dashboard' : 'my-account';
   const previousScrollTop = useRef(0);
 
   useEffect(() => {
@@ -131,6 +132,26 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
         </nav>
 
         <div className="border-t border-slate-200 p-4">
+          {accountKind ? (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => navigate(myPanelView)}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1E4FA8] px-3 text-sm font-bold text-white transition-colors hover:bg-[#173f89]"
+            >
+              <UserPlus className="size-4" aria-hidden="true" />
+              My Account
+            </button>
+            <button
+              type="button"
+              onClick={() => { onClose(); logoutAccount(); }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-50"
+            >
+              <LogIn className="size-4" aria-hidden="true" />
+              Logout
+            </button>
+          </div>
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -149,6 +170,7 @@ export const MobileMenuDrawer: React.FC<MobileMenuDrawerProps> = ({
               Register
             </button>
           </div>
+          )}
         </div>
       </aside>
     </div>

@@ -67,6 +67,9 @@ const ADMIN_ONLY_KEYS = new Set([
 ]);
 
 const knownIds = new Map<string, Set<string>>();
+const lastErrors = new Map<string, string>();
+/** The server's message for the last failed save of `key` (if any). */
+export const lastStoreError = (key: string) => lastErrors.get(key) || '';
 const lastSaved = new Map<string, string>();
 
 const idsOf = (value: unknown): string[] =>
@@ -113,7 +116,13 @@ export async function pushStore<T>(key: string, value: T): Promise<boolean> {
       // Admin session expired — ask them to sign in again.
       window.dispatchEvent(new CustomEvent('auricity-admin-session-expired'));
     }
-    if (res.ok) remember(key, value);
+    if (res.ok) {
+      remember(key, value);
+      lastErrors.delete(key);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      lastErrors.set(key, String(data?.error || ''));
+    }
     return res.ok;
   } catch {
     // Backend unreachable — data is still in this browser and will be sent

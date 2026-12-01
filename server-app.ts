@@ -7,6 +7,7 @@ import { createStorage } from './server/storage';
 import { initAuthSecret, getPrincipal, createLimiter, clientIp } from './server/auth';
 import { registerStoreRoutes } from './server/storeRoutes';
 import { importLegacyFiles } from './server/legacyImport';
+import { registerMediaRoutes } from './server/mediaRoutes';
 
 dotenv.config();
 
@@ -110,6 +111,7 @@ export function createApp() {
   });
 
   registerStoreRoutes(app, storage);
+  registerMediaRoutes(app);
 
   // AI endpoints cost money per call: rate-limit them per visitor, and keep
   // the website editor for the admin only.
