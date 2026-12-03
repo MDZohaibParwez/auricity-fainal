@@ -1,6 +1,7 @@
-# Builds the website and publishes a ready-to-run copy to the `production`
-# branch. MilesWeb (cPanel → Git Version Control) pulls that branch, so the
-# server never has to run the heavy build itself.
+# Builds the website and publishes the ready-to-upload site to the
+# `production` branch. Its files go straight into the auricity.in folder on
+# MilesWeb (static site + PHP API in api/). Download it from GitHub:
+# branch "production" → Code → Download ZIP.
 name: Build production
 
 on:
@@ -26,25 +27,19 @@ jobs:
           node-version: 20
           cache: npm
 
+      # PHP is preinstalled on GitHub's ubuntu runners (used for `php -l` in lint).
       - run: npm ci
       - run: npm run lint
       - run: npm run build
 
-      - name: Assemble production bundle
+      - name: Assemble site
         run: |
-          mkdir -p release
-          cp -r dist app.cjs package.json package-lock.json .env.example DEPLOY_MILESWEB.md release/
-          cat > release/.gitignore <<'IGN'
-          node_modules
-          .env
-          /data
-          /uploads
-          IGN
-          sed -i 's/^ *//' release/.gitignore
+          cp DEPLOY_MILESWEB.md dist/
+          printf 'api/config.php\nuploads/\n' > dist/.gitignore
 
       - name: Publish to production branch
         run: |
-          cd release
+          cd dist
           git init -q
           git checkout -q -b production
           git config user.name "github-actions[bot]"
