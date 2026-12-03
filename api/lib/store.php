@@ -120,7 +120,9 @@ function route_store_put(string $key): void {
   $accountKind = kind_for_key($key);
 
   $isColl = collection_exists($key);
-  $treatAsCollection = is_record_array($value) && (count($value) > 0 || $isColl || $policy['kind'] !== 'content' || $key === 'auricity_properties');
+  // Delta save: `value` holds only changed records, `allIds` every id the browser still has.
+  $allIds = is_array($body->allIds ?? null) ? array_map('strval', array_slice($body->allIds, 0, 20000)) : null;
+  $treatAsCollection = is_record_array($value) && ($allIds !== null || count($value) > 0 || $isColl || $policy['kind'] !== 'content' || $key === 'auricity_properties');
   if (!$treatAsCollection) {
     if ($isColl) fail(400, 'Every item needs an id');
     if (!$p['admin']) fail(403, 'Admin login required');
@@ -135,6 +137,7 @@ function route_store_put(string $key): void {
   $knownIds = is_array($body->knownIds ?? null) ? array_map('strval', array_slice($body->knownIds, 0, 10000)) : [];
   $incomingIds = [];
   foreach ($incoming as $it) $incomingIds[id_of($it)] = true;
+  if ($allIds !== null) foreach ($allIds as $id) $incomingIds[$id] = true;
 
   $upserts = []; $inserts = []; $rejected = 0; $reasons = [];
   $settings = null;

@@ -32,7 +32,10 @@ if ($route === 'GET /health') {
   $db = 'ok';
   try { db()->query('SELECT 1'); } catch (Throwable $e) { $db = 'error'; }
   respond(200, ['status' => 'ok', 'service' => 'Auricity PropTech Engine', 'runtime' => 'php ' . PHP_VERSION,
-    'storage' => 'mysql', 'db' => $db, 'hasGeminiKey' => gemini_key() !== '', 'storagePersistent' => true]);
+    'storage' => 'mysql', 'db' => $db, 'hasGeminiKey' => gemini_key() !== '', 'storagePersistent' => true,
+    // true when the login header reaches PHP (send any value to test the server setup)
+    'authHeaderSeen' => ($_SERVER['HTTP_X_AURICITY_AUTH'] ?? '') !== '',
+    'uploadLimit' => ini_get('post_max_size')]);
 }
 
 // ---- store ------------------------------------------------------------------

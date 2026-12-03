@@ -62,6 +62,24 @@ const PageLoadingSkeleton: React.FC = () => (
   </div>
 );
 
+/** Admin pages render only after a successful PIN login. */
+const AdminGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { activeRole, setShowPinModal, setActiveView } = useApp();
+  if (activeRole === 'admin') return <>{children}</>;
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center p-6">
+      <div className="max-w-sm w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
+        <h1 className="text-xl font-black text-slate-900">Admin login required</h1>
+        <p className="text-sm text-slate-600">Ye page sirf Super Admin ke liye hai. PIN daal kar login karein.</p>
+        <div className="flex gap-2">
+          <button onClick={() => setShowPinModal(true)} className="flex-1 rounded-2xl bg-[#102B59] px-5 py-3 text-sm font-black text-white">Enter PIN</button>
+          <button onClick={() => setActiveView('home')} className="flex-1 rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-800">Home</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AppContent: React.FC = () => {
   const { activeView, setActiveView, cmsPages, selectedPropertyId, selectedProjectId, selectedServiceId } = useApp();
 
@@ -181,7 +199,7 @@ const AppContent: React.FC = () => {
         {activeView === 'service-provider' && (<ServiceProviderPortal mode="landing" />)}
         {activeView === 'service-provider-register' && (<ServiceProviderPortal mode="register" />)}
         {activeView === 'service-provider-status' && (<ServiceProviderPortal mode="status" />)}
-        {activeView === 'service-provider-admin' && (<ServiceProviderPortal mode="admin" />)}
+        {activeView === 'service-provider-admin' && (<AdminGate><ServiceProviderPortal mode="admin" /></AdminGate>)}
 
 
         {activeView === 'blogs' && (
@@ -219,7 +237,7 @@ const AppContent: React.FC = () => {
         )}
 
         {activeView === 'admin-hub' && (
-          <SuperAdminHub />
+          <AdminGate><SuperAdminHub /></AdminGate>
         )}
 
         {activeView === 'broker-hub' && (
@@ -231,14 +249,14 @@ const AppContent: React.FC = () => {
         {activeView === 'broker-login' && <BrokerLogin />}
         {activeView === 'broker-status' && <BrokerPortal mode="status" />}
         {activeView === 'broker-dashboard' && <BrokerPortal mode="dashboard" />}
-        {activeView === 'broker-admin' && <BrokerPortal mode="admin" />}
+        {activeView === 'broker-admin' && <AdminGate><BrokerPortal mode="admin" /></AdminGate>}
 
         {activeView === 'affiliate-landing' && <AffiliatePortal mode="landing" />}
         {activeView === 'affiliate-register' && <AffiliatePortal mode="register" />}
         {activeView === 'affiliate-login' && <AffiliateLogin />}
         {activeView === 'affiliate-dashboard' && <AffiliateDashboardView />}
         {activeView === 'affiliate-status' && <AffiliatePortal mode="status" />}
-        {activeView === 'affiliate-admin' && <AffiliatePortal mode="admin" />}
+        {activeView === 'affiliate-admin' && <AdminGate><AffiliatePortal mode="admin" /></AdminGate>}
 
         {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
           <CmsPageView pageId={activeView} />

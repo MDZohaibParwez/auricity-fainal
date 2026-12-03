@@ -53,6 +53,9 @@ curl -s -XPUT $B/store/auricity_settings -H "$J" -H "x-auricity-auth: $AT" -d '{
 check "guest lead when allowed" "$(curl -s -XPUT $B/store/auricity_leads -H "$J" -d '{"value":[{"id":"l3","name":"Guest","phone":"9111111111"}]}')" '"saved":1'
 check "admin deletes only known" "$(curl -s -XPUT $B/store/auricity_leads -H "$J" -H "x-auricity-auth: $AT" -d '{"value":[],"knownIds":["l2"]}')" '"deleted":1'
 check "other lead kept" "$(curl -s $B/store/auricity_leads -H "x-auricity-auth: $AT")" '"id":"l3"'
+check "delta save" "$(curl -s -XPUT $B/store/auricity_leads -H "$J" -H "x-auricity-auth: $AT" -d '{"value":[{"id":"l3","name":"Guest2","phone":"9111111111"}],"allIds":["l3","l5x"],"knownIds":["l3"]}')" '"saved":1'
+check "delta keeps rest" "$(curl -s $B/store/auricity_leads -H "x-auricity-auth: $AT")" '"name":"Guest2"'
+check "auth header reaches php" "$(curl -s $B/health -H 'x-auricity-auth: test')" '"authHeaderSeen":true'
 
 # brokers
 check "broker register" "$(curl -s -XPOST $B/auth/broker/register -H "$J" -d '{"record":{"id":"br1","status":"approved","personal":{"fullName":"R","mobile":"9822019988","email":"r@x.in","password":"x"}},"password":"Broker2026"}')" '"status":"under_review"'

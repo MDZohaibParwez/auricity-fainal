@@ -71,6 +71,17 @@ const lastErrors = new Map<string, string>();
 /** The server's message for the last failed save of `key` (if any). */
 export const lastStoreError = (key: string) => lastErrors.get(key) || '';
 const lastSaved = new Map<string, string>();
+// Per-record snapshot of what the server already has, so a save only sends
+// the records that actually changed (keeps requests small: photos!).
+const lastItems = new Map<string, Map<string, string>>();
+const isRecordList = (v: unknown): v is any[] =>
+  Array.isArray(v) && v.every((x: any) => x && x.id != null && String(x.id) !== '');
+function snapshotItems(key: string, value: unknown, merge: boolean) {
+  if (!isRecordList(value)) return;
+  const m = merge ? lastItems.get(key) || new Map<string, string>() : new Map<string, string>();
+  for (const x of value) { try { m.set(String(x.id), JSON.stringify(x)); } catch {} }
+  lastItems.set(key, m);
+}
 
 const idsOf = (value: unknown): string[] =>
   Array.isArray(value) ? value.map((x: any) => (x && x.id != null ? String(x.id) : '')).filter(Boolean) : [];
@@ -80,6 +91,7 @@ function remember(key: string, value: unknown) {
   for (const id of idsOf(value)) set.add(id);
   knownIds.set(key, set);
   try { lastSaved.set(key, JSON.stringify(value)); } catch {}
+  snapshotItems(key, value, false);
 }
 
 /** Forget what was loaded (e.g. after login/logout, before reloading). */
@@ -97,6 +109,7 @@ export async function fetchStore<T>(key: string): Promise<T | null> {
   if (value !== null) {
     knownIds.set(key, new Set(idsOf(value)));
     try { lastSaved.set(key, JSON.stringify(value)); } catch {}
+    snapshotItems(key, value, false);
   }
   return value;
 }
@@ -106,11 +119,23 @@ export async function pushStore<T>(key: string, value: T): Promise<boolean> {
   let serialized = '';
   try { serialized = JSON.stringify(value); } catch {}
   if (serialized && lastSaved.get(key) === serialized) return true; // unchanged
+  let payload: Record<string, unknown> = { value, knownIds: Array.from(knownIds.get(key) || []) };
+  const snap = lastItems.get(key);
+  if (snap && isRecordList(value)) {
+    // Send only new / changed records plus the full id list (so the server
+    // can tell deletions apart from records we simply did not resend).
+    const changed = value.filter((x: any) => { try { return snap.get(String(x.id)) !== JSON.stringify(x); } catch { return true; } });
+    const allIds = value.map((x: any) => String(x.id));
+    const ids = new Set(allIds);
+    const deleted = Array.from(knownIds.get(key) || []).some(id => !ids.has(id));
+    if (!changed.length && !deleted) { try { lastSaved.set(key, serialized); } catch {} return true; }
+    payload = { value: changed, allIds, knownIds: Array.from(knownIds.get(key) || []) };
+  }
   try {
     const res = await authFetch(`/api/store/${key}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value, knownIds: Array.from(knownIds.get(key) || []) }),
+      body: JSON.stringify(payload),
     });
     if (res.status === 403 && isAdminSignedIn()) {
       // Admin session expired — ask them to sign in again.
