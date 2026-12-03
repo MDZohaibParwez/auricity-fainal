@@ -1,3 +1,4 @@
+import { passwordProblem } from '../../utils/password';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeft, BarChart3, Check, CheckCircle2, ChevronDown, Copy, Link2, LockKeyhole, MailCheck, ShieldCheck, Sparkles, TrendingUp, Users, X, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -107,10 +108,7 @@ export const AffiliatePortal:React.FC<{mode:'landing'|'register'|'status'|'dashb
     if (s === 2) return Boolean(form.profile.affiliateType);
     if (s === 3) return Boolean((form.promotion.strategy || '').trim() || true);
     if (s === 4) {
-      if (password.length > 0) {
-        return password.length >= 6 && (!confirm || password === confirm);
-      }
-      return true;
+      return !passwordProblem(password) && (!confirm || password === confirm);
     }
     return true;
   };
@@ -141,8 +139,8 @@ export const AffiliatePortal:React.FC<{mode:'landing'|'register'|'status'|'dashb
     }
 
     // 3. Step 4 Password validation
-    if (password.length > 0 && password.length < 6) {
-      showToast('Please choose a password of at least 6 characters in Step 4.', 'error');
+    if (passwordProblem(password)) {
+      showToast(`${passwordProblem(password)} (Step 4)`, 'error');
       setStep(4);
       return;
     }
@@ -209,9 +207,9 @@ export const AffiliatePortal:React.FC<{mode:'landing'|'register'|'status'|'dashb
         rewards: []
       };
 
-      if (password.length < 6) {
+      if (passwordProblem(password)) {
         setSubmitting(false);
-        showToast('Please choose a password of at least 6 characters in Step 4.', 'error');
+        showToast(`${passwordProblem(password)} (Step 4)`, 'error');
         return;
       }
 
@@ -287,8 +285,8 @@ function Register({form,step,setStep,update,valid,submit,submitting,saved,passwo
       if (showToast) showToast('Please select an Affiliate Type.', 'error');
       return;
     }
-    if(step === 4 && password && password.length < 6) {
-      if (showToast) showToast('Password must be at least 6 characters.', 'error');
+    if(step === 4 && passwordProblem(password)) {
+      if (showToast) showToast(passwordProblem(password)!, 'error');
       return;
     }
     if(step === 4 && password && confirm && password !== confirm) {

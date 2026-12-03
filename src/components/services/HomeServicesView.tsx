@@ -33,7 +33,7 @@ import {
 import confetti from 'canvas-confetti';
 
 export const HomeServicesView: React.FC = () => {
-  const { localitiesList, showToast, addServiceBooking, navigateToServiceDetail } = useApp();
+  const { localitiesList, showToast, addServiceBooking, navigateToServiceDetail, requireLoginForEnquiry } = useApp();
   const hdr = useCmsSection('services');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'shifting' | 'cleaning' | 'repairs' | 'legal'>('all');
@@ -113,6 +113,7 @@ export const HomeServicesView: React.FC = () => {
 
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requireLoginForEnquiry()) return;
     if (!userName || !userPhone || !selectedCategory) {
       showToast('Please fill all required details', 'error');
       return;

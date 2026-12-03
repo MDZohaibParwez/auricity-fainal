@@ -38,6 +38,7 @@ jobs:
           node_modules
           .env
           /data
+          /uploads
           IGN
           sed -i 's/^ *//' release/.gitignore
 

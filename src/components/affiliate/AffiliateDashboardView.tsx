@@ -36,7 +36,7 @@ import {
 import { formatPriceINR } from '../../utils/propertyUtils';
 
 export const AffiliateDashboardView: React.FC = () => {
-  const { setActiveView, showToast } = useApp();
+  const { setActiveView, showToast, logoutAccount } = useApp();
   const [affiliate, setAffiliate] = useState<AffiliateApplication | null>(null);
   const [referrals, setReferrals] = useState<AffiliatePropertyReferral[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -75,8 +75,7 @@ export const AffiliateDashboardView: React.FC = () => {
 
   const handleLogout = () => {
     setCurrentAffiliate(null);
-    showToast('Signed out of affiliate portal', 'info');
-    setActiveView('affiliate-login');
+    logoutAccount();
   };
 
   const handleSubmitReferral = (e: React.FormEvent) => {

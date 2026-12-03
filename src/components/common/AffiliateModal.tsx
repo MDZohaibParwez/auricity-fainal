@@ -1,3 +1,4 @@
+import { passwordProblem } from '../../utils/password';
 import React, { useState } from 'react';
 import { 
   Users, 
@@ -32,33 +33,39 @@ export const AffiliateModal: React.FC<AffiliateModalProps> = ({ isOpen, onClose 
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) {
       showToast('Please enter your Name and WhatsApp Number', 'error');
       return;
     }
-    if (!password || password.trim().length < 6) {
-      showToast('Please create a password with at least 6 characters', 'error');
+    const weak = passwordProblem(password.trim());
+    if (weak) {
+      showToast(weak, 'error');
       return;
     }
 
     const cleanPhone = phone.trim();
-    addAffiliateApplication({
+    setSubmitting(true);
+    const result = await addAffiliateApplication({
       id: `af-${Date.now()}`,
-      affiliateId: `AUR-AF-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+      affiliateId: `AUR-AF-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
       status: 'under_review',
       fullName: name.trim(),
-      email: `${cleanPhone.replace(/[^0-9]/g, '')}@auricitypartners.in`,
+      email: '',
       mobile: cleanPhone,
-      password: password.trim(),
       city,
       state: 'Maharashtra',
       profession,
       referralCode: name.trim().split(' ')[0].toUpperCase() + Math.floor(100 + Math.random() * 900),
       submittedAt: new Date().toISOString(),
-      adminNotes: 'Application submitted via Quick Partner Modal. Pending review.'
-    });
+    }, password.trim());
+    setSubmitting(false);
+    if (!result.ok) {
+      showToast(result.error || 'Application submit nahi hua. Dobara try karein.', 'error');
+      return;
+    }
 
     setSubmitted(true);
     showToast('Affiliate Application Submitted! Auricity admin will review your account.', 'success');
@@ -161,7 +168,7 @@ export const AffiliateModal: React.FC<AffiliateModalProps> = ({ isOpen, onClose 
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
-                    placeholder="Set password for your partner login"
+                    placeholder="Min 8 characters, letter + number"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[var(--border)] text-xs bg-[var(--surface-secondary)] focus:outline-none focus:border-[var(--primary)] text-[var(--text-primary)]"
@@ -197,9 +204,10 @@ export const AffiliateModal: React.FC<AffiliateModalProps> = ({ isOpen, onClose 
             <div className="pt-2 space-y-2">
               <button
                 type="submit"
-                className="btn-theme-secondary w-full py-3 text-xs sm:text-sm font-black rounded-xl shadow-md flex items-center justify-center space-x-2 cursor-pointer"
+                disabled={submitting}
+                className="btn-theme-secondary disabled:opacity-60 w-full py-3 text-xs sm:text-sm font-black rounded-xl shadow-md flex items-center justify-center space-x-2 cursor-pointer"
               >
-                <span>Submit & Activate Affiliate Link</span>
+                <span>{submitting ? 'Submitting…' : 'Submit & Activate Affiliate Link'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               

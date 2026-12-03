@@ -45,7 +45,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     navigationConfig,
     settings,
     homePageConfig,
+    accountKind,
+    currentUser,
+    logoutAccount,
   } = useApp();
+  const myPanelView = accountKind === 'broker' ? 'broker-dashboard' : accountKind === 'affiliate' ? 'affiliate-dashboard' : 'my-account';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
@@ -241,6 +245,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-white/30">|</span>
 
               {/* Register & Sign In Links */}
+              {accountKind ? (
+              <div className="flex items-center space-x-1.5 sm:space-x-2 font-bold text-[10px] sm:text-xs">
+                <button
+                  onClick={() => setActiveView(myPanelView)}
+                  className="hover:text-amber-300 transition-colors cursor-pointer text-amber-200 max-w-[9rem] truncate"
+                  title="My Account"
+                >
+                  👤 {currentUser?.name ? String(currentUser.name).split(' ')[0] : 'My Account'}
+                </button>
+                <span className="text-white/30">/</span>
+                <button onClick={logoutAccount} className="hover:text-amber-300 transition-colors cursor-pointer">
+                  Logout
+                </button>
+              </div>
+              ) : (
               <div className="flex items-center space-x-1.5 sm:space-x-2 font-bold text-[10px] sm:text-xs">
                 <button
                   onClick={() => setActiveView('register')}
@@ -256,6 +275,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Sign In
                 </button>
               </div>
+              )}
 
             </div>
 

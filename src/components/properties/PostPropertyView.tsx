@@ -40,7 +40,8 @@ import {
 } from '../../utils/freeListingStorage';
 
 export const PostPropertyView: React.FC = () => {
-  const { addProperty, deleteProperty, allProperties, localitiesList, showToast, setActiveView } = useApp();
+  const { addProperty, deleteProperty, allProperties, localitiesList, showToast, setActiveView, accountKind, currentUser, settings, requireLogin, activeRole } = useApp();
+  const maxFree = Number(settings.freeListingLimit ?? MAX_FREE_LISTINGS);
 
   // Primary Classification
   const [listingType, setListingType] = useState<'sale' | 'rent' | 'pg' | 'commercial'>('sale');
@@ -99,8 +100,8 @@ export const PostPropertyView: React.FC = () => {
   const [aiGenerating, setAiGenerating] = useState(false);
 
   // Owner Contact & Free Tier Verification
-  const [ownerName, setOwnerName] = useState('');
-  const [ownerPhone, setOwnerPhone] = useState(() => getLastUsedOwnerPhone());
+  const [ownerName, setOwnerName] = useState(() => (currentUser?.name ? String(currentUser.name) : ''));
+  const [ownerPhone, setOwnerPhone] = useState(() => (currentUser?.phone ? String(currentUser.phone) : getLastUsedOwnerPhone()));
   const [ownerWhatsapp, setOwnerWhatsapp] = useState('');
   const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(true);
   const [preferredCallTime, setPreferredCallTime] = useState('Anytime (9 AM - 8 PM)');
@@ -111,7 +112,19 @@ export const PostPropertyView: React.FC = () => {
   const [showManageSlotsModal, setShowManageSlotsModal] = useState(false);
 
   // Calculate user free quota whenever ownerPhone changes
-  const quota = getFreeListingQuota(ownerPhone);
+  // Signed-in owners: the free-listing count comes from their account (the
+  // server enforces the same limit), not from this browser.
+  const myAccountListings = accountKind === 'user' ? allProperties.filter((p: any) => p.ownerUserId === currentUser?.id) : [];
+  const quota = accountKind === 'user'
+    ? {
+        normalizedPhone: String(currentUser?.phone || ''),
+        used: myAccountListings.length,
+        max: maxFree,
+        remaining: Math.max(0, maxFree - myAccountListings.length),
+        canPost: myAccountListings.length < maxFree,
+        userProperties: myAccountListings.map((p: any) => ({ id: p.id, phone: '', propertyId: p.id, title: p.title, locality: p.locality, price: p.price, submittedAt: p.createdAt, status: p.approvalStatus || 'pending' })) as FreeListingRecord[],
+      }
+    : getFreeListingQuota(ownerPhone);
 
   // Keep WhatsApp in sync if checked
   useEffect(() => {
@@ -219,9 +232,11 @@ export const PostPropertyView: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!requireLogin('Property post karne ke liye pehle Sign In / Register karein.')) return;
+
     // 1. Quota Check
-    if (ownerPhone.length >= 10 && !quota.canPost) {
-      showToast('Limit reached: Maximum 2 Free properties allowed per owner mobile number.', 'error');
+    if (accountKind === 'user' && !quota.canPost) {
+      showToast(`Limit reached: aapke account mein maximum ${quota.max} free properties allowed hain.`, 'error');
       return;
     }
 
@@ -333,9 +348,9 @@ export const PostPropertyView: React.FC = () => {
         origin: { y: 0.6 }
       });
 
-      const remainingSlots = Math.max(0, MAX_FREE_LISTINGS - (quota.used + 1));
+      const remainingSlots = Math.max(0, quota.max - (quota.used + 1));
       showToast(
-        `Property submitted successfully! You have used ${quota.used + 1} of ${MAX_FREE_LISTINGS} free listings (${remainingSlots} remaining). Admin will review it shortly.`,
+        `Property submitted successfully! You have used ${quota.used + 1} of ${quota.max} free listings (${remainingSlots} remaining). Admin will review it shortly.`,
         'success'
       );
 
@@ -345,6 +360,23 @@ export const PostPropertyView: React.FC = () => {
   };
 
   const isPlotType = propertyType.includes('Plot') || propertyType.includes('Land');
+
+  // Posting a property needs an account so the listing is saved to it.
+  if (!accountKind && activeRole !== 'admin') {
+    return (
+      <div className="min-h-[60vh] bg-[#F7F8FA] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm space-y-4">
+          <span className="inline-block rounded-full bg-[#F2621E] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white">Post Property Free</span>
+          <h1 className="text-xl font-black text-slate-900">Pehle apna Owner account banayein</h1>
+          <p className="text-sm text-slate-600">Har account mein {maxFree} property free list kar sakte hain. Aapki listings, unka status aur enquiries "My Account" mein save rahenge.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button onClick={() => { try { sessionStorage.setItem('auricity_after_login', 'post-property'); } catch {} setActiveView('register'); }} className="flex-1 rounded-2xl bg-[#102B59] px-5 py-3 text-sm font-black text-white">Register Free</button>
+            <button onClick={() => { try { sessionStorage.setItem('auricity_after_login', 'post-property'); } catch {} setActiveView('signin'); }} className="flex-1 rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-800">Sign In</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#F7F8FA] min-h-screen py-8 sm:py-12">
@@ -360,12 +392,12 @@ export const PostPropertyView: React.FC = () => {
 
             {/* Quota Indicator Pill */}
             <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black border ${
-              quota.used >= MAX_FREE_LISTINGS 
+              quota.used >= quota.max 
                 ? 'bg-red-50 text-red-700 border-red-200' 
                 : 'bg-emerald-50 text-emerald-800 border-emerald-200'
             }`}>
               <ShieldCheck className="w-4 h-4" />
-              <span>Free Quota: {quota.used} of {MAX_FREE_LISTINGS} Used</span>
+              <span>Free Quota: {quota.used} of {quota.max} Used</span>
             </div>
           </div>
 
@@ -429,7 +461,7 @@ export const PostPropertyView: React.FC = () => {
           </div>
 
           {/* If Quota Reached Warning */}
-          {quota.used >= MAX_FREE_LISTINGS && (
+          {quota.used >= quota.max && (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <BadgeAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -438,7 +470,7 @@ export const PostPropertyView: React.FC = () => {
                     Free Listing Quota Reached (2 of 2 Properties Used)
                   </p>
                   <p className="text-red-700 mt-0.5">
-                    Your mobile number <span className="font-bold">{quota.normalizedPhone}</span> has reached the maximum of 2 free listings. To list more, remove an older listing or upgrade to the Realtor Club.
+                    Your mobile number <span className="font-bold">{quota.normalizedPhone}</span> has reached the maximum of {quota.max} free listings. To list more, remove an older listing or upgrade to the Realtor Club.
                   </p>
                 </div>
               </div>
@@ -1084,8 +1116,8 @@ export const PostPropertyView: React.FC = () => {
                 {ownerPhone.length >= 10 && (
                   <span className={`text-[10px] font-bold block mt-1 ${quota.canPost ? 'text-emerald-700' : 'text-red-600'}`}>
                     {quota.canPost 
-                      ? `✓ Quota OK: ${quota.used} of ${MAX_FREE_LISTINGS} used` 
-                      : `✗ Limit reached: ${quota.used} of ${MAX_FREE_LISTINGS} listings used`}
+                      ? `✓ Quota OK: ${quota.used} of ${quota.max} used` 
+                      : `✗ Limit reached: ${quota.used} of ${quota.max} listings used`}
                   </span>
                 )}
               </div>
