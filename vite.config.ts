@@ -12,6 +12,11 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Local development: run `npm run dev:api` (PHP) next to `npm run dev`.
+      proxy: {
+        '/api': 'http://127.0.0.1:8080',
+        '/uploads': 'http://127.0.0.1:8080',
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

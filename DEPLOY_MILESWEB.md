@@ -1,110 +1,96 @@
-# AURICITY — MilesWeb par deploy (sirf auricity.in)
+# AURICITY — MilesWeb (MyMPanel) par deploy, sirf auricity.in
 
-> Ye guide sirf **auricity.in** ke liye hai. cPanel mein baaki 4 domains ko
-> bilkul mat chhuna. Har step mein domain dropdown mein **auricity.in** hi
-> select karna.
+> **Sirf auricity.in ko chhoona hai.** Account ke baaki domains (aurimoney.in
+> etc.), unke folders, databases, Node app aur "Restart" button ko bilkul
+> haath nahi lagana.
 
-Website ek Node.js app hai (Express + MySQL). Code GitHub par hai. Jab bhi
-`main` branch update hoti hai, GitHub Action apne aap site build karke ek
-ready **`production`** branch bana deta hai. MilesWeb sirf us branch ko pull
-karta hai, server par build nahi karna padta.
+Website ab normal hosting par chalti hai: website ki files + PHP API (`api/`)
++ MySQL. Node.js ki zarurat nahi hai, isliye ye addon domain par bhi chalti hai.
+
+GitHub ki **`production`** branch mein poori website ready rehti hai.
+`main` mein naya code aate hi ye apne aap update ho jaati hai.
 
 ---
 
-## 0. Pehle backup (zaroori)
+## 1. Backup (zaroori)
 
-1. cPanel → **File Manager** → auricity.in ka folder (aksar `public_html` ya
-   `auricity.in/`): poora folder **Compress** karke download kar lo.
-2. cPanel → **phpMyAdmin** → apna purana database → **Export** → download.
+MyMPanel → **File Manager** → `auricity.in` folder → saari files select →
+**Compress** → zip download kar lo. Agar auricity.in ka koi purana database
+hai to uska bhi export download kar lo.
 
-## 1. MySQL database
+## 2. PHP version
 
-1. cPanel → **MySQL® Databases**
-2. *Create New Database*: jaise `auricity` (cPanel isko `cpuser_auricity` bana dega).
-3. *Add New User*: jaise `auricity_app`, strong password.
-4. *Add User To Database*: user + database select karo → **ALL PRIVILEGES**.
-5. Ye 3 cheezein note kar lo: database name, user name, password.
-   (Agar pehle se `auricity_properties` table waala DB hai, wahi use kar
-   sakte ho: purani properties apne aap naye system mein aa jayengi.)
+MyMPanel → **PHP / PHP Settings** (auricity.in): version **8.1 ya usse upar**
+chuno. Agar setting poore account ke liye hai aur badalna padta hai, to pehle
+check karo ki baaki sites usi version par chal rahi hain. Na ho sake to jo
+version hai (7.4+) wahi rehne do.
 
-Tables khud banane ki zarurat nahi hai. App pehli baar start hote hi apne
-aap bana leta hai.
+## 3. MySQL database
 
-## 2. GitHub se code laana (Git Version Control)
+MyMPanel → **Databases → MySQL**:
+1. Naya database banao, jaise `auricity`.
+2. Naya user banao, strong password ke saath.
+3. User ko database par **All Privileges** do.
+4. Teen cheezein note karo: database ka poora naam, user ka poora naam
+   (prefix ke saath) aur password.
 
-1. GitHub par is PR ko `main` mein merge karo. **Actions** tab mein
-   "Build production" green hone ka wait karo (2 se 3 minute). Isse
-   `production` branch ban jayegi.
-2. Repo private hai, isliye MilesWeb ko ek "deploy key" chahiye:
-   - cPanel → **SSH Access** → *Manage SSH Keys* → *Generate a New Key*
-     (password khaali chhod do) → key **Authorize** karo → *Public key*
-     → **View/Download** → poora text copy karo.
-   - GitHub → repo → **Settings → Deploy keys → Add deploy key** → paste
-     karo (read-only rehne do) → Save.
-3. cPanel → **Git™ Version Control** → **Create**
-   - Clone URL: `git@github.com:MDZohaibParwez/auricity-fainal.git`
-   - Repository Path: `auricity_app` (home folder ke andar, `public_html` ke andar **nahi**)
-   - Branch: **production**
-   - Create
+Tables khud banane ki zarurat nahi hai, website pehli baar khulte hi apne aap
+bana leti hai.
 
-## 3. Node.js app banana
+## 4. Files upload karo
 
-cPanel → **Setup Node.js App** → **Create Application**
+1. GitHub par repo kholo → branch **`production`** chuno → **Code → Download
+   ZIP**.
+2. MyMPanel → File Manager → `auricity.in` folder:
+   - Purani files (index.html, assets, etc.) delete ya ek `old` folder mein
+     move karo. Step 1 ka backup pehle se hai.
+   - ZIP upload karo → **Extract** karo.
+   - ZIP ke andar ek folder hoga (`auricity-fainal-production`). Uske
+     **andar ki saari files** (`index.html`, `assets/`, `api/`, `.htaccess`,
+     ...) seedhe `auricity.in/` mein honi chahiye, subfolder mein nahi.
+   - Dhyan rahe ki **`.htaccess`** file bhi aaye. Ye hidden file hai, File
+     Manager mein "show hidden files" on karke dekho.
 
-| Field | Value |
-|---|---|
-| Node.js version | 20 (ya jo sabse naya ho, kam se kam 18) |
-| Application mode | **Production** |
-| Application root | `auricity_app` |
-| Application URL | **auricity.in** (sirf yahi domain) |
-| Application startup file | `app.cjs` |
+## 5. config.php bharo
 
-**Environment variables** (isi page par *Add Variable*):
+`auricity.in/api/` mein `config.example.php` ko copy karke naam
+**`config.php`** rakho, phir edit karo:
 
-| Name | Value |
-|---|---|
-| `NODE_ENV` | `production` |
-| `MYSQL_HOST` | `localhost` |
-| `MYSQL_DATABASE` | step 1 ka database name |
-| `MYSQL_USER` | step 1 ka user |
-| `MYSQL_PASSWORD` | step 1 ka password |
-| `AURICITY_ADMIN_PIN` | apna naya admin PIN (kam se kam 6 characters, `9999` mat rakhna) |
-| `GEMINI_API_KEY` | (optional) AI features ke liye |
+```php
+'db_host' => 'localhost',
+'db_name' => '...step 3 ka database name...',
+'db_user' => '...step 3 ka user...',
+'db_pass' => '...password...',
+'admin_pin' => '...naya admin PIN (6+ characters)...',
+'gemini_api_key' => '',   // AI ke liye (optional)
+```
 
-Phir **Create** → **Run NPM Install** → **Restart**.
+Save karo. Ye file private hai: browser se khul nahi sakti, aur GitHub par
+kabhi mat daalna.
 
-> Environment variables ki jagah `auricity_app/.env` file bhi bana sakte ho
-> (`.env.example` dekho). `.env` kabhi GitHub par mat daalna.
+## 6. Check karo
 
-## 4. Check karo
+- `https://auricity.in/api/health` kholo. Usme `"db":"ok"` dikhna chahiye.
+- `https://auricity.in` aur `https://auricity.in/properties` khul rahe hain.
+- `https://auricity.in/admin` kholo aur PIN se login karo. Phir **More →
+  Change Admin PIN** se PIN ek baar badal lo.
+- `https://auricity.in/api/config.php` kholne par **403 Forbidden** aana
+  chahiye. Ye sahi hai.
 
-- `https://auricity.in/api/health` kholo. Isme `"storage":"mysql"` aur
-  `"db":"ok"` dikhna chahiye.
-- `https://auricity.in/admin` kholo aur apna PIN daalo.
-- Admin → **More → Change Admin PIN** se PIN ek baar badal lo. Naya PIN
-  database mein encrypted save hota hai.
-- Admin → **Backup, Restore & Reset → Export** se pehla backup le lo.
+## Aage update kaise karna hai
 
-Agar purane server par `data/` folder mein JSON files thi (purana CMS
-data), to us folder ko `auricity_app/data/` mein copy karke **Restart** kar
-do. Jo data DB mein abhi nahi hai, wo apne aap import ho jayega. Purane
-broker/affiliate passwords import nahi hote. Admin unke liye **Reset
-Password** button se naya password set kar sakta hai.
-
-## 5. Aage update kaise karna hai
-
-1. Code `main` branch mein aaye → GitHub Action green hone do.
-2. cPanel → **Git Version Control** → `auricity_app` → **Manage** →
-   **Pull or Deploy** → **Update from Remote**.
-3. cPanel → **Setup Node.js App** → auricity.in → **Restart**.
-   (Agar `package.json` badla ho to pehle **Run NPM Install**.)
+1. Code `main` mein merge hone ke baad GitHub **Actions** green hone do.
+2. `production` branch ka ZIP download karke `auricity.in/` mein upload aur
+   extract karo, purani files replace karte hue.
+3. **`api/config.php` aur `uploads/` folder ko delete mat karna.** Inme aapki
+   settings aur uploaded videos hain.
 
 ## Problem aaye to
 
 | Dikkat | Kya karein |
 |---|---|
-| Site par "Database is not reachable" | MYSQL_* variables check karo. User ko DB mein ALL PRIVILEGES diye hain? |
-| Admin login: "Admin PIN is not set on the server" | `AURICITY_ADMIN_PIN` variable add karke Restart karo |
-| 8 baar galat PIN daalne ke baad lock | 15 minute ruko |
-| 503 / app start nahi ho raha | Setup Node.js App → app ke paas log file ka path hota hai, wahan error dekho. Aksar NPM Install chhoot gaya hota hai. |
-| Purana design dikh raha hai | Browser cache clear karo (Ctrl+Shift+R) |
+| `/api/health` par `"db":"error"` | `api/config.php` ke DB name, user aur password check karo. User ko All Privileges diye hain? |
+| `/api/health` par website ka page aata hai | `.htaccess` upload nahi hui. Hidden files on karke dobara upload karo. |
+| Admin login: "Admin PIN is not set" | `config.php` mein `admin_pin` bharo |
+| Video upload fail | MyMPanel PHP settings mein `upload_max_filesize` aur `post_max_size` badhao (jaise 64M) |
+| 8 galat PIN ke baad lock | 15 minute ruko |
