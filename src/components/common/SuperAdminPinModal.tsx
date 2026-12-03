@@ -11,6 +11,7 @@ export const SuperAdminPinModal: React.FC = () => {
     verifyAdminPin, 
     setActiveRole, 
     setActiveView, 
+    activeView,
     showToast 
   } = useApp();
 
@@ -72,6 +73,8 @@ export const SuperAdminPinModal: React.FC = () => {
             setShowPinModal(false);
             setPin('');
             setError('');
+            // Closing the PIN box without logging in leaves the admin area.
+            if (['admin-hub', 'broker-admin', 'affiliate-admin', 'service-provider-admin'].includes(activeView)) setActiveView('home');
           }}
           className="absolute top-4 right-4 text-[#64748B] hover:text-[#0F172A] p-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
         >
