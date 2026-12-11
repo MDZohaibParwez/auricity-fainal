@@ -132,7 +132,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
           <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center">
             {activeMediaView === 'gallery' && (
               <>
-                <img
+                <img loading="lazy" decoding="async"
                   src={images[activeImageIndex] || images[0]}
                   alt={`${project.name} photo ${activeImageIndex + 1}`}
                   className="w-full h-full object-contain"
@@ -161,7 +161,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
             )}
 
             {activeMediaView === 'floorplan' && project.floorPlanUrl && (
-              <img
+              <img loading="lazy" decoding="async"
                 src={project.floorPlanUrl}
                 alt={`${project.name} Floor Plan`}
                 className="w-full h-full object-contain bg-white"

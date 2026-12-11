@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/98 backdrop-blur-md border-b border-[#E5DEC9] transition-colors w-full shadow-xs">
+      <header className="sticky top-0 z-40 bg-white/98 md:backdrop-blur-md border-b border-[#E5DEC9] transition-colors w-full shadow-xs">
         
         {/* 1. TOP ANNOUNCEMENT BAR (sticky, above header) */}
         <div className="bg-[#1E4FA8] text-white py-1 sm:py-1.5 px-3 sm:px-4 text-[10px] sm:text-xs font-semibold border-b border-black/10 w-full transition-colors">

@@ -421,7 +421,7 @@ export const MediaLibrary: React.FC = () => {
               {/* Media Thumbnail / Preview Area */}
               <div className="aspect-video w-full bg-slate-900 relative overflow-hidden flex items-center justify-center">
                 {item.type === 'image' || item.type === 'floorplan' ? (
-                  <img 
+                  <img loading="lazy" decoding="async" 
                     src={item.url} 
                     alt={item.title} 
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -529,7 +529,7 @@ export const MediaLibrary: React.FC = () => {
                     <td className="p-3.5 font-bold text-slate-900 flex items-center gap-2">
                       <div className="w-8 h-8 rounded-lg bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
                         {item.type === 'image' || item.type === 'floorplan' ? (
-                          <img src={item.url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                          <img loading="lazy" decoding="async" src={item.url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         ) : (
                           getTypeIcon(item.type)
                         )}
@@ -771,7 +771,7 @@ export const MediaLibrary: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-6 flex items-center justify-center bg-black/40 min-h-[300px]">
               {previewItem.type === 'image' || previewItem.type === 'floorplan' ? (
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={previewItem.url} 
                   alt={previewItem.title} 
                   className="max-h-[60vh] max-w-full object-contain rounded-lg shadow-lg"

@@ -102,7 +102,7 @@ export const MyAccountView: React.FC = () => {
                 return (
                   <div key={p.id} className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={p.images?.[0]} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover bg-slate-200" />
+                      <img loading="lazy" decoding="async" src={p.images?.[0]} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover bg-slate-200" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-black text-slate-900">{p.title}</p>
                         <p className="text-xs text-slate-500">{p.locality} • {p.priceDisplay}</p>

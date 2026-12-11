@@ -134,7 +134,7 @@ export const VerifiedRealtorsRow: React.FC = () => {
             
             <div className="flex items-start justify-between">
               <div className="flex items-center space-x-3">
-                <img
+                <img loading="lazy" decoding="async"
                   src={contactModalRealtor.avatar}
                   alt={contactModalRealtor.name}
                   className="w-13 h-13 rounded-2xl object-cover border-2 border-[#1E4FA8]"

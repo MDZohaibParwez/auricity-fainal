@@ -483,7 +483,7 @@ function Landing({ go }: { go: (v: string) => void }) {
 
           <div className="relative mx-auto w-full max-w-xl">
             <div className="overflow-hidden rounded-[2rem] border border-white/15 bg-white/10 p-2 shadow-2xl backdrop-blur">
-              <img 
+              <img loading="lazy" decoding="async" 
                 src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=85" 
                 className="h-[360px] w-full rounded-[1.5rem] object-cover sm:h-[470px]" 
                 alt="Professional real estate broker" 
@@ -1695,7 +1695,7 @@ function BrokerDashboard({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
               <div className="relative">
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={app.personal.profilePhoto || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&auto=format&fit=crop&q=80'} 
                   className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white/20 shadow-lg" 
                   alt={app.personal.fullName}
@@ -1851,7 +1851,7 @@ function BrokerDashboard({
                     <div key={p.id} className="rounded-3xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
                       <div>
                         <div className="relative h-44 overflow-hidden bg-slate-100">
-                          <img 
+                          <img loading="lazy" decoding="async" 
                             src={p.images?.[0] || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80'} 
                             alt={p.title} 
                             className="w-full h-full object-cover" 

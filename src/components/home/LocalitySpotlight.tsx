@@ -69,7 +69,7 @@ export const LocalitySpotlight: React.FC = () => {
               className="card-theme group overflow-hidden flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:border-[var(--primary)]/40 transition-all"
             >
               <div className="relative aspect-16/10 overflow-hidden bg-slate-100">
-                <img
+                <img loading="lazy" decoding="async"
                   src={loc.image}
                   alt={loc.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

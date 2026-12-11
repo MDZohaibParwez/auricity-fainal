@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { GalleryAddButton } from '../common/GalleryImageField';
+import { GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -409,7 +409,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                   <div>
                     {/* Image Header with Badges */}
                     <div className="relative h-44 bg-slate-100 overflow-hidden group">
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={mainImg} 
                         alt={property.title} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
@@ -890,14 +890,14 @@ export const PropertiesInventoryManager: React.FC = () => {
               <div className="space-y-4 pt-4 border-t border-slate-100">
                 <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">6. Photo Gallery</h4>
                 <div className="flex gap-2">
-                  <GalleryAddButton onAdd={urls => setForm(f => ({ ...f, images: [...(f.images || []), ...urls] }))} />
+                  <GalleryAddButton aspect={IMAGE_ASPECT.property} onAdd={urls => setForm(f => ({ ...f, images: [...(f.images || []), ...urls] }))} />
                   <span className="self-center text-[10px] text-slate-400">Pehli photo cover photo banegi.</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {(form.images || []).map((img, idx) => (
                     <div key={idx} className="relative h-24 rounded-xl overflow-hidden border border-slate-200 group">
-                      <img src={img} alt="Property" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={img} alt="Property" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(idx)}

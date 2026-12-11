@@ -168,7 +168,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
             {/* Gallery (7 cols) */}
             <div className="lg:col-span-7 space-y-3">
               <div className="relative aspect-16/10 rounded-3xl overflow-hidden bg-slate-100 border border-[#E2E8F0]">
-                <img
+                <img loading="lazy" decoding="async"
                   src={images[activeImg]}
                   alt={property.title}
                   className="w-full h-full object-cover transition-all duration-300"
@@ -207,7 +207,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
                         activeImg === idx ? 'border-[#1E4FA8] scale-95 shadow-md' : 'border-transparent opacity-70 hover:opacity-100'
                       }`}
                     >
-                      <img src={img} alt="thumb" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={img} alt="thumb" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

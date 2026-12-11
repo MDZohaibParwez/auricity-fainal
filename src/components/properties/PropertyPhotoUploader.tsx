@@ -1,3 +1,4 @@
+import { compressImageFile, IMAGE_ASPECT } from '../../utils/imageUtils';
 import React, { useState, useRef } from 'react';
 import { 
   UploadCloud, 
@@ -49,47 +50,10 @@ export const PropertyPhotoUploader: React.FC<PropertyPhotoUploaderProps> = ({
   const [errorMessage, setErrorMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Compress image on client-side canvas to ~1280px max dimension & JPEG 0.8 quality
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 1280;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            resolve(e.target?.result as string);
-            return;
-          }
-
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          resolve(compressedDataUrl);
-        };
-        img.onerror = () => reject(new Error('Failed to load image'));
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => reject(new Error('Failed to read file'));
-      reader.readAsDataURL(file);
-    });
-  };
+  // Phone photos (any size, any rotation) are turned into light 4:3 photos
+  // that match the website's property cards: ~150-250KB each.
+  const compressImage = (file: File): Promise<string> =>
+    compressImageFile(file, { aspect: IMAGE_ASPECT.property, maxDimension: 1280 });
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -105,9 +69,16 @@ export const PropertyPhotoUploader: React.FC<PropertyPhotoUploaderProps> = ({
     setIsProcessing(true);
 
     try {
-      const promises = filesToProcess.map(file => compressImage(file));
-      const processedImages = await Promise.all(promises);
-      onChange([...images, ...processedImages]);
+      // One photo at a time, so low-memory phones don't run out of memory.
+      const processedImages: string[] = [];
+      let failed = 0;
+      let heicMsg = '';
+      for (const file of filesToProcess) {
+        try { processedImages.push(await compressImage(file)); }
+        catch (e: any) { failed++; if (/HEIC/.test(e?.message || '')) heicMsg = e.message; }
+      }
+      if (processedImages.length) onChange([...images, ...processedImages]);
+      if (failed) setErrorMessage(heicMsg || `${failed} photo could not be processed. Please try another photo.`);
     } catch (err) {
       console.error(err);
       setErrorMessage('Could not process one or more images. Please try again.');
@@ -229,7 +200,7 @@ export const PropertyPhotoUploader: React.FC<PropertyPhotoUploaderProps> = ({
                   key={`${imgUrl.slice(0, 30)}-${index}`}
                   className="relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3] shadow-xs"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={imgUrl}
                     alt={`Property photo ${index + 1}`}
                     className="w-full h-full object-cover"

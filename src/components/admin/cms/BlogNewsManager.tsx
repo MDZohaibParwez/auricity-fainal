@@ -288,7 +288,7 @@ export const BlogNewsManager: React.FC = () => {
               className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
             >
               <div className="aspect-video w-full relative bg-slate-100 overflow-hidden">
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={blog.coverImage} 
                   alt={blog.title} 
                   className="w-full h-full object-cover"
@@ -364,7 +364,7 @@ export const BlogNewsManager: React.FC = () => {
               className="bg-white rounded-2xl border border-purple-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
             >
               <div className="aspect-video w-full relative bg-purple-950 overflow-hidden">
-                <img 
+                <img loading="lazy" decoding="async" 
                   src={guide.coverImage} 
                   alt={guide.title} 
                   className="w-full h-full object-cover opacity-85"
@@ -545,7 +545,7 @@ export const BlogNewsManager: React.FC = () => {
                 </div>
                 <div className="flex gap-3 items-center">
                   <div className="w-24 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                    <img src={formCoverImage} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img loading="lazy" decoding="async" src={formCoverImage} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   </div>
                   <button type="button" onClick={() => setReplacerOpen(true)} className="px-3 py-2 rounded-xl bg-[#1E4FA8] text-white text-xs font-black cursor-pointer">
                     {formCoverImage ? 'Photo badlein' : 'Photo chunein'}

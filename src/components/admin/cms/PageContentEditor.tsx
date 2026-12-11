@@ -756,7 +756,7 @@ export const PageContentEditor: React.FC = () => {
                   </div>
 
                   <div className="relative aspect-video max-h-48 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={currentSection.imageUrl}
                       alt={currentSection.name}
                       className="w-full h-full object-cover"

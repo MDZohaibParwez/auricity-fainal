@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { authFetch } from '../../../utils/apiStore';
 import { compressImageFile } from '../../../utils/imageUtils';
+export { IMAGE_ASPECT } from '../../../utils/imageUtils';
 
 const dataUrlToBlob = (dataUrl: string): Blob => {
   const [head, b64] = dataUrl.split(',');
@@ -19,8 +20,8 @@ const dataUrlToBlob = (dataUrl: string): Blob => {
  * If the server upload fails, the compressed photo itself is returned so the
  * admin's work is not lost.
  */
-export async function uploadImageFile(file: File): Promise<{ url: string; uploaded: boolean; error?: string }> {
-  const dataUrl = await compressImageFile(file);
+export async function uploadImageFile(file: File, aspect?: number): Promise<{ url: string; uploaded: boolean; error?: string }> {
+  const dataUrl = await compressImageFile(file, { aspect });
   try {
     const blob = dataUrlToBlob(dataUrl);
     const res = await authFetch('/api/media', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
@@ -41,11 +42,13 @@ interface FieldProps {
   previewClassName?: string;
   allowRemove?: boolean;
   className?: string;
+  /** Shape the photo is fitted to on upload (width ÷ height), e.g. IMAGE_ASPECT.property. */
+  aspect?: number;
 }
 
 /** One photo: preview + "Gallery se photo chunein" button. No URL typing. */
 export const GalleryImageField: React.FC<FieldProps> = ({
-  value, onChange, label, hint, previewClassName = 'w-full h-36', allowRemove = true, className = '',
+  value, onChange, label, hint, previewClassName = 'w-full h-36', allowRemove = true, className = '', aspect,
 }) => {
   const { showToast } = useApp();
   const input = useRef<HTMLInputElement>(null);
@@ -53,10 +56,10 @@ export const GalleryImageField: React.FC<FieldProps> = ({
 
   const pick = async (file?: File | null) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) return showToast('Sirf photo (JPG, PNG, WebP) chunein.', 'error');
+    if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) return showToast('Sirf photo (JPG, PNG, WebP) chunein.', 'error');
     setBusy(true);
     try {
-      const r = await uploadImageFile(file);
+      const r = await uploadImageFile(file, aspect);
       onChange(r.url);
       showToast(r.uploaded ? 'Photo lag gayi.' : 'Photo lag gayi (server upload nahi hua, photo page ke saath save hogi).', r.uploaded ? 'success' : 'warning');
     } catch (e: any) {
@@ -72,7 +75,7 @@ export const GalleryImageField: React.FC<FieldProps> = ({
       {label && <span className="block text-xs font-bold text-slate-700">{label}</span>}
       <div className={`relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center ${previewClassName}`}>
         {value ? (
-          <img src={value} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+          <img loading="lazy" decoding="async" src={value} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="flex flex-col items-center gap-1 text-slate-400 hover:text-[#1E4FA8] cursor-pointer p-4">
             <ImagePlus className="w-7 h-7" />
@@ -108,25 +111,25 @@ export const GalleryImageField: React.FC<FieldProps> = ({
 };
 
 /** Button that adds one or more photos from the gallery to a list. */
-export const GalleryAddButton: React.FC<{ onAdd: (urls: string[]) => void; label?: string; className?: string }> = ({
-  onAdd, label = 'Gallery se photos add karein', className = '',
+export const GalleryAddButton: React.FC<{ onAdd: (urls: string[]) => void; label?: string; className?: string; aspect?: number }> = ({
+  onAdd, label = 'Gallery se photos add karein', className = '', aspect,
 }) => {
   const { showToast } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
 
   const pick = async (files: FileList | null) => {
-    const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+    const list = Array.from(files || []).filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
     if (!list.length) return;
     const urls: string[] = [];
     let fallback = 0;
     for (let i = 0; i < list.length; i++) {
       setBusy(`${i + 1}/${list.length}`);
       try {
-        const r = await uploadImageFile(list[i]);
+        const r = await uploadImageFile(list[i], aspect);
         urls.push(r.url);
         if (!r.uploaded) fallback++;
-      } catch { /* skip unreadable file */ }
+      } catch (e: any) { if (/HEIC/.test(e?.message || '')) showToast(e.message, 'error'); }
     }
     setBusy('');
     if (input.current) input.current.value = '';

@@ -344,7 +344,7 @@ export const AboutUsPageEditor: React.FC = () => {
               <div className="flex flex-col items-center justify-center p-5 bg-slate-50 rounded-2xl border border-slate-200 text-center">
                 <span className="text-xs font-bold text-slate-600 mb-3">Live Portrait Preview</span>
                 <div className="w-36 h-36 rounded-full overflow-hidden border-4 border-white shadow-lg ring-2 ring-[#1E4FA8]/20 bg-slate-200 flex items-center justify-center">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={ownerPhoto || DEFAULT_OWNER_PHOTO}
                     alt={ownerName}
                     onError={(e) => {
@@ -445,7 +445,7 @@ export const AboutUsPageEditor: React.FC = () => {
 
           <div className="pt-8 border-t border-stone-200/80 flex flex-col items-center text-center">
             <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md ring-2 ring-[#1E4FA8]/20 bg-slate-200">
-              <img
+              <img loading="lazy" decoding="async"
                 src={ownerPhoto || DEFAULT_OWNER_PHOTO}
                 alt={ownerName}
                 onError={(e) => {

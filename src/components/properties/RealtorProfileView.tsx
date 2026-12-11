@@ -160,7 +160,7 @@ export const RealtorProfileView: React.FC = () => {
         {/* Business card */}
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-3xl shadow-xl p-5 sm:p-8">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-            <img
+            <img loading="lazy" decoding="async"
               src={realtor.avatar || '/images/vinod_sonawane.png'}
               alt={realtor.name}
               className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl object-cover border-4 border-white shadow-lg bg-slate-100 shrink-0"
