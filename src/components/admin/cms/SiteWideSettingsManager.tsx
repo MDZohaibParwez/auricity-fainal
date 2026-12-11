@@ -1,6 +1,7 @@
 import { authFetch } from '../../../utils/apiStore';
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { GalleryImageField } from '../common/GalleryImageField';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { BannerAdItem, OfferItem } from '../../../types';
 import { CmsImageReplacerModal } from './CmsImageReplacerModal';
@@ -778,28 +779,9 @@ export const SiteWideSettingsManager: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-slate-700">Banner Graphic Photo</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReplacerTarget({ type: 'banner', currentUrl: bannerForm.image || '' });
-                      setReplacerOpen(true);
-                    }}
-                    className="text-xs text-[#F2621E] font-bold hover:underline flex items-center gap-1"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" /> Swap Photo
-                  </button>
+
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-24 h-16 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200">
-                    <img src={bannerForm.image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                  </div>
-                  <input
-                    type="url"
-                    value={bannerForm.image || ''}
-                    onChange={(e) => setBannerForm(prev => ({ ...prev, image: e.target.value }))}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200"
-                  />
-                </div>
+                <GalleryImageField value={bannerForm.image || ''} onChange={url => setBannerForm(prev => ({ ...prev, image: url }))} previewClassName="w-full h-32" allowRemove={false} />
               </div>
 
               <div className="flex items-center gap-2 pt-2">

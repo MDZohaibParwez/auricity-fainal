@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { GalleryAddButton } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -889,20 +890,8 @@ export const PropertiesInventoryManager: React.FC = () => {
               <div className="space-y-4 pt-4 border-t border-slate-100">
                 <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">6. Photo Gallery</h4>
                 <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newImageUrl}
-                    onChange={e => setNewImageUrl(e.target.value)}
-                    placeholder="Paste image URL (https://images.unsplash.com/...)"
-                    className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddImage}
-                    className="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold"
-                  >
-                    Add Image
-                  </button>
+                  <GalleryAddButton onAdd={urls => setForm(f => ({ ...f, images: [...(f.images || []), ...urls] }))} />
+                  <span className="self-center text-[10px] text-slate-400">Pehli photo cover photo banegi.</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

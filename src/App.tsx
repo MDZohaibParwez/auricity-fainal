@@ -33,6 +33,7 @@ const AIValuatorView = lazy(() => import('./components/ai/AIValuatorView').then(
 const BrokerKnowledgeHubView = lazy(() => import('./components/broker/BrokerKnowledgeHubView').then(m => ({ default: m.BrokerKnowledgeHubView })));
 const KnowledgeHubView = lazy(() => import('./components/knowledge/KnowledgeHubView').then(m => ({ default: m.KnowledgeHubView })));
 const RealtorsDirectoryView = lazy(() => import('./components/properties/RealtorsDirectoryView').then(m => ({ default: m.RealtorsDirectoryView })));
+const LegalPageView = lazy(() => import('./components/about/LegalPageView').then(m => ({ default: m.LegalPageView })));
 const RealtorProfileView = lazy(() => import('./components/properties/RealtorProfileView').then(m => ({ default: m.RealtorProfileView })));
 const AboutUsView = lazy(() => import('./components/about/AboutUsView').then(m => ({ default: m.AboutUsView })));
 const PropertyDetailView = lazy(() => import('./components/properties/PropertyDetailView').then(m => ({ default: m.PropertyDetailView })));
@@ -214,7 +215,7 @@ const AppContent: React.FC = () => {
         {activeView === 'signin' && <AccountAuthPortal mode="signin" />}
 
         {activeView === 'legal' && (
-          <AboutUsView />
+          <LegalPageView />
         )}
 
         {activeView === 'valuator' && (

@@ -540,20 +540,16 @@ export const BlogNewsManager: React.FC = () => {
                     onClick={() => setReplacerOpen(true)}
                     className="text-xs text-[#F2621E] hover:underline font-bold flex items-center gap-1"
                   >
-                    <ImageIcon className="w-3.5 h-3.5" /> Choose from Media Library / Upload
+                    <ImageIcon className="w-3.5 h-3.5" /> Gallery se photo chunein
                   </button>
                 </div>
                 <div className="flex gap-3 items-center">
                   <div className="w-24 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                     <img src={formCoverImage} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   </div>
-                  <input
-                    type="url"
-                    value={formCoverImage}
-                    onChange={(e) => setFormCoverImage(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none"
-                    placeholder="https://..."
-                  />
+                  <button type="button" onClick={() => setReplacerOpen(true)} className="px-3 py-2 rounded-xl bg-[#1E4FA8] text-white text-xs font-black cursor-pointer">
+                    {formCoverImage ? 'Photo badlein' : 'Photo chunein'}
+                  </button>
                 </div>
               </div>
 

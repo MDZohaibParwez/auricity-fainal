@@ -1179,7 +1179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCmsPages(prev => {
       const page = prev[pageId] || INITIAL_CMS_PAGES[pageId];
       if (!page) return prev;
-      const currentSection = page.sections?.[sectionId] || { id: sectionId, name: sectionId };
+      const currentSection = page.sections?.[sectionId] || INITIAL_CMS_PAGES[pageId]?.sections?.[sectionId] || { id: sectionId, name: sectionId };
       return {
         ...prev,
         [pageId]: {

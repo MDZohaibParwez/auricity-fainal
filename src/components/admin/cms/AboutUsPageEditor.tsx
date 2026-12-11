@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { GalleryImageField } from '../common/GalleryImageField';
 import { INITIAL_CMS_PAGES } from '../../../data/cmsInitialData';
 import { AuricityLogo } from '../../common/AuricityLogo';
 import { 
@@ -146,7 +147,7 @@ export const AboutUsPageEditor: React.FC = () => {
             About Us Page Editor
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage the page heading, highlighted tagline, body copy paragraphs, owner profile (photo, name, role), and brand logo.
+            Manage the page heading, highlighted tagline, body copy paragraphs, owner profile (photo, name, role).
           </p>
         </div>
 
@@ -201,7 +202,7 @@ export const AboutUsPageEditor: React.FC = () => {
           }`}
         >
           <User className="w-4 h-4" />
-          Owner Profile & Logo
+          Owner Profile
         </button>
 
         <button
@@ -395,85 +396,10 @@ export const AboutUsPageEditor: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Photo URL or Relative Path
-                  </label>
-                  <input
-                    type="text"
-                    value={ownerPhoto}
-                    onChange={(e) => setOwnerPhoto(e.target.value)}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#F2621E]/20"
-                    placeholder="https://cdn.postimage.me/2026/09/02/1000001101.png"
-                  />
+                  <GalleryImageField label="Director Photo" value={ownerPhoto} onChange={setOwnerPhoto} previewClassName="w-32 h-32" allowRemove={false} />
                 </div>
               </div>
 
-            </div>
-          </div>
-
-          {/* Logo Section Card */}
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <div className="border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">Auricity Logo Display</h3>
-              <p className="text-xs text-slate-500">
-                Centered directly below the owner's role on the About Us page.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                  <input
-                    type="radio"
-                    name="logoChoice"
-                    checked={!useCustomLogo}
-                    onChange={() => setUseCustomLogo(false)}
-                    className="text-[#1E4FA8] focus:ring-[#1E4FA8]"
-                  />
-                  Default Official Brand Logo (SVG Icon + Wordmark)
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                  <input
-                    type="radio"
-                    name="logoChoice"
-                    checked={useCustomLogo}
-                    onChange={() => setUseCustomLogo(true)}
-                    className="text-[#1E4FA8] focus:ring-[#1E4FA8]"
-                  />
-                  Custom Logo Image URL
-                </label>
-              </div>
-
-              {useCustomLogo && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Custom Logo Image URL
-                  </label>
-                  <input
-                    type="text"
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    placeholder="https://example.com/logo.png"
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#F2621E]/20"
-                  />
-                </div>
-              )}
-
-              {/* Logo Preview */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col items-center justify-center">
-                <span className="text-[11px] font-semibold text-slate-400 mb-2">Logo Preview:</span>
-                {useCustomLogo && logoUrl ? (
-                  <img
-                    src={logoUrl}
-                    alt="Custom Logo"
-                    className="h-12 w-auto object-contain"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <AuricityLogo variant="full" size="lg" />
-                )}
-              </div>
             </div>
           </div>
 
@@ -535,13 +461,6 @@ export const AboutUsPageEditor: React.FC = () => {
             <p className="text-xs font-bold text-[#F2621E] uppercase tracking-wider mt-0.5">
               {ownerRole}
             </p>
-            <div className="mt-6 flex justify-center">
-              {useCustomLogo && logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="h-10 w-auto object-contain" referrerPolicy="no-referrer" />
-              ) : (
-                <AuricityLogo variant="full" size="md" />
-              )}
-            </div>
           </div>
         </div>
       )}

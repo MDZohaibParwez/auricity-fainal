@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GalleryImageField } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { Realtor, ClubCardsConfig, ClubCardItem } from '../../../types';
@@ -904,23 +905,12 @@ export const RealtorsClubCardsManager: React.FC = () => {
 
               {/* Avatar URL with Preview */}
               <div>
-                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">
-                  Profile Photo URL (Upload or paste image link)
-                </label>
-                <div className="flex items-center space-x-3">
-                  <img
-                    src={realtorForm.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80'}
-                    alt="Preview"
-                    className="w-12 h-12 rounded-xl object-cover border border-[var(--border)] shrink-0"
-                  />
-                  <input
-                    type="url"
-                    value={realtorForm.avatar || ''}
-                    onChange={(e) => setRealtorForm({ ...realtorForm, avatar: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="flex-1 px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                </div>
+                <GalleryImageField
+                  label="Profile Photo"
+                  value={realtorForm.avatar || ''}
+                  previewClassName="w-28 h-28"
+                  onChange={url => setRealtorForm({ ...realtorForm, avatar: url })}
+                />
               </div>
 
               {/* Phone, WhatsApp & Email */}

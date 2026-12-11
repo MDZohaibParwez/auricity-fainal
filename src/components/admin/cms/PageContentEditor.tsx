@@ -42,7 +42,9 @@ export const PageContentEditor: React.FC = () => {
   useModalBackHandler(replacerOpen, () => setReplacerOpen(false));
   const [replacerTarget, setReplacerTarget] = useState<{ sectionId: string; fieldName: string; currentUrl: string } | null>(null);
 
-  const currentPage: CmsPageData = cmsPages[selectedPageId] || INITIAL_CMS_PAGES[selectedPageId] || INITIAL_CMS_PAGES.home;
+  const savedPage: CmsPageData = cmsPages[selectedPageId] || INITIAL_CMS_PAGES[selectedPageId] || INITIAL_CMS_PAGES.home;
+  // Newly added default sections (e.g. Legal → Privacy / Refund / Terms) appear even on older saved data.
+  const currentPage: CmsPageData = { ...savedPage, sections: { ...(INITIAL_CMS_PAGES[selectedPageId]?.sections || {}), ...(savedPage.sections || {}) } };
   const sections = currentPage.sections || {};
   const currentSection = sections[activeSectionId] || Object.values(sections)[0] || { id: 'default', name: 'Section' };
 
@@ -53,7 +55,7 @@ export const PageContentEditor: React.FC = () => {
     { id: 'properties', title: 'Properties Explorer', icon: Layout, route: 'properties' },
     { id: 'offers', title: 'Offers & Deals', icon: Gift, route: 'offers' },
     { id: 'services', title: 'Doorstep Services', icon: Wrench, route: 'services' },
-    { id: 'realtors', title: 'Realtors & Brokers', icon: Users, route: 'realtor-portal' },
+    { id: 'realtors', title: 'Realtors & Brokers', icon: Users, route: 'realtors' },
     { id: 'blogs', title: 'Blogs & News', icon: BookOpen, route: 'blogs' },
     { id: 'contact', title: 'Contact Us', icon: PhoneCall, route: 'contact' },
     { id: 'legal', title: 'Legal & MahaRERA', icon: Scale, route: 'legal' }
@@ -170,6 +172,17 @@ export const PageContentEditor: React.FC = () => {
       {/* Dedicated About Us Page Editor */}
       {selectedPageId === 'about' ? (
         <AboutUsPageEditor />
+      ) : selectedPageId === 'offers' || selectedPageId === 'contact' ? (
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+          <h3 className="text-sm font-black text-slate-900">
+            {selectedPageId === 'offers' ? 'Offers page ka content alag jagah se edit hota hai' : 'Contact Us page ka content alag jagah se edit hota hai'}
+          </h3>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {selectedPageId === 'offers'
+              ? 'Left menu mein "Offers & Campaigns" kholiye, wahan "Page CMS" button dabakar heading, subtitle aur hero photo badliye. Wahi badlav website ke Offers page par dikhega.'
+              : 'Left menu mein "Contact Messages" kholiye, wahan "Contact Page CMS" tab mein heading, photo, phone, email aur address badliye. Wahi badlav website ke Contact Us page par dikhega.'}
+          </p>
+        </div>
       ) : (
         <>
           {/* Page Meta & SEO Card */}
@@ -758,7 +771,6 @@ export const PageContentEditor: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1 break-all">Current URL: {currentSection.imageUrl}</p>
                 </div>
               )}
 

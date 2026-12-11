@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { GalleryImageField, GalleryAddButton } from '../common/GalleryImageField';
 import { HOME_SERVICE_CATEGORIES } from '../../../data/homeServicesData';
 import { ENHANCED_HOME_SERVICES, EnhancedServiceDetail } from '../../../data/homeServicesEnhanced';
 import { 
@@ -286,13 +287,7 @@ export const ServicesManager: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-xs font-bold text-slate-700">Cover / Hero Image URL</label>
-                <input
-                  type="text"
-                  value={heroImage}
-                  onChange={(e) => setHeroImage(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#1E4FA8] outline-none"
-                />
+                <GalleryImageField label="Cover / Hero Photo" value={heroImage} onChange={setHeroImage} previewClassName="w-full h-40" />
               </div>
 
               <div className="sm:col-span-2 space-y-1">
@@ -410,20 +405,7 @@ export const ServicesManager: React.FC = () => {
               </div>
 
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newPhotoUrl}
-                  onChange={(e) => setNewPhotoUrl(e.target.value)}
-                  placeholder="Paste Image URL (Unsplash or direct image link)..."
-                  className="flex-1 text-xs p-2.5 rounded-xl border border-slate-300 outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddPhoto}
-                  className="px-4 py-2 rounded-xl bg-[#1E4FA8] text-white text-xs font-bold cursor-pointer hover:bg-[#163D85]"
-                >
-                  Add Image
-                </button>
+                <GalleryAddButton onAdd={(urls) => setGalleryPhotos(prev => [...prev, ...urls])} />
               </div>
             </div>
 

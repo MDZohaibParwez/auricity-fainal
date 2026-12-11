@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { GalleryImageField } from '../common/GalleryImageField';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { 
   BookOpen, 
@@ -486,25 +487,7 @@ export const KnowledgeHubManager: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Cover Image URL</label>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="url"
-                    value={formData.card1Broker.coverImage}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      card1Broker: { ...formData.card1Broker, coverImage: e.target.value }
-                    })}
-                    className="flex-1 px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                  {formData.card1Broker.coverImage && (
-                    <img
-                      src={formData.card1Broker.coverImage}
-                      alt="Preview"
-                      className="w-10 h-10 object-cover rounded-lg border"
-                    />
-                  )}
-                </div>
+                <GalleryImageField label="Cover Photo" value={formData.card1Broker.coverImage} previewClassName="w-full h-32" onChange={url => setFormData({ ...formData, card1Broker: { ...formData.card1Broker, coverImage: url } })} />
               </div>
 
               <div>
@@ -609,25 +592,7 @@ export const KnowledgeHubManager: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Cover Image URL</label>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="url"
-                    value={formData.card2BuyersGuide.coverImage}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      card2BuyersGuide: { ...formData.card2BuyersGuide, coverImage: e.target.value }
-                    })}
-                    className="flex-1 px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                  {formData.card2BuyersGuide.coverImage && (
-                    <img
-                      src={formData.card2BuyersGuide.coverImage}
-                      alt="Preview"
-                      className="w-10 h-10 object-cover rounded-lg border"
-                    />
-                  )}
-                </div>
+                <GalleryImageField label="Cover Photo" value={formData.card2BuyersGuide.coverImage} previewClassName="w-full h-32" onChange={url => setFormData({ ...formData, card2BuyersGuide: { ...formData.card2BuyersGuide, coverImage: url } })} />
               </div>
 
               <div>
@@ -693,25 +658,7 @@ export const KnowledgeHubManager: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Cover Image URL</label>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="url"
-                    value={formData.card3TrendsNews.coverImage}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      card3TrendsNews: { ...formData.card3TrendsNews, coverImage: e.target.value }
-                    })}
-                    className="flex-1 px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                  {formData.card3TrendsNews.coverImage && (
-                    <img
-                      src={formData.card3TrendsNews.coverImage}
-                      alt="Preview"
-                      className="w-10 h-10 object-cover rounded-lg border"
-                    />
-                  )}
-                </div>
+                <GalleryImageField label="Cover Photo" value={formData.card3TrendsNews.coverImage} previewClassName="w-full h-32" onChange={url => setFormData({ ...formData, card3TrendsNews: { ...formData.card3TrendsNews, coverImage: url } })} />
               </div>
 
               <div>
@@ -841,13 +788,7 @@ export const KnowledgeHubManager: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Cover Image URL</label>
-                    <input
-                      type="url"
-                      value={editingTrainingBlog.coverImage || ''}
-                      onChange={(e) => setEditingTrainingBlog({ ...editingTrainingBlog, coverImage: e.target.value })}
-                      className="w-full px-3.5 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs font-mono text-[var(--text-primary)]"
-                    />
+                    <GalleryImageField label="Cover Photo" value={editingTrainingBlog.coverImage || ''} previewClassName="w-full h-28" onChange={url => setEditingTrainingBlog({ ...editingTrainingBlog, coverImage: url })} />
                   </div>
 
                   <div className="sm:col-span-2">
