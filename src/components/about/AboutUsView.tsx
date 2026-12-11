@@ -1,7 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { INITIAL_CMS_PAGES } from '../../data/cmsInitialData';
-import { AuricityLogo } from '../common/AuricityLogo';
 import { ChevronRight, Edit3 } from 'lucide-react';
 
 const OWNER_PHOTO_DIRECT_URL = 'https://cdn.postimage.me/2026/09/02/1000001101.png';
@@ -35,7 +34,6 @@ export const AboutUsView: React.FC = () => {
   const ownerPhoto = (customFields?.ownerPhoto && !customFields.ownerPhoto.includes('vinod_sonawane.jpg'))
     ? customFields.ownerPhoto
     : OWNER_PHOTO_DIRECT_URL;
-  const customLogoUrl = customFields?.logoUrl || '';
 
   return (
     <div className="min-h-screen bg-[#FAF6EF] text-slate-900 selection:bg-[#F2621E]/20">
@@ -128,20 +126,6 @@ export const AboutUsView: React.FC = () => {
           <p className="text-sm sm:text-base font-bold text-[#F2621E] uppercase tracking-wider mt-1">
             {ownerRole}
           </p>
-
-          {/* Directly below that: Auricity Logo (Icon + Wordmark, centered) */}
-          <div className="mt-8 sm:mt-10 flex justify-center">
-            {customLogoUrl ? (
-              <img
-                src={customLogoUrl}
-                alt="Auricity Developers"
-                className="h-12 sm:h-14 w-auto object-contain"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <AuricityLogo variant="full" size="lg" />
-            )}
-          </div>
         </div>
 
       </div>
