@@ -1,5 +1,6 @@
 import { siteWa } from '../../utils/siteContact';
 import { useCmsSection } from '../../utils/useCmsSection';
+import { openRealtorProfile } from '../../utils/realtorProfile';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Realtor } from '../../types';
@@ -271,6 +272,13 @@ export const RealtorsDirectoryView: React.FC = () => {
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>Contact</span>
+                    </button>
+                    <button
+                      onClick={() => openRealtorProfile(realtor, realtors, setActiveView)}
+                      className="col-span-2 inline-flex items-center justify-center space-x-1.5 border border-[#1E4FA8]/30 text-[#1E4FA8] hover:bg-blue-50 text-xs font-black py-2.5 px-3 rounded-xl transition-all cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>View Profile &amp; Listings</span>
                     </button>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { normalizeListingType } from '../../utils/propertyUtils';
+import { HorizontalScroller } from '../common/HorizontalScroller';
 import { 
   Building2, 
   Home, 
@@ -43,7 +44,7 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
   return (
     <div className="bg-[#FAF7F2] border-b border-[#E5DEC9] py-1.5 sm:py-2 shadow-2xs w-full max-w-full overflow-hidden transition-colors">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 w-full max-w-full">
-        <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto no-scrollbar py-0.5 scroll-smooth -mx-2.5 px-2.5 sm:mx-0 sm:px-0 w-full min-w-0">
+        <HorizontalScroller ariaLabel="Categories" wrapperClassName="w-full" className="flex items-center space-x-1 sm:space-x-2 py-0.5 -mx-2.5 px-2.5 sm:mx-0 sm:px-0 md:px-10 w-full min-w-0">
           
           {/* 3-Dot All Features Quick Trigger */}
           <button
@@ -107,7 +108,7 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
             <span>EMI Calculator</span>
           </button>
 
-        </div>
+        </HorizontalScroller>
       </div>
     </div>
   );

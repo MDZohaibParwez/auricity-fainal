@@ -329,6 +329,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (path.startsWith('/projects/')) return 'project-detail';
     if (path.startsWith('/services/')) return 'service-detail';
     if (path.startsWith('/offers/')) return 'offer-detail';
+    if (/^\/realtors\/[^/]+\/?$/.test(path)) return 'realtor-profile';
     const known: Record<string, string> = {
       '/': 'home', '/home': 'home', '/properties': 'properties', '/projects': 'projects',
       '/commercial': 'commercial', '/plots': 'plots', '/rentals': 'rentals', '/pgs': 'pgs',
@@ -348,6 +349,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       realtors: '/realtors', 'knowledge-hub': '/knowledge-hub', 'broker-knowledge-hub': '/broker-knowledge-hub',
       'admin-hub': '/admin', 'broker-hub': '/broker', 'broker-login': '/broker-login', 'broker-landing': '/brokers', 'broker-register': '/broker-register', 'broker-status': '/broker-status', 'broker-dashboard': '/broker-dashboard', 'broker-admin': '/admin/brokers', 'affiliate-landing': '/affiliate', 'affiliate-register': '/affiliate-register', 'affiliate-status': '/affiliate-status', 'affiliate-dashboard': '/affiliate-dashboard', 'affiliate-admin': '/admin/affiliates', 'my-account': '/my-account', register: '/register', signin: '/signin', 'service-provider': '/service-providers', 'service-provider-register': '/service-provider-register', 'service-provider-status': '/service-provider-status', 'service-provider-admin': '/admin/service-providers'
     };
+    if (view === 'realtor-profile') return /^\/realtors\/[^/]+\/?$/.test(window.location.pathname) ? window.location.pathname : '/realtors';
     if (view.startsWith('offer-detail:')) return `/offers/${encodeURIComponent(view.slice('offer-detail:'.length))}`;
     return known[view] || `/${view}`;
   };

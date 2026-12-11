@@ -58,11 +58,12 @@ export const Footer: React.FC<FooterProps> = () => {
     scrollToTop();
   };
 
-  const socialLinks = [
-    ['Facebook', navigationConfig?.socialLinks?.facebook || 'https://facebook.com/auricity', Facebook],
-    ['Instagram', navigationConfig?.socialLinks?.instagram || 'https://instagram.com/auricity.official', Instagram],
-    ['YouTube', navigationConfig?.socialLinks?.youtube || 'https://youtube.com/@auricity', Youtube],
-  ] as const;
+  // Only real links set in Admin → Platform Master Settings → Social Media Links.
+  const socialLinks = ([
+    ['Facebook', navigationConfig?.socialLinks?.facebook, Facebook],
+    ['Instagram', navigationConfig?.socialLinks?.instagram, Instagram],
+    ['YouTube', navigationConfig?.socialLinks?.youtube, Youtube],
+  ] as const).filter(([, href]) => !!String(href || '').trim()) as unknown as [string, string, typeof Facebook][];
 
   return (
     <footer className="bg-[#0F172A] text-slate-300 border-t border-slate-800 pb-20 sm:pb-6">
@@ -126,7 +127,7 @@ export const Footer: React.FC<FooterProps> = () => {
         {/* Compact utility strip */}
         <div className="mt-6 border-t border-slate-800 pt-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-2 ${socialLinks.length ? '' : 'hidden'}`}>
               <span className="text-sm font-bold text-slate-300">Connect</span>
               <div className="flex items-center gap-1.5">
                 {socialLinks.map(([label, href, Icon]) => (
