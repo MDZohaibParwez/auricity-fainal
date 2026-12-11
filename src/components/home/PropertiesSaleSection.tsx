@@ -83,8 +83,8 @@ export const PropertiesSaleSection: React.FC = () => {
     return false;
   });
 
-  // Main 8 cards (4 cols x 2 rows on desktop)
-  const mainCards = tabProperties.slice(0, 8);
+  // One horizontal row (same as the Featured row above); up to 12 cards
+  const mainCards = tabProperties.slice(0, 12);
 
   // Featured Properties for Sidebar (Sorted by featuredOrder or latest)
   const featuredProperties = allProperties
@@ -193,7 +193,7 @@ export const PropertiesSaleSection: React.FC = () => {
             ) : (
               <div 
                 id="properties-sale-grid"
-                className="grid grid-rows-2 grid-flow-col auto-cols-[minmax(180px,1fr)] sm:auto-cols-[minmax(250px,1fr)] gap-2.5 sm:gap-4 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--primary)]/40 scrollbar-track-[var(--surface-secondary)] snap-x snap-mandatory pb-2"
+                className="flex gap-2.5 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory py-1 px-0.5 pb-2 scrollbar-thin scrollbar-thumb-[var(--primary)]/40 scrollbar-track-[var(--surface-secondary)]"
               >
                 {mainCards.map((property, index) => {
                   const coverImage = property.images && property.images.length > 0
@@ -211,7 +211,7 @@ export const PropertiesSaleSection: React.FC = () => {
                       transition={{ duration: 0.28, delay: (index % 4) * 0.05, ease: "easeOut" }}
                       whileHover={{ y: -3 }}
                       whileTap={{ scale: 0.98 }}
-                      className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs hover:shadow-md hover:border-[#1E4FA8]/40 transition-all duration-200 flex flex-col justify-between cursor-pointer"
+                      className="group w-[190px] sm:w-[245px] md:w-[290px] shrink-0 snap-start bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs hover:shadow-md hover:border-[#1E4FA8]/40 transition-all duration-200 flex flex-col justify-between cursor-pointer"
                     >
                       {/* Photo Section */}
                       <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">

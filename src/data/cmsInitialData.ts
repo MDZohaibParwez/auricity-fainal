@@ -339,6 +339,24 @@ export const INITIAL_CMS_PAGES: Record<string, CmsPageData> = {
         name: 'MahaRERA Regulatory Disclaimer',
         heading: 'Statutory Disclaimer',
         bodyText: 'Auricity is a technology-enabled real estate aggregator and marketing platform. All project information, carpet areas, prices, and possession dates are sourced directly from project developers and public MahaRERA filings. Users are advised to independently verify all documentation prior to executing agreements.'
+      },
+      privacy: {
+        id: 'privacy',
+        name: 'Privacy Policy',
+        heading: 'Privacy Policy',
+        bodyText: ''
+      },
+      refund: {
+        id: 'refund',
+        name: 'Refund & Cancellation Policy',
+        heading: 'Refund & Cancellation Policy',
+        bodyText: ''
+      },
+      terms: {
+        id: 'terms',
+        name: 'Terms of Use',
+        heading: 'Terms of Use',
+        bodyText: ''
       }
     }
   }

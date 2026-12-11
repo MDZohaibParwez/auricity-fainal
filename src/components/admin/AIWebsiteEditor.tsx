@@ -1,5 +1,5 @@
 import { authFetch } from '../../utils/apiStore';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { HomePageCanvas } from '../home/HomePageCanvas';
 import {
@@ -46,6 +46,16 @@ export const AIWebsiteEditor: React.FC = () => {
   const [selectedId, setSelectedId] = useState(homePageConfig.sections?.[0]?.id || 'hero');
   const [showPreview, setShowPreview] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Which free AI is connected on the server (null = still checking).
+  const [aiProviders, setAiProviders] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/health', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => { if (alive) setAiProviders(Array.isArray(d?.aiProviders) ? d.aiProviders : (d?.hasGeminiKey ? ['Gemini'] : [])); })
+      .catch(() => { if (alive) setAiProviders([]); });
+    return () => { alive = false; };
+  }, []);
 
   const selected = useMemo(
     () => homePageConfig.sections?.find((s: any) => s.id === selectedId) || homePageConfig.sections?.[0],
@@ -244,11 +254,25 @@ export const AIWebsiteEditor: React.FC = () => {
             <h2 className="text-2xl sm:text-3xl font-black mt-3">Website ko bolo. AI khud karega.</h2>
             <p className="text-sm text-slate-300 mt-2 leading-6">Text mein bolo, screenshot bhejo, ya homepage ka section select karo. AI supported website content, pages, navigation aur homepage layout ko update karega.</p>
           </div>
+          <div className="flex flex-col items-stretch lg:items-end gap-2">
+            <div className={`px-3 py-2 rounded-xl text-[11px] font-black border ${aiProviders === null ? 'bg-white/10 border-white/10 text-slate-200' : aiProviders.length ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200' : 'bg-amber-500/15 border-amber-400/30 text-amber-200'}`}>
+              {aiProviders === null ? 'AI check ho raha hai…' : aiProviders.length ? `AI connected: ${aiProviders.join(' + ')} (free)` : 'Full AI band hai: free Gemini key chahiye (neeche dekhein)'}
+            </div>
           <div className="flex gap-2">
             <button onClick={() => setShowPreview(v => !v)} className="px-3 py-2.5 rounded-xl bg-white/10 border border-white/10 text-xs font-black flex items-center gap-2"><Monitor className="w-4 h-4" /> {showPreview ? 'Hide Preview' : 'Show Preview'}</button>
             <button onClick={() => setActiveView('home')} className="px-3 py-2.5 rounded-xl bg-cyan-400 text-slate-950 text-xs font-black">Live Website</button>
           </div>
+          </div>
         </div>
+        {aiProviders !== null && aiProviders.length === 0 && (
+          <div className="mt-4 rounded-2xl bg-white/10 border border-white/10 p-4 text-xs text-slate-200 leading-6">
+            <div className="font-black text-white mb-1">Free AI chalu karne ke 3 step (sirf ek baar):</div>
+            <div>1. aistudio.google.com/apikey kholiye, Google account se login karke "Create API key" dabaiye. Ye free hai.</div>
+            <div>2. MilesWeb File Manager mein auricity.in/api/config.php kholiye aur <span className="font-mono">'gemini_api_key' =&gt; ''</span> ke quotes mein wo key paste karke save kijiye.</div>
+            <div>3. Ye page refresh kijiye. Upar "AI connected: Gemini" dikhega. Backup ke liye console.groq.com/keys ki free key <span className="font-mono">'groq_api_key'</span> mein daal sakte hain.</div>
+            <div className="mt-1 text-slate-400">Tab tak simple commands (heading, colour, section order, naya page) bina key ke bhi chalte hain.</div>
+          </div>
+        )}
       </div>
 
       <div className={`grid gap-5 ${showPreview ? 'xl:grid-cols-[390px_minmax(0,1fr)]' : 'grid-cols-1'}`}>

@@ -5,7 +5,6 @@ import { UsersManager } from './cms/UsersManager';
 import { useApp } from '../../context/AppContext';
 import { ThemeCustomizerPanel } from './ThemeCustomizerPanel';
 import { PageContentEditor } from './cms/PageContentEditor';
-import { MediaLibrary } from './cms/MediaLibrary';
 import { BlogNewsManager } from './cms/BlogNewsManager';
 import { ProjectsPropertiesManager } from './cms/ProjectsPropertiesManager';
 import { ProjectsManager } from './cms/ProjectsManager';
@@ -14,9 +13,8 @@ import { RealtorsClubCardsManager } from './cms/RealtorsClubCardsManager';
 import { KnowledgeHubManager } from './cms/KnowledgeHubManager';
 import { NavigationManager } from './cms/NavigationManager';
 import { ServicesManager } from './cms/ServicesManager';
-import { AdminHelpGuide } from './AdminHelpGuide';
 import { AIWebsiteEditor } from './AIWebsiteEditor';
-import { HomepageStudioManager } from './cms/HomepageStudioManager';
+import { AdminAnalyticsCards } from './AdminAnalyticsCards';
 import { PropertiesInventoryManager } from './cms/PropertiesInventoryManager';
 import { BackupRestoreManager } from './cms/BackupRestoreManager';
 import { OffersManager } from './cms/OffersManager';
@@ -67,7 +65,6 @@ import { formatPriceINR } from '../../utils/propertyUtils';
 
 export type AdminTab = 
   | 'overview'
-  | 'homepage_studio'
   | 'properties'
   | 'projects'
   | 'services'
@@ -83,12 +80,10 @@ export type AdminTab =
   | 'cms_navigation'
   | 'cms_pages'
   | 'theme'
-  | 'media'
   | 'contact'
   | 'backup_restore'
   | 'ai_editor'
   | 'settings'
-  | 'help'
   | 'users';
 
 interface NavGroup {
@@ -179,8 +174,7 @@ export const SuperAdminHub: React.FC = () => {
     {
       title: 'Command Center',
       items: [
-        { id: 'overview', label: 'Dashboard & Cockpit', hint: 'Sab kuch ek nazar mein', icon: Layers },
-        { id: 'homepage_studio', label: 'Homepage Master Studio', hint: '19 sections visual control', icon: Eye, badge: 'New', badgeColor: 'bg-emerald-500 text-white' }
+        { id: 'overview', label: 'Dashboard & Cockpit', hint: 'Sab kuch ek nazar mein', icon: Layers }
       ]
     },
     {
@@ -216,8 +210,7 @@ export const SuperAdminHub: React.FC = () => {
         { id: 'cms_navigation', label: 'Header & Navigation Menu', hint: 'Top navbar links & pills', icon: Compass },
         { id: 'cms_pages', label: 'Pages Content (About/Legal)', hint: 'Static pages copy & story', icon: FileText },
         { id: 'knowledge_hub', label: 'Knowledge Hub & Academy', hint: 'Guides & market trends', icon: GraduationCap },
-        { id: 'cms_blogs', label: 'News & Blog Articles', hint: 'Property news updates', icon: BookOpen },
-        { id: 'media', label: 'Media Vault (Images/Files)', hint: 'All uploaded asset URLs', icon: FolderOpen }
+        { id: 'cms_blogs', label: 'News & Blog Articles', hint: 'Property news updates', icon: BookOpen }
       ]
     },
     {
@@ -225,9 +218,8 @@ export const SuperAdminHub: React.FC = () => {
       items: [
         { id: 'theme', label: 'Brand Styling & Colors', hint: 'Logo, colors & appearance', icon: Palette },
         { id: 'backup_restore', label: 'Backup, Restore & Reset', hint: '1-Click JSON data backup', icon: Database, badge: 'Crucial', badgeColor: 'bg-purple-600 text-white' },
-        { id: 'ai_editor', label: 'AI Website Assistant', hint: 'Gemini AI site copilot', icon: Sparkles },
-        { id: 'settings', label: 'Platform Master Settings', hint: 'Helplines, payment & SMS', icon: Settings },
-        { id: 'help', label: 'Admin User Guide', hint: 'Kaise use karein step-by-step', icon: HelpCircle }
+        { id: 'ai_editor', label: 'AI Website Assistant', hint: 'Free AI site copilot', icon: Sparkles },
+        { id: 'settings', label: 'Platform Master Settings', hint: 'Helplines, social links, payment & SMS', icon: Settings }
       ]
     }
   ];
@@ -351,12 +343,6 @@ export const SuperAdminHub: React.FC = () => {
                     <Tag className="w-4 h-4 text-emerald-600" /> + Add Offer Voucher
                   </button>
                   <div className="border-t border-slate-100 my-1"></div>
-                  <button
-                    onClick={() => { setActiveTab('homepage_studio'); setQuickAddMenuOpen(false); }}
-                    className="w-full px-4 py-2 text-left text-xs font-bold hover:bg-blue-50 hover:text-[#1E4FA8] flex items-center gap-2"
-                  >
-                    <Eye className="w-4 h-4 text-purple-600" /> Edit Homepage Sections
-                  </button>
                   <div className="border-t border-slate-100 my-1"></div>
                   <button
                     onClick={() => { setPinModalOpen(true); setQuickAddMenuOpen(false); }}
@@ -461,12 +447,6 @@ export const SuperAdminHub: React.FC = () => {
 
                   <div className="flex flex-wrap gap-2.5 pt-2">
                     <button
-                      onClick={() => setActiveTab('homepage_studio')}
-                      className="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-black flex items-center gap-2 shadow-lg transition-all"
-                    >
-                      <Eye className="w-4 h-4" /> Open Homepage Studio
-                    </button>
-                    <button
                       onClick={() => setActiveTab('properties')}
                       className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-2 transition-all"
                     >
@@ -482,91 +462,14 @@ export const SuperAdminHub: React.FC = () => {
                 </div>
               </div>
 
-              {/* KPI Cards Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div 
-                  onClick={() => setActiveTab('properties')}
-                  className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1 hover:border-blue-400 cursor-pointer transition-all"
-                >
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Total Properties</span>
-                  <p className="text-3xl font-black text-slate-900">{totalListings}</p>
-                  <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> {verifiedListings} 100% Verified
-                  </span>
-                </div>
-
-                <div 
-                  onClick={() => setActiveTab('leads')}
-                  className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1 hover:border-amber-400 cursor-pointer transition-all"
-                >
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Inquiry Leads</span>
-                  <p className="text-3xl font-black text-[#F2621E]">{leads.length}</p>
-                  <span className="text-[11px] font-bold text-amber-600">
-                    {newLeads} Pending Action
-                  </span>
-                </div>
-
-                <div 
-                  onClick={() => setActiveTab('bookings')}
-                  className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1 hover:border-emerald-400 cursor-pointer transition-all"
-                >
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Doorstep Orders</span>
-                  <p className="text-3xl font-black text-emerald-600">{totalBookings}</p>
-                  <span className="text-[11px] font-medium text-slate-500">Packers, Legal, Cleaning</span>
-                </div>
-
-                <div 
-                  onClick={() => setActiveTab('projects')}
-                  className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-1 hover:border-purple-400 cursor-pointer transition-all"
-                >
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Mega Townships</span>
-                  <p className="text-3xl font-black text-indigo-600">{projects.length}</p>
-                  <span className="text-[11px] font-medium text-slate-500">RERA Approved Projects</span>
-                </div>
-              </div>
-
-              {/* 4 Feature Gateways */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-black uppercase">
-                      Visual Control
-                    </span>
-                    <h3 className="font-black text-lg text-slate-900">
-                      19 Homepage Sections Studio
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Reorder sections with drag/arrows, toggle visibility, customize headlines, hero search tabs, top localities, 4 CTA cards, bank loans, and buyer reviews.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('homepage_studio')}
-                    className="w-full py-3 rounded-2xl bg-[#1E4FA8] text-white font-black text-xs flex items-center justify-center gap-1.5 hover:bg-blue-700 transition-all"
-                  >
-                    Open Homepage Studio <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
-                      Inventory Engine
-                    </span>
-                    <h3 className="font-black text-lg text-slate-900">
-                      Properties Inventory Master
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Add and edit properties for Sale, Rent, PG, Commercial and NA plots. Configure custom prices, photos, amenities, and 100% verified badges.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('properties')}
-                    className="w-full py-3 rounded-2xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-700 transition-all"
-                  >
-                    Manage Property Listings <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+              {/* Analytics: 4 cards with charts */}
+              <AdminAnalyticsCards
+                properties={allProperties}
+                leads={leads}
+                bookings={serviceBookings}
+                projects={projects}
+                onOpen={(tab) => setActiveTab(tab)}
+              />
 
               {/* Latest Leads Table */}
               <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -612,10 +515,6 @@ export const SuperAdminHub: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 2: HOMEPAGE MASTER STUDIO */}
-          {activeTab === 'homepage_studio' && (
-            <HomepageStudioManager />
-          )}
 
           {/* TAB 3: PROPERTIES INVENTORY (FULL CRUD) */}
           {activeTab === 'properties' && (
@@ -778,11 +677,6 @@ export const SuperAdminHub: React.FC = () => {
             <ThemeCustomizerPanel />
           )}
 
-          {/* TAB 17: MEDIA VAULT */}
-          {activeTab === 'media' && (
-            <MediaLibrary />
-          )}
-
           {/* TAB 18: CONTACT FORM & MESSAGES */}
           {activeTab === 'contact' && (
             <ContactManager />
@@ -805,10 +699,6 @@ export const SuperAdminHub: React.FC = () => {
 
           {activeTab === 'users' && <UsersManager />}
 
-          {/* TAB 22: ADMIN HELP GUIDE */}
-          {activeTab === 'help' && (
-            <AdminHelpGuide onNavigate={(tab) => setActiveTab(tab as AdminTab)} />
-          )}
         </main>
       </div>
 

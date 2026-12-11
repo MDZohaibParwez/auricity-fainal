@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GalleryImageField, GalleryAddButton } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -748,25 +749,16 @@ export const ProjectsManager: React.FC = () => {
               {activeFormTab === 'media' && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-black text-slate-700 mb-1">
-                      Cover Photo URL (Primary Image)
-                    </label>
-                    <input
-                      type="url"
-                      placeholder="https://..."
+                    <GalleryImageField
+                      label="Cover Photo (Primary Image)"
                       value={form.images?.[0] || ''}
-                      onChange={e => {
+                      previewClassName="w-full max-w-sm h-44"
+                      onChange={url => {
                         const current = Array.isArray(form.images) ? [...form.images] : [];
-                        current[0] = e.target.value;
+                        if (url) current[0] = url; else current.shift();
                         setForm({ ...form, images: current });
                       }}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
                     />
-                    {form.images?.[0] && (
-                      <div className="mt-2 aspect-16/9 max-w-xs rounded-xl overflow-hidden border border-slate-200">
-                        <img src={form.images[0]} alt="Preview" className="w-full h-full object-cover" />
-                      </div>
-                    )}
                   </div>
 
                   <div className="border-t border-slate-100 pt-4">
@@ -774,20 +766,7 @@ export const ProjectsManager: React.FC = () => {
                       Add More Gallery Images
                     </label>
                     <div className="flex gap-2">
-                      <input
-                        type="url"
-                        placeholder="Paste image URL here..."
-                        value={newGalleryUrl}
-                        onChange={e => setNewGalleryUrl(e.target.value)}
-                        className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddGalleryImage}
-                        className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 cursor-pointer"
-                      >
-                        + Add Image
-                      </button>
+                      <GalleryAddButton onAdd={urls => setForm(f => ({ ...f, images: [...(Array.isArray(f.images) ? f.images : []), ...urls] }))} />
                     </div>
 
                     {/* Gallery Grid */}

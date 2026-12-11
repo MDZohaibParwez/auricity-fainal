@@ -1,6 +1,7 @@
 import { authFetch } from '../../../utils/apiStore';
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
+import { GalleryImageField } from '../common/GalleryImageField';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { BannerAdItem, OfferItem } from '../../../types';
 import { CmsImageReplacerModal } from './CmsImageReplacerModal';
@@ -559,14 +560,18 @@ export const SiteWideSettingsManager: React.FC = () => {
           {/* Social Media Links */}
           <div className="pt-4 border-t border-slate-100 space-y-4">
             <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <Share2 className="w-4 h-4 text-[#1E4FA8]" /> Social Media & Official Channels
+              <Share2 className="w-4 h-4 text-[#1E4FA8]" /> Social Media Links (Facebook, Instagram, YouTube)
             </h4>
+            <p className="text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2">
+              Yahan apne Facebook page, Instagram profile aur YouTube channel ka poora link paste karein (https:// se shuru). Website ke header aur footer ke icons isi link pe khulenge. Khali chhodne par wo icon website par nahi dikhega.
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Facebook URL</label>
                 <input
                   type="url"
+                  placeholder="https://www.facebook.com/yourpage"
                   value={navigationConfig.socialLinks?.facebook || ''}
                   onChange={(e) => updateNavigationConfig({
                     socialLinks: { ...navigationConfig.socialLinks, facebook: e.target.value }
@@ -579,9 +584,22 @@ export const SiteWideSettingsManager: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Instagram URL</label>
                 <input
                   type="url"
+                  placeholder="https://www.instagram.com/yourprofile"
                   value={navigationConfig.socialLinks?.instagram || ''}
                   onChange={(e) => updateNavigationConfig({
                     socialLinks: { ...navigationConfig.socialLinks, instagram: e.target.value }
+                  })}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">YouTube Channel</label>
+                <input
+                  type="url"
+                  placeholder="https://www.youtube.com/@yourchannel"
+                  value={navigationConfig.socialLinks?.youtube || ''}
+                  onChange={(e) => updateNavigationConfig({
+                    socialLinks: { ...navigationConfig.socialLinks, youtube: e.target.value }
                   })}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none"
                 />
@@ -599,17 +617,6 @@ export const SiteWideSettingsManager: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">YouTube Channel</label>
-                <input
-                  type="url"
-                  value={navigationConfig.socialLinks?.youtube || ''}
-                  onChange={(e) => updateNavigationConfig({
-                    socialLinks: { ...navigationConfig.socialLinks, youtube: e.target.value }
-                  })}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none"
-                />
-              </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Chat Desk Link</label>
@@ -638,7 +645,7 @@ export const SiteWideSettingsManager: React.FC = () => {
 
             <div className="pt-2 flex justify-end">
               <button
-                onClick={() => showToast('Contact settings and social links saved!', 'success')}
+                onClick={() => showToast('Contact details and social links saved! Website par turant dikhenge.', 'success')}
                 className="px-5 py-2 text-xs font-bold text-white bg-[#F2621E] hover:bg-[#d85517] rounded-xl shadow-sm flex items-center gap-1.5"
               >
                 <Save className="w-4 h-4" /> Save Contact Details
@@ -772,28 +779,9 @@ export const SiteWideSettingsManager: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-slate-700">Banner Graphic Photo</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReplacerTarget({ type: 'banner', currentUrl: bannerForm.image || '' });
-                      setReplacerOpen(true);
-                    }}
-                    className="text-xs text-[#F2621E] font-bold hover:underline flex items-center gap-1"
-                  >
-                    <ImageIcon className="w-3.5 h-3.5" /> Swap Photo
-                  </button>
+
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-24 h-16 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200">
-                    <img src={bannerForm.image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                  </div>
-                  <input
-                    type="url"
-                    value={bannerForm.image || ''}
-                    onChange={(e) => setBannerForm(prev => ({ ...prev, image: e.target.value }))}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200"
-                  />
-                </div>
+                <GalleryImageField value={bannerForm.image || ''} onChange={url => setBannerForm(prev => ({ ...prev, image: url }))} previewClassName="w-full h-32" allowRemove={false} />
               </div>
 
               <div className="flex items-center gap-2 pt-2">

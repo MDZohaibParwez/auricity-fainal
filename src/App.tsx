@@ -33,6 +33,8 @@ const AIValuatorView = lazy(() => import('./components/ai/AIValuatorView').then(
 const BrokerKnowledgeHubView = lazy(() => import('./components/broker/BrokerKnowledgeHubView').then(m => ({ default: m.BrokerKnowledgeHubView })));
 const KnowledgeHubView = lazy(() => import('./components/knowledge/KnowledgeHubView').then(m => ({ default: m.KnowledgeHubView })));
 const RealtorsDirectoryView = lazy(() => import('./components/properties/RealtorsDirectoryView').then(m => ({ default: m.RealtorsDirectoryView })));
+const LegalPageView = lazy(() => import('./components/about/LegalPageView').then(m => ({ default: m.LegalPageView })));
+const RealtorProfileView = lazy(() => import('./components/properties/RealtorProfileView').then(m => ({ default: m.RealtorProfileView })));
 const AboutUsView = lazy(() => import('./components/about/AboutUsView').then(m => ({ default: m.AboutUsView })));
 const PropertyDetailView = lazy(() => import('./components/properties/PropertyDetailView').then(m => ({ default: m.PropertyDetailView })));
 const ServiceDetailView = lazy(() => import('./components/services/ServiceDetailView').then(m => ({ default: m.ServiceDetailView })));
@@ -213,7 +215,7 @@ const AppContent: React.FC = () => {
         {activeView === 'signin' && <AccountAuthPortal mode="signin" />}
 
         {activeView === 'legal' && (
-          <AboutUsView />
+          <LegalPageView />
         )}
 
         {activeView === 'valuator' && (
@@ -226,6 +228,10 @@ const AppContent: React.FC = () => {
 
         {activeView === 'realtors' && (
           <RealtorsDirectoryView />
+        )}
+
+        {activeView === 'realtor-profile' && (
+          <RealtorProfileView />
         )}
 
         {activeView === 'knowledge-hub' && (
@@ -258,7 +264,7 @@ const AppContent: React.FC = () => {
         {activeView === 'affiliate-status' && <AffiliatePortal mode="status" />}
         {activeView === 'affiliate-admin' && <AdminGate><AffiliatePortal mode="admin" /></AdminGate>}
 
-        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
+        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','realtor-profile','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
           <CmsPageView pageId={activeView} />
         )}
         </Suspense>

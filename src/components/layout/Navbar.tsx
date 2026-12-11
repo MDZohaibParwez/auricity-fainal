@@ -19,6 +19,7 @@ import {
   LandPlot,
   ArrowRight,
   BadgeCheck,
+  Handshake,
   BriefcaseBusiness,
   User,
   PlusCircle,
@@ -190,8 +191,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Social Icons (Desktop only) */}
               <div className="hidden lg:flex items-center space-x-2 text-white/80">
+                {navigationConfig?.socialLinks?.facebook && (
                 <a 
-                  href={navigationConfig?.socialLinks?.facebook || 'https://facebook.com/auricity'} 
+                  href={navigationConfig.socialLinks.facebook} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
@@ -199,8 +201,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Facebook className="w-3 h-3" />
                 </a>
+                )}
+                {navigationConfig?.socialLinks?.instagram && (
                 <a 
-                  href={navigationConfig?.socialLinks?.instagram || 'https://instagram.com/auricity.official'} 
+                  href={navigationConfig.socialLinks.instagram} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
@@ -208,8 +212,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Instagram className="w-3 h-3" />
                 </a>
+                )}
+                {navigationConfig?.socialLinks?.youtube && (
                 <a 
-                  href={navigationConfig?.socialLinks?.youtube || 'https://youtube.com/@auricity'} 
+                  href={navigationConfig.socialLinks.youtube} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors"
@@ -217,6 +223,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <Youtube className="w-3 h-3" />
                 </a>
+                )}
               </div>
 
               <span className="text-white/30 hidden lg:inline">|</span>
@@ -366,16 +373,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Affiliate CTA */}
               <button
                 onClick={() => setActiveView('affiliate-landing')}
-                className="border border-[#D8B15A] bg-[#FFF9EA] text-[#8A651D] hover:bg-[#F8EBCB] text-xs font-black px-3.5 py-2 rounded-xl transition-all active:scale-95 flex items-center space-x-1 cursor-pointer"
+                className="border border-[#D8B15A] bg-[#FFF9EA] text-[#8A651D] hover:bg-[#F8EBCB] text-xs font-black px-3 py-2 rounded-xl transition-all active:scale-95 flex items-center gap-1 whitespace-nowrap cursor-pointer"
                 title="Join the Auricity Affiliate Program"
               >
+                <Handshake className="w-3.5 h-3.5" />
                 <span>Affiliate</span>
               </button>
 
               {/* Service Provider CTA */}
               <button
                 onClick={() => setActiveView('service-provider')}
-                className="border border-slate-200 bg-white text-[#214E9B] hover:bg-blue-50 text-xs font-black px-3.5 py-2 rounded-xl transition-all active:scale-95 flex items-center space-x-1 cursor-pointer"
+                className="border border-[#D8B15A] bg-[#FFF9EA] text-[#8A651D] hover:bg-[#F8EBCB] text-xs font-black px-3 py-2 rounded-xl transition-all active:scale-95 flex items-center gap-1 whitespace-nowrap cursor-pointer"
                 title="Join the Auricity Service Provider Network"
               >
                 <BriefcaseBusiness className="w-3.5 h-3.5" />
@@ -385,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Broker CTA */}
               <button
                 onClick={() => setActiveView('broker-landing')}
-                className="border border-[#D8B15A] bg-[#FFF9EA] text-[#8A651D] hover:bg-[#F8EBCB] text-xs font-black px-3.5 py-2 rounded-xl transition-all active:scale-95 flex items-center space-x-1 cursor-pointer"
+                className="border border-[#D8B15A] bg-[#FFF9EA] text-[#8A651D] hover:bg-[#F8EBCB] text-xs font-black px-3 py-2 rounded-xl transition-all active:scale-95 flex items-center gap-1 whitespace-nowrap cursor-pointer"
                 title="Become an Auricity Broker"
               >
                 <BadgeCheck className="w-3.5 h-3.5" />
@@ -396,7 +404,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="header-loan-button"
                 onClick={() => handleNavigate(loanLink)}
-                className="bg-[#F2621E] hover:bg-[#d95214] text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-95 flex items-center space-x-1 cursor-pointer"
+                className="bg-[#F2621E] hover:bg-[#d95214] text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-95 flex items-center space-x-1 whitespace-nowrap cursor-pointer"
                 title="Home Loan Assistance & EMI Calculator"
               >
                 <Percent className="w-3.5 h-3.5 text-amber-200" />
@@ -407,7 +415,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="header-post-free-button"
                 onClick={() => setActiveView('post-property')}
-                className="bg-[#102B59] hover:bg-[#214E9B] text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-95 flex items-center space-x-1 cursor-pointer"
+                className="bg-[#102B59] hover:bg-[#214E9B] text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-95 flex items-center space-x-1 whitespace-nowrap cursor-pointer"
                 title="List Property For Free (Max 2 Properties)"
               >
                 <PlusCircle className="w-3.5 h-3.5 text-[#F2621E]" />

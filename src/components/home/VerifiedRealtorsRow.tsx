@@ -1,6 +1,7 @@
 import { siteWa } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
+import { openRealtorProfile } from '../../utils/realtorProfile';
 import { useApp } from '../../context/AppContext';
 import { Realtor } from '../../types';
 import { 
@@ -82,69 +83,45 @@ export const VerifiedRealtorsRow: React.FC = () => {
         {/* Realtor Profile Cards: Responsive Row (Horizontal Scroll on Mobile, 5-6 Column Grid on Desktop) */}
         <div className="flex sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 overflow-x-auto no-scrollbar pb-3 pt-1 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-smooth">
           {displayList.map((realtor) => (
-            <div
+            <button
+              type="button"
               key={realtor.id}
-              className="w-[240px] sm:w-auto shrink-0 bg-[var(--surface)] card-theme rounded-2xl p-4 border border-[var(--border)] shadow-xs hover:-translate-y-1 hover:border-[#1E4FA8]/50 hover:shadow-md transition-all duration-300 flex flex-col justify-between space-y-3 group"
+              onClick={() => openRealtorProfile(realtor, realtors, setActiveView)}
+              className="w-[220px] sm:w-auto shrink-0 text-left bg-[var(--surface)] card-theme rounded-2xl p-4 border border-[var(--border)] shadow-xs hover:-translate-y-1 hover:border-[#1E4FA8]/50 hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-3 group cursor-pointer"
+              title={`View ${realtor.name}'s profile`}
             >
-              {/* Photo-First Card Container */}
-              <div className="space-y-3">
-                
-                {/* Profile Photo with Verified Badge (Brand Orange) and Rating */}
-                <div className="relative">
-                  <div className="w-full h-36 sm:h-32 rounded-xl overflow-hidden bg-slate-100 border border-[var(--border)] group-hover:border-[#1E4FA8]/30 transition-colors">
-                    <img
-                      src={realtor.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80'}
-                      alt={realtor.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-
-                  {/* "Verified" Badge (Brand Orange #F2621E) */}
-                  <div 
-                    className="absolute top-2 left-2 bg-[#F2621E] text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-md flex items-center space-x-1"
-                    title="Auricity KYC & RERA Verified"
-                  >
+              <div className="space-y-2">
+                {/* Verified badge */}
+                {realtor.verifiedBadge !== false && (
+                  <span className="inline-flex items-center gap-1 bg-[#F2621E] text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Verified</span>
-                  </div>
-
-                  {/* Small Rating (e.g. 4.9★) */}
-                  <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-xs text-slate-900 px-2 py-0.5 rounded-lg border border-slate-200/80 shadow-xs flex items-center space-x-0.5 text-[11px] font-black">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                    <span>{realtor.rating || 4.8}★</span>
-                  </div>
-                </div>
+                  </span>
+                )}
 
                 {/* Name and Agency */}
-                <div className="space-y-1">
-                  <h3 className="font-black text-sm text-[var(--text-primary)] group-hover:text-[#1E4FA8] transition-colors truncate">
-                    {realtor.name}
-                  </h3>
-                  <p className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
-                    {realtor.agencyName}
-                  </p>
-
-                  {/* Specialty / Area they operate in */}
-                  <div className="mt-1">
-                    <span className="inline-block bg-[var(--primary-light)] text-[#1E4FA8] text-[10px] font-black px-2 py-0.5 rounded-md border border-[#1E4FA8]/15 line-clamp-1">
-                      {realtor.specialty || realtor.areasCovered?.[0] || 'Sambhajinagar Specialist'}
-                    </span>
-                  </div>
-                </div>
-
+                <h3 className="font-black text-sm text-[var(--text-primary)] group-hover:text-[#1E4FA8] transition-colors truncate">
+                  {realtor.name}
+                </h3>
+                <p className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+                  {realtor.agencyName}
+                </p>
+                <span className="inline-block bg-[var(--primary-light)] text-[#1E4FA8] text-[10px] font-black px-2 py-0.5 rounded-md border border-[#1E4FA8]/15 line-clamp-1">
+                  {realtor.specialty || realtor.areasCovered?.[0] || 'Sambhajinagar Specialist'}
+                </span>
               </div>
 
-              {/* Contact Button */}
-              <div className="pt-2 border-t border-[var(--border)]">
-                <button
-                  onClick={() => setContactModalRealtor(realtor)}
-                  className="w-full inline-flex items-center justify-center space-x-1.5 bg-[#F2621E] hover:bg-[#d95213] text-white text-xs font-black py-2 px-3 rounded-xl shadow-xs transition-all cursor-pointer"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Contact</span>
-                </button>
+              {/* Rating and reviews */}
+              <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-sm font-black text-[var(--text-primary)]">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  {Number(realtor.rating || 4.8).toFixed(1)}
+                </span>
+                <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {realtor.reviewsCount || 0} reviews
+                </span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
