@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GalleryImageField, GalleryAddButton } from '../common/GalleryImageField';
+import { GalleryImageField, GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -751,6 +751,8 @@ export const ProjectsManager: React.FC = () => {
                   <div>
                     <GalleryImageField
                       label="Cover Photo (Primary Image)"
+                      aspect={IMAGE_ASPECT.project}
+                      hint="Photo apne aap website ke project card ke size (16:10) mein fit ho jaati hai."
                       value={form.images?.[0] || ''}
                       previewClassName="w-full max-w-sm h-44"
                       onChange={url => {
@@ -766,7 +768,7 @@ export const ProjectsManager: React.FC = () => {
                       Add More Gallery Images
                     </label>
                     <div className="flex gap-2">
-                      <GalleryAddButton onAdd={urls => setForm(f => ({ ...f, images: [...(Array.isArray(f.images) ? f.images : []), ...urls] }))} />
+                      <GalleryAddButton aspect={IMAGE_ASPECT.project} onAdd={urls => setForm(f => ({ ...f, images: [...(Array.isArray(f.images) ? f.images : []), ...urls] }))} />
                     </div>
 
                     {/* Gallery Grid */}

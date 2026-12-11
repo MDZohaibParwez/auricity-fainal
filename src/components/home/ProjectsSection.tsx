@@ -185,7 +185,7 @@ export const ProjectsSection: React.FC = () => {
             {/* Modal Header Media Viewer */}
             <div className="relative aspect-16/9 w-full bg-slate-950 overflow-hidden">
               {activeMediaView === 'gallery' ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={selectedProject.images?.[activeImageIndex] || selectedProject.images?.[0]}
                   alt={selectedProject.name}
                   className="w-full h-full object-cover"
@@ -194,7 +194,7 @@ export const ProjectsSection: React.FC = () => {
               ) : activeMediaView === 'floorplan' ? (
                 <div className="w-full h-full flex items-center justify-center bg-slate-900 p-4">
                   {selectedProject.floorPlanUrl ? (
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={selectedProject.floorPlanUrl}
                       alt="Floor Plan"
                       className="max-h-full max-w-full object-contain rounded-lg"
@@ -290,7 +290,7 @@ export const ProjectsSection: React.FC = () => {
                       activeImageIndex === idx ? 'border-amber-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   </button>
                 ))}
               </div>

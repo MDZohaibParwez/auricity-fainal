@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { GalleryAddButton } from '../common/GalleryImageField';
+import { GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -890,7 +890,7 @@ export const PropertiesInventoryManager: React.FC = () => {
               <div className="space-y-4 pt-4 border-t border-slate-100">
                 <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">6. Photo Gallery</h4>
                 <div className="flex gap-2">
-                  <GalleryAddButton onAdd={urls => setForm(f => ({ ...f, images: [...(f.images || []), ...urls] }))} />
+                  <GalleryAddButton aspect={IMAGE_ASPECT.property} onAdd={urls => setForm(f => ({ ...f, images: [...(f.images || []), ...urls] }))} />
                   <span className="self-center text-[10px] text-slate-400">Pehli photo cover photo banegi.</span>
                 </div>
 

@@ -374,6 +374,14 @@ export const PropertyDetailView: React.FC = () => {
             <div className="space-y-3">
               {/* Active Hero Image with Next/Prev Controls */}
               <div className="relative aspect-[16/9] md:aspect-[21/9] w-full rounded-2xl overflow-hidden bg-slate-950 group shadow-inner">
+                {/* Blurred copy fills the frame so any photo shape shows whole, uncut */}
+                <img
+                  src={fullGallery[activePhotoIdx]}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60"
+                  referrerPolicy="no-referrer"
+                />
                 <AnimatePresence mode="wait">
                   <motion.img
                     key={activePhotoIdx}
@@ -383,7 +391,7 @@ export const PropertyDetailView: React.FC = () => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
-                    className="w-full h-full object-cover cursor-zoom-in"
+                    className="relative w-full h-full object-contain cursor-zoom-in"
                     onClick={() => setIsFullscreenGallery(true)}
                     referrerPolicy="no-referrer"
                   />

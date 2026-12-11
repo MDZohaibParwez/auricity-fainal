@@ -1,7 +1,7 @@
 import { authFetch } from '../../../utils/apiStore';
 import React, { useState } from 'react';
 import { useApp } from '../../../context/AppContext';
-import { GalleryImageField } from '../common/GalleryImageField';
+import { GalleryImageField, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { BannerAdItem, OfferItem } from '../../../types';
 import { CmsImageReplacerModal } from './CmsImageReplacerModal';
@@ -781,7 +781,7 @@ export const SiteWideSettingsManager: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-700">Banner Graphic Photo</label>
 
                 </div>
-                <GalleryImageField value={bannerForm.image || ''} onChange={url => setBannerForm(prev => ({ ...prev, image: url }))} previewClassName="w-full h-32" allowRemove={false} />
+                <GalleryImageField aspect={IMAGE_ASPECT.banner} hint="Photo apne aap banner ke size mein fit ho jaati hai." value={bannerForm.image || ''} onChange={url => setBannerForm(prev => ({ ...prev, image: url }))} previewClassName="w-full h-32" allowRemove={false} />
               </div>
 
               <div className="flex items-center gap-2 pt-2">
