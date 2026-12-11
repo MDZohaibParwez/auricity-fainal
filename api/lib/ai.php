@@ -7,16 +7,24 @@
 // Without any key the endpoints fall back gracefully to built-in behaviour.
 declare(strict_types=1);
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+// gemini-2.5-flash was retired by Google on 1 Dec 2026, so newer models are
+// tried in order. 'gemini_model' in api/config.php can name a model to try first.
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
 const GROQ_TEXT_MODEL = 'llama-3.3-70b-versatile';
 const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 
 function gemini_key(): string { return trim((string)(config()['gemini_api_key'] ?? '')); }
 function groq_key(): string { return trim((string)(config()['groq_api_key'] ?? '')); }
 function ai_available(): bool { return gemini_key() !== '' || groq_key() !== ''; }
+function gemini_models(): array {
+  $first = trim((string)(config()['gemini_model'] ?? ''));
+  return array_values(array_unique(array_filter(array_merge([$first], GEMINI_MODELS))));
+}
 function ai_provider_names(): array {
   return array_values(array_filter([gemini_key() !== '' ? 'Gemini' : null, groq_key() !== '' ? 'Groq' : null]));
 }
+
+class AiHttpError extends RuntimeException {}
 
 function http_post_json(string $url, array $headers, array $payload, int $timeout = 90): array {
   $ch = curl_init($url);
@@ -31,7 +39,13 @@ function http_post_json(string $url, array $headers, array $payload, int $timeou
   $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
   $err = curl_error($ch);
   curl_close($ch);
-  if ($raw === false || $code >= 400) throw new RuntimeException("AI request failed: " . ($err ?: "HTTP $code"));
+  if ($raw === false || $code >= 400) {
+    $msg = $err ?: "HTTP $code";
+    $body = json_decode((string)$raw, true);
+    $apiMsg = is_array($body) ? (string)($body['error']['message'] ?? '') : '';
+    if ($apiMsg !== '') $msg .= ': ' . mb_substr($apiMsg, 0, 240);
+    throw new AiHttpError($msg, $code);
+  }
   $data = json_decode((string)$raw, true);
   if (!is_array($data)) throw new RuntimeException('AI returned an unreadable response');
   return $data;
@@ -42,12 +56,43 @@ function gemini(array $contents, array $generationConfig = [], ?string $system =
   $payload = ['contents' => $contents];
   if ($generationConfig) $payload['generationConfig'] = $generationConfig;
   if ($system) $payload['systemInstruction'] = ['parts' => [['text' => $system]]];
-  $data = http_post_json(
-    'https://generativelanguage.googleapis.com/v1beta/models/' . GEMINI_MODEL . ':generateContent',
-    ['x-goog-api-key: ' . gemini_key()], $payload);
-  $text = '';
-  foreach ($data['candidates'][0]['content']['parts'] ?? [] as $part) $text .= (string)($part['text'] ?? '');
-  return $text;
+  // Works with both old "AIza..." and new "AQ...." AI Studio keys: the key goes
+  // only in the x-goog-api-key header on the native endpoint.
+  $last = null;
+  foreach (gemini_models() as $model) {
+    try {
+      $data = http_post_json(
+        'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent',
+        ['x-goog-api-key: ' . gemini_key()], $payload);
+    } catch (AiHttpError $e) {
+      $last = $e;
+      // Model missing/retired: try the next one. Any other error (bad key, quota) stops here.
+      if (in_array($e->getCode(), [404], true) || stripos($e->getMessage(), 'not found') !== false || stripos($e->getMessage(), 'no longer available') !== false) continue;
+      throw $e;
+    }
+    $text = '';
+    foreach ($data['candidates'][0]['content']['parts'] ?? [] as $part) {
+      if (!empty($part['thought'])) continue;
+      $text .= (string)($part['text'] ?? '');
+    }
+    $GLOBALS['ai_last_model'] = $model;
+    return $text;
+  }
+  throw $last ?? new RuntimeException('No Gemini model available');
+}
+
+/** Small live check used by /api/health?ai=1. Never returns the key. */
+function ai_live_check(): array {
+  if (!ai_available()) return ['ok' => false, 'error' => 'No AI key configured'];
+  if (!rate_hit('ai-check', 20, 3600000)) return ['ok' => false, 'error' => 'Too many checks, try later'];
+  try {
+    $t = ai_generate([['role' => 'user', 'parts' => [['text' => 'Reply with the single word: OK']]]], ['temperature' => 0]);
+    return ['ok' => trim($t) !== '', 'model' => $GLOBALS['ai_last_model'] ?? 'groq', 'sample' => mb_substr(trim($t), 0, 20)];
+  } catch (Throwable $e) {
+    $msg = $e->getMessage();
+    foreach ([gemini_key(), groq_key()] as $k) if ($k !== '') $msg = str_replace($k, '***', $msg);
+    return ['ok' => false, 'error' => mb_substr($msg, 0, 400)];
+  }
 }
 
 /** Calls Groq (OpenAI-compatible) with Gemini-style contents. */
