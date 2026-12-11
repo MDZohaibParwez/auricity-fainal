@@ -1,34 +1,98 @@
 <?php
-// Gemini-powered endpoints used by the site: valuation, listing enhancer and
-// the admin AI website editor. Without a GEMINI key they fall back gracefully.
+// AI endpoints used by the site: valuation, listing enhancer and the admin AI
+// website assistant. Two FREE providers are supported, tried in this order:
+//   1. Google Gemini (free key from https://aistudio.google.com/apikey)
+//   2. Groq (free key from https://console.groq.com/keys) — used if Gemini is
+//      missing, over its free limit, or down.
+// Without any key the endpoints fall back gracefully to built-in behaviour.
 declare(strict_types=1);
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
+const GROQ_TEXT_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 
 function gemini_key(): string { return trim((string)(config()['gemini_api_key'] ?? '')); }
+function groq_key(): string { return trim((string)(config()['groq_api_key'] ?? '')); }
+function ai_available(): bool { return gemini_key() !== '' || groq_key() !== ''; }
+function ai_provider_names(): array {
+  return array_values(array_filter([gemini_key() !== '' ? 'Gemini' : null, groq_key() !== '' ? 'Groq' : null]));
+}
 
-/** Calls Gemini and returns the response text (throws on failure). */
-function gemini(array $contents, array $generationConfig = [], ?string $system = null): string {
-  $payload = ['contents' => $contents];
-  if ($generationConfig) $payload['generationConfig'] = $generationConfig;
-  if ($system) $payload['systemInstruction'] = ['parts' => [['text' => $system]]];
-  $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . GEMINI_MODEL . ':generateContent');
+function http_post_json(string $url, array $headers, array $payload, int $timeout = 90): array {
+  $ch = curl_init($url);
   curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT => 90,
-    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . gemini_key()],
+    CURLOPT_TIMEOUT => $timeout,
+    CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $headers),
     CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
   ]);
   $raw = curl_exec($ch);
   $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
   $err = curl_error($ch);
   curl_close($ch);
-  if ($raw === false || $code >= 400) throw new RuntimeException('Gemini request failed: ' . ($err ?: "HTTP $code"));
+  if ($raw === false || $code >= 400) throw new RuntimeException("AI request failed: " . ($err ?: "HTTP $code"));
   $data = json_decode((string)$raw, true);
+  if (!is_array($data)) throw new RuntimeException('AI returned an unreadable response');
+  return $data;
+}
+
+/** Calls Gemini and returns the response text (throws on failure). */
+function gemini(array $contents, array $generationConfig = [], ?string $system = null): string {
+  $payload = ['contents' => $contents];
+  if ($generationConfig) $payload['generationConfig'] = $generationConfig;
+  if ($system) $payload['systemInstruction'] = ['parts' => [['text' => $system]]];
+  $data = http_post_json(
+    'https://generativelanguage.googleapis.com/v1beta/models/' . GEMINI_MODEL . ':generateContent',
+    ['x-goog-api-key: ' . gemini_key()], $payload);
   $text = '';
   foreach ($data['candidates'][0]['content']['parts'] ?? [] as $part) $text .= (string)($part['text'] ?? '');
   return $text;
+}
+
+/** Calls Groq (OpenAI-compatible) with Gemini-style contents. */
+function groq(array $contents, array $generationConfig = [], ?string $system = null): string {
+  $messages = [];
+  if ($system) $messages[] = ['role' => 'system', 'content' => $system];
+  $hasImage = false;
+  foreach ($contents as $c) {
+    $blocks = [];
+    foreach ($c['parts'] ?? [] as $part) {
+      if (isset($part['text'])) $blocks[] = ['type' => 'text', 'text' => (string)$part['text']];
+      elseif (isset($part['inlineData'])) {
+        $hasImage = true;
+        $blocks[] = ['type' => 'image_url', 'image_url' => ['url' => 'data:' . $part['inlineData']['mimeType'] . ';base64,' . $part['inlineData']['data']]];
+      }
+    }
+    $role = ($c['role'] ?? 'user') === 'model' ? 'assistant' : 'user';
+    $messages[] = ['role' => $role, 'content' => $hasImage ? $blocks : implode("\n", array_map(fn($b) => $b['text'] ?? '', $blocks))];
+  }
+  if ($generationConfig && ($generationConfig['responseMimeType'] ?? '') === 'application/json' && $messages) {
+    // Groq JSON mode needs the word "json" in the conversation.
+    $messages[0]['content'] = is_array($messages[0]['content']) ? $messages[0]['content'] : ($messages[0]['content'] . "\nReply with JSON only.");
+  }
+  $payload = [
+    'model' => $hasImage ? GROQ_VISION_MODEL : GROQ_TEXT_MODEL,
+    'messages' => $messages,
+    'temperature' => (float)($generationConfig['temperature'] ?? 0.4),
+  ];
+  if (!$hasImage && ($generationConfig['responseMimeType'] ?? '') === 'application/json') $payload['response_format'] = ['type' => 'json_object'];
+  $data = http_post_json('https://api.groq.com/openai/v1/chat/completions', ['Authorization: Bearer ' . groq_key()], $payload);
+  return (string)($data['choices'][0]['message']['content'] ?? '');
+}
+
+/** Tries every configured free provider in order; throws only if all fail. */
+function ai_generate(array $contents, array $generationConfig = [], ?string $system = null): string {
+  $errors = [];
+  if (gemini_key() !== '') {
+    try { $t = gemini($contents, $generationConfig, $system); if (trim($t) !== '') return $t; $errors[] = 'Gemini: empty'; }
+    catch (Throwable $e) { $errors[] = 'Gemini: ' . $e->getMessage(); }
+  }
+  if (groq_key() !== '') {
+    try { $t = groq($contents, $generationConfig, $system); if (trim($t) !== '') return $t; $errors[] = 'Groq: empty'; }
+    catch (Throwable $e) { $errors[] = 'Groq: ' . $e->getMessage(); }
+  }
+  throw new RuntimeException($errors ? implode(' | ', $errors) : 'No AI key configured');
 }
 
 /** Gemini sometimes wraps JSON in markdown or prose; extract the first JSON object. */
@@ -111,11 +175,11 @@ function route_ai_valuation(): void {
   $rent = (int)round(($fair * 0.032) / 12);
 
   $analysis = "Based on recent sales velocity in $locality, this $propertyType of $carpetArea sq.ft holds strong capital appreciation prospects driven by proximity to major transit corridors and commercial expansion.";
-  if (gemini_key() !== '') {
+  if (ai_available()) {
     try {
       $lakhs = number_format($fair / 100000, 1, '.', '');
       $prompt = "Provide a concise 3-bullet expert real estate valuation analysis in $language for a $propertyType located in $locality, Chhatrapati Sambhajinagar with $carpetArea sq.ft carpet area, $bedrooms bedrooms, and estimated price of ₹$lakhs Lakhs. Include rental demand, appreciation outlook for next 3 years, and key locality drivers.";
-      $t = gemini([['role' => 'user', 'parts' => [['text' => $prompt]]]], ['temperature' => 0.5],
+      $t = ai_generate([['role' => 'user', 'parts' => [['text' => $prompt]]]], ['temperature' => 0.5],
         'You are a certified Marathwada real estate appraiser and market analyst. Keep the output to 3 sharp, bulleted insights.');
       if (trim($t) !== '') $analysis = $t;
     } catch (Throwable $e) { /* keep fallback text */ }
@@ -151,11 +215,11 @@ function route_ai_enhance_listing(): void {
     'enhancedDescription' => "Exceptional opportunity to acquire a well-maintained $bhk BHK $type situated in the heart of $locality, Chhatrapati Sambhajinagar. Boasting $area sq.ft carpet area, clear freehold title, and excellent proximity to schools, hospitals, and transit hubs.",
     'recommendedKeywords' => ['24/7 Corporation Water', 'Lift with DG Backup', 'MahaRERA Approved'],
   ];
-  if (gemini_key() === '') respond(200, $fallback);
+  if (!ai_available()) respond(200, $fallback);
   $title = (string)($b->rawTitle ?? '');
   $prompt = "Write an optimized luxury real estate listing title, high-converting description, and 4 high-demand amenity tags for a property in Chhatrapati Sambhajinagar:\n- Title draft: $title\n- Locality: $locality\n- Property type: $type\n- BHK: $bhk\n- Area: $area sq.ft\n- Furnishing: $furnishing\n- Amenities: $amen\nLanguage: $lang\n\nOutput JSON with keys:\n\"enhancedTitle\": string (punchy, high click-through rate, under 80 chars)\n\"enhancedDescription\": string (2 paragraphs highlighting location advantages in Sambhajinagar, water security, and legal clarity)\n\"recommendedKeywords\": string[] (3-4 localized keywords)";
   try {
-    respond(200, parse_ai_json(gemini([['role' => 'user', 'parts' => [['text' => $prompt]]]], ['responseMimeType' => 'application/json', 'temperature' => 0.7])));
+    respond(200, parse_ai_json(ai_generate([['role' => 'user', 'parts' => [['text' => $prompt]]]], ['responseMimeType' => 'application/json', 'temperature' => 0.7])));
   } catch (Throwable $e) {
     respond(200, ['enhancedTitle' => "Prime $bhk BHK in $locality | Clear Title", 'enhancedDescription' => "Well ventilated property in $locality with 24/7 water and dedicated car parking."]);
   }
@@ -168,8 +232,8 @@ function route_ai_home_editor(): void {
   $image = $b->image ?? null;
   if (trim($instruction) === '' && !$image) fail(400, 'Instruction or image is required');
   $config = $b->config ?? new stdClass();
-  if (gemini_key() === '') {
-    respond(200, ['configured' => false, 'message' => 'AI key not configured; use the built-in website commands or add the Gemini key in api/config.php for full AI control.', 'config' => $config, 'createdPages' => []]);
+  if (!ai_available()) {
+    respond(200, ['configured' => false, 'message' => 'AI key not configured; use the built-in website commands or add a free Gemini or Groq key in api/config.php for full AI control.', 'config' => $config, 'createdPages' => []]);
   }
   $j = fn($k, $def) => enc($b->$k ?? $def);
   $selected = (string)($b->selectedSectionId ?? '') ?: 'none';
@@ -197,11 +261,11 @@ function route_ai_home_editor(): void {
   ]));
 
   try {
-    $parsed = parse_ai_json(gemini([['role' => 'user', 'parts' => $parts($prompt)]], ['responseMimeType' => 'application/json', 'temperature' => 0.1]));
+    $parsed = parse_ai_json(ai_generate([['role' => 'user', 'parts' => $parts($prompt)]], ['responseMimeType' => 'application/json', 'temperature' => 0.1]));
   } catch (Throwable $first) {
     try {
       $retry = $prompt . "\n\nIMPORTANT RETRY:\nYour previous output was not valid JSON. Return ONLY one valid JSON object.\nDo not use markdown fences. Do not add commentary before or after the object.\nUse exactly these top-level keys:\nmessage, needsClarification, config, createdPages, deletedPages, pageUpdates, navigationConfig, settings, bannerAds, offers, projects, properties, realtors, cmsBlogs, trainingBlogs, mediaLibrary, clubCardsConfig, knowledgeHubConfig, customServiceDetails.\nIf no value changes, use an empty array/object or null as appropriate.";
-      $parsed = parse_ai_json(gemini([['role' => 'user', 'parts' => $parts($retry)]], ['responseMimeType' => 'application/json', 'temperature' => 0]));
+      $parsed = parse_ai_json(ai_generate([['role' => 'user', 'parts' => $parts($retry)]], ['responseMimeType' => 'application/json', 'temperature' => 0]));
     } catch (Throwable $e) {
       respond(422, ['configured' => true, 'error' => 'AI returned an invalid response. Please try the same command again.', 'details' => $e->getMessage()]);
     }
