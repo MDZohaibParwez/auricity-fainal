@@ -474,7 +474,7 @@ export const ThemeCustomizerPanel: React.FC = () => {
                 }}
               >
                 <div className="relative aspect-16/9 bg-slate-200 overflow-hidden">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&auto=format&fit=crop&q=60"
                     alt="Mock"
                     className="w-full h-full object-cover"

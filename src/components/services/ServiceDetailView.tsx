@@ -234,7 +234,7 @@ export const ServiceDetailView: React.FC = () => {
           </div>
 
           <div className="aspect-[16/9] md:aspect-[21/9] w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 relative group shadow-inner">
-            <img
+            <img loading="lazy" decoding="async"
               src={activePhoto}
               alt={service.title}
               className="w-full h-full object-cover transition-all duration-300"
@@ -256,7 +256,7 @@ export const ServiceDetailView: React.FC = () => {
                     : 'border-transparent opacity-60 hover:opacity-100'
                 }`}
               >
-                <img src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               </button>
             ))}
           </div>
@@ -598,7 +598,7 @@ export const ServiceDetailView: React.FC = () => {
                 className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
               >
                 <div className="aspect-[16/9] w-full relative overflow-hidden bg-slate-100">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={rel.heroImage}
                     alt={rel.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

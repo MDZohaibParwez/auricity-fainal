@@ -338,7 +338,7 @@ export const SiteWideSettingsManager: React.FC = () => {
                 {/* Banner Thumbnail & Info */}
                 <div className="flex items-center gap-4 flex-1">
                   <div className="w-28 h-18 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 relative aspect-video">
-                    <img src={ad.image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img loading="lazy" decoding="async" src={ad.image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-bold text-white">
                       #{idx + 1}
                     </span>

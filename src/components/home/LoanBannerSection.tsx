@@ -162,7 +162,7 @@ export const LoanBannerSection: React.FC<LoanBannerSectionProps> = ({
                   title={`${bank.name} - Home Loans from ${bank.rate}`}
                 >
                   {bank.logo ? (
-                    <img src={bank.logo} alt={bank.name} className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-lg border border-slate-200 object-contain" referrerPolicy="no-referrer" />
+                    <img loading="lazy" decoding="async" src={bank.logo} alt={bank.name} className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-lg border border-slate-200 object-contain" referrerPolicy="no-referrer" />
                   ) : (
                     <span className={`flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg ${bank.color || 'bg-blue-800'} text-[9px] sm:text-[10px] font-black text-white`}>{bank.code.slice(0, 4)}</span>
                   )}

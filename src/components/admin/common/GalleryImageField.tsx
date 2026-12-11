@@ -75,7 +75,7 @@ export const GalleryImageField: React.FC<FieldProps> = ({
       {label && <span className="block text-xs font-bold text-slate-700">{label}</span>}
       <div className={`relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center ${previewClassName}`}>
         {value ? (
-          <img src={value} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+          <img loading="lazy" decoding="async" src={value} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="flex flex-col items-center gap-1 text-slate-400 hover:text-[#1E4FA8] cursor-pointer p-4">
             <ImagePlus className="w-7 h-7" />

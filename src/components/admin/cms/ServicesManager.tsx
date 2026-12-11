@@ -392,7 +392,7 @@ export const ServicesManager: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {galleryPhotos.map((url, idx) => (
                   <div key={idx} className="relative group rounded-xl overflow-hidden aspect-4/3 bg-slate-100 border border-slate-200">
-                    <img src={url} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={url} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}

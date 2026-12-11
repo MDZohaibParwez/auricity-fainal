@@ -354,7 +354,7 @@ export const ProjectsManager: React.FC = () => {
               >
                 {/* Photo & Badges */}
                 <div className="relative aspect-16/10 w-full bg-slate-100 overflow-hidden">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={cover}
                     alt={project.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -775,7 +775,7 @@ export const ProjectsManager: React.FC = () => {
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mt-3">
                       {form.images?.map((url, idx) => (
                         <div key={idx} className="relative aspect-4/3 rounded-xl overflow-hidden border border-slate-200 group">
-                          <img src={url} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
+                          <img loading="lazy" decoding="async" src={url} alt={`Gallery ${idx}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
                             onClick={() => handleRemoveGalleryImage(idx)}

@@ -188,7 +188,7 @@ export const PropertyDetailView: React.FC = () => {
     <div className="bg-[var(--surface-secondary)] min-h-screen pb-16 transition-colors">
       
       {/* 1. BREADCRUMB & BACK NAVIGATION BAR */}
-      <div className="bg-white border-b border-[#E5DEC9] sticky top-20 sm:top-16 z-30 shadow-2xs">
+      <div className="bg-white border-b border-[#E5DEC9] relative md:sticky md:top-16 z-30 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
           
           <div className="flex items-center space-x-2 text-xs text-slate-600 truncate">
@@ -315,10 +315,12 @@ export const PropertyDetailView: React.FC = () => {
         >
           {/* Media Category Selector Tabs */}
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
-            <div className="flex items-center space-x-1.5 sm:space-x-2">
+            {/* Swipe sideways on phones to see every tab */}
+            <div className="relative min-w-0 max-w-full flex-1 sm:flex-none">
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar snap-x touch-pan-x pr-8 sm:pr-0" style={{ WebkitOverflowScrolling: 'touch' }}>
               <button
                 onClick={() => setActiveMediaTab('photos')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 cursor-pointer ${
                   activeMediaTab === 'photos'
                     ? 'bg-[#1E4FA8] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -329,19 +331,21 @@ export const PropertyDetailView: React.FC = () => {
 
               <button
                 onClick={() => hasFloorPlan && setActiveMediaTab('blueprint')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasFloorPlan ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
+                disabled={!hasFloorPlan}
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasFloorPlan ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
                   activeMediaTab === 'blueprint'
                     ? 'bg-[#1E4FA8] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-amber-300" />
-                <span>{hasFloorPlan ? 'Blueprint & Floor Plan' : 'Floor Plan Unavailable'}</span>
+                <span>{hasFloorPlan ? 'Floor Plan' : 'Floor Plan Unavailable'}</span>
               </button>
 
               <button
                 onClick={() => hasVideo && setActiveMediaTab('video')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasVideo ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
+                disabled={!hasVideo}
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasVideo ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
                   activeMediaTab === 'video'
                     ? 'bg-[#1E4FA8] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -353,7 +357,8 @@ export const PropertyDetailView: React.FC = () => {
 
               <button
                 onClick={() => hasShorts && setActiveMediaTab('shorts')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasShorts ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
+                disabled={!hasShorts}
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-black transition-all flex items-center space-x-1.5 ${!hasShorts ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${
                   activeMediaTab === 'shorts'
                     ? 'bg-[#1E4FA8] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -362,6 +367,8 @@ export const PropertyDetailView: React.FC = () => {
                 <Zap className="w-3.5 h-3.5 text-amber-400 fill-current" />
                 <span>{hasShorts ? 'Shorts (9:16)' : 'Shorts Unavailable'}</span>
               </button>
+            </div>
+            <div className="pointer-events-none absolute right-0 top-0 h-full w-8 bg-gradient-to-l from-white to-transparent sm:hidden" aria-hidden="true" />
             </div>
 
             <span className="text-xs text-slate-500 font-bold hidden sm:inline">
@@ -375,7 +382,7 @@ export const PropertyDetailView: React.FC = () => {
               {/* Active Hero Image with Next/Prev Controls */}
               <div className="relative aspect-[16/9] md:aspect-[21/9] w-full rounded-2xl overflow-hidden bg-slate-950 group shadow-inner">
                 {/* Blurred copy fills the frame so any photo shape shows whole, uncut */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={fullGallery[activePhotoIdx]}
                   alt=""
                   aria-hidden="true"
@@ -441,7 +448,7 @@ export const PropertyDetailView: React.FC = () => {
                         : 'border-transparent opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                    <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     <span className="absolute bottom-0.5 right-0.5 bg-slate-950/80 text-[9px] text-white px-1 rounded font-mono">
                       {idx + 1}
                     </span>
@@ -499,7 +506,7 @@ export const PropertyDetailView: React.FC = () => {
                   className="transition-transform duration-200 ease-out origin-center cursor-grab active:cursor-grabbing max-h-full max-w-full"
                   style={{ transform: `scale(${blueprintZoom})` }}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={floorPlanImage}
                     alt="Floor plan blueprint"
                     className="max-h-[500px] w-auto object-contain rounded-lg shadow-xl"
@@ -915,7 +922,7 @@ export const PropertyDetailView: React.FC = () => {
                   className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
                 >
                   <div className="aspect-video w-full relative overflow-hidden bg-slate-100">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={simImg}
                       alt={simTitle}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -958,7 +965,7 @@ export const PropertyDetailView: React.FC = () => {
           </div>
 
           <div className="relative w-full max-w-5xl flex-1 flex items-center justify-center my-auto">
-            <img
+            <img loading="lazy" decoding="async"
               src={fullGallery[activePhotoIdx]}
               alt=""
               className="max-h-[80vh] max-w-full object-contain rounded-xl shadow-2xl"
@@ -987,7 +994,7 @@ export const PropertyDetailView: React.FC = () => {
                   activePhotoIdx === idx ? 'border-[#F2621E] scale-105' : 'border-transparent opacity-50'
                 }`}
               >
-                <img src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                <img loading="lazy" decoding="async" src={img} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               </button>
             ))}
           </div>

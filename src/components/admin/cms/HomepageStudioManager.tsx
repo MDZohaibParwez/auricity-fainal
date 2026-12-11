@@ -725,7 +725,7 @@ export const HomepageStudioManager: React.FC = () => {
             {localitiesListState.map((loc, idx) => (
               <div key={idx} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
                 <div className="h-32 bg-slate-100 relative overflow-hidden">
-                  <img src={loc.image} alt={loc.name} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={loc.image} alt={loc.name} className="w-full h-full object-cover" />
                   <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-black shadow-md">
                     {loc.growth}
                   </span>
@@ -1002,7 +1002,7 @@ export const HomepageStudioManager: React.FC = () => {
             {storiesList.map((story, idx) => (
               <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 flex flex-col justify-between">
                 <div className="flex items-start gap-4">
-                  <img src={story.photo} alt={story.buyerName} className="w-16 h-16 rounded-xl object-cover shrink-0 border" />
+                  <img loading="lazy" decoding="async" src={story.photo} alt={story.buyerName} className="w-16 h-16 rounded-xl object-cover shrink-0 border" />
                   <div className="min-w-0 flex-1">
                     <h5 className="font-black text-slate-900 text-sm">{story.buyerName}</h5>
                     <p className="text-xs text-slate-500">{story.locality}</p>

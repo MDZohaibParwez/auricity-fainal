@@ -331,7 +331,7 @@ export const BrokerKnowledgeHubView: React.FC = () => {
 
                 {selectedArticle.coverImage && (
                   <div className="rounded-2xl overflow-hidden h-72 sm:h-96 w-full bg-slate-900">
-                    <img 
+                    <img loading="lazy" decoding="async" 
                       src={selectedArticle.coverImage} 
                       alt={selectedArticle.title} 
                       className="w-full h-full object-cover"
@@ -420,7 +420,7 @@ export const BrokerKnowledgeHubView: React.FC = () => {
                       className="bg-[var(--surface)] rounded-3xl border border-[var(--border)] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer group"
                     >
                       <div className="relative h-44 bg-slate-800 overflow-hidden">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={blog.coverImage || 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=800&q=80'}
                           alt={blog.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

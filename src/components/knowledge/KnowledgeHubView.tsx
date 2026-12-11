@@ -171,7 +171,7 @@ export const KnowledgeHubView: React.FC = () => {
             </div>
 
             <div className="lg:col-span-5 relative h-64 lg:h-auto overflow-hidden bg-slate-800">
-              <img
+              <img loading="lazy" decoding="async"
                 src={featuredArticle.coverImage}
                 alt={featuredArticle.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
@@ -200,7 +200,7 @@ export const KnowledgeHubView: React.FC = () => {
                 className="bg-[var(--surface)] rounded-3xl border border-[var(--border)] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer group"
               >
                 <div className="relative h-48 bg-slate-100 overflow-hidden">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={article.coverImage}
                     alt={article.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -288,7 +288,7 @@ export const KnowledgeHubView: React.FC = () => {
 
               {readingArticle.coverImage && (
                 <div className="rounded-2xl overflow-hidden h-72 sm:h-80 w-full bg-slate-900">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={readingArticle.coverImage}
                     alt={readingArticle.title}
                     className="w-full h-full object-cover"

@@ -58,7 +58,7 @@ export const CmsImageReplacerModal: React.FC<CmsImageReplacerModalProps> = ({
         <div className="p-5 space-y-4">
           <div className="relative w-full h-48 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
             {currentImageUrl ? (
-              <img src={currentImageUrl} alt="Current" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+              <img loading="lazy" decoding="async" src={currentImageUrl} alt="Current" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
             ) : (
               <span className="text-xs font-bold text-slate-400">Abhi koi photo nahi hai</span>
             )}

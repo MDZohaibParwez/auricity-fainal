@@ -163,7 +163,7 @@ export const NewsArticlesRow: React.FC = () => {
           <div className="bg-[var(--surface)] max-w-2xl w-full rounded-3xl overflow-hidden shadow-2xl border border-[var(--border)] max-h-[90vh] flex flex-col">
             
             <div className="relative aspect-16/9 w-full bg-slate-900 overflow-hidden">
-              <img
+              <img loading="lazy" decoding="async"
                 src={selectedArticle.image}
                 alt={selectedArticle.title}
                 className="w-full h-full object-cover"

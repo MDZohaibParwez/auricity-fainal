@@ -320,7 +320,7 @@ export const RealtorsClubCardsManager: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center space-x-3">
                         <div className="relative">
-                          <img
+                          <img loading="lazy" decoding="async"
                             src={r.avatar}
                             alt={r.name}
                             className="w-11 h-11 rounded-xl object-cover border border-[var(--border)] shadow-2xs"

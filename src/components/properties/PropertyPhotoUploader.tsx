@@ -200,7 +200,7 @@ export const PropertyPhotoUploader: React.FC<PropertyPhotoUploaderProps> = ({
                   key={`${imgUrl.slice(0, 30)}-${index}`}
                   className="relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3] shadow-xs"
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={imgUrl}
                     alt={`Property photo ${index + 1}`}
                     className="w-full h-full object-cover"

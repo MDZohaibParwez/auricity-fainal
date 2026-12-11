@@ -409,7 +409,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                   <div>
                     {/* Image Header with Badges */}
                     <div className="relative h-44 bg-slate-100 overflow-hidden group">
-                      <img 
+                      <img loading="lazy" decoding="async" 
                         src={mainImg} 
                         alt={property.title} 
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
@@ -897,7 +897,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {(form.images || []).map((img, idx) => (
                     <div key={idx} className="relative h-24 rounded-xl overflow-hidden border border-slate-200 group">
-                      <img src={img} alt="Property" className="w-full h-full object-cover" />
+                      <img loading="lazy" decoding="async" src={img} alt="Property" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(idx)}

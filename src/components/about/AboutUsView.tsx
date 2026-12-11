@@ -106,7 +106,7 @@ export const AboutUsView: React.FC = () => {
           
           {/* Owner Photo (Circular crop, centered) */}
           <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden border-4 border-white shadow-xl bg-slate-100 ring-2 ring-[#1E4FA8]/15 flex items-center justify-center">
-            <img
+            <img loading="lazy" decoding="async"
               src={ownerPhoto}
               alt={ownerName}
               onError={(e) => {

@@ -180,7 +180,7 @@ export const RealtorsDirectoryView: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-start space-x-4">
                       <div className="relative shrink-0">
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={realtor.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80'}
                           alt={realtor.name}
                           className="w-16 h-16 rounded-2xl object-cover border-2 border-[var(--border)] shadow-xs"
@@ -341,7 +341,7 @@ export const RealtorsDirectoryView: React.FC = () => {
               
               <div className="flex items-start justify-between">
                 <div className="flex items-center space-x-3">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={contactModalRealtor.avatar}
                     alt={contactModalRealtor.name}
                     className="w-14 h-14 rounded-2xl object-cover border-2 border-[#1E4FA8]"
