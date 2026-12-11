@@ -35,7 +35,8 @@ if ($route === 'GET /health') {
     'storage' => 'mysql', 'db' => $db, 'hasGeminiKey' => gemini_key() !== '', 'aiProviders' => ai_provider_names(), 'storagePersistent' => true,
     // true when the login header reaches PHP (send any value to test the server setup)
     'authHeaderSeen' => ($_SERVER['HTTP_X_AURICITY_AUTH'] ?? '') !== '',
-    'uploadLimit' => ini_get('post_max_size')]);
+    'uploadLimit' => ini_get('post_max_size')]
+    + ((($_GET['ai'] ?? '') === '1') ? ['aiCheck' => ai_live_check()] : []));
 }
 
 // ---- store ------------------------------------------------------------------
