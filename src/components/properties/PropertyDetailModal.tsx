@@ -332,7 +332,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               <span className="text-[11px] text-[#64748B] font-semibold uppercase">Facing / Vastu</span>
               <p className="text-base font-black text-[#0F172A] mt-1 flex items-center justify-center space-x-1">
                 <Compass className="w-4 h-4 text-[#1E4FA8]" />
-                <span>{property.facing || 'East Facing'}</span>
+                <span>{property.facing || '—'}</span>
               </p>
             </div>
           </div>
@@ -354,7 +354,8 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
             </div>
           </div>
 
-          {/* Amenities Badges Grid */}
+          {/* Amenities Badges Grid (only when the listing has amenities) */}
+          {Array.isArray(property.amenities) && property.amenities.length > 0 && (
           <div className="space-y-3">
             <h3 className="text-sm font-black uppercase tracking-wider text-[#0F172A]">
               Society & Flat Amenities
@@ -371,6 +372,8 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               ))}
             </div>
           </div>
+          )}
+
 
           {/* Interactive EMI Calculator Section */}
           <div className="p-6 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 rounded-3xl border border-[#E2E8F0] space-y-4">

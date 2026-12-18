@@ -97,7 +97,7 @@ export const ProjectsSection: React.FC = () => {
             </div>
 
             <button
-              onClick={() => setActiveView('properties')}
+              onClick={() => setActiveView('projects')}
               className="inline-flex items-center space-x-1 text-xs font-black text-[var(--primary)] hover:text-[var(--secondary)] transition-colors cursor-pointer group"
             >
               <span>View All</span>
@@ -108,7 +108,8 @@ export const ProjectsSection: React.FC = () => {
 
         {/* Main Projects Directory Grid (Full Width) */}
         <div className="w-full space-y-4">
-          <div className="grid grid-rows-2 grid-flow-col auto-cols-[minmax(180px,1fr)] sm:auto-cols-[minmax(260px,1fr)] lg:auto-cols-[minmax(280px,1fr)] gap-2.5 sm:gap-4 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--primary)]/40 scrollbar-track-[var(--surface-secondary)] snap-x snap-mandatory pb-2">
+          {/* Card width is capped so 1-3 projects stay normal card size on laptops (they used to stretch to full width). Two rows only when there are enough projects. */}
+          <div className={`grid ${filteredProjects.length > 3 ? 'grid-rows-2' : 'grid-rows-1'} grid-flow-col auto-cols-[minmax(180px,240px)] sm:auto-cols-[minmax(260px,320px)] lg:auto-cols-[minmax(280px,340px)] gap-2.5 sm:gap-4 overflow-x-auto scrollbar-thin scrollbar-thumb-[var(--primary)]/40 scrollbar-track-[var(--surface-secondary)] snap-x snap-mandatory pb-2`}>
             {filteredProjects.map((project) => (
               <div
                 key={project.id}

@@ -22,6 +22,7 @@ import { ContactManager } from './ContactManager';
 import { BrokerPortal } from '../broker/BrokerPortal';
 import { ServiceProviderPortal } from '../services/ServiceProviderPortal';
 import { AffiliateManagementAdminTab } from './cms/AffiliateManagementAdminTab';
+import { LeadFormModal, BookingFormModal, LEAD_STATUS_OPTIONS, BOOKING_STATUS_OPTIONS } from './cms/LeadBookingEditors';
 import { 
   Building2, 
   Home,
@@ -99,12 +100,17 @@ interface NavGroup {
 }
 
 export const SuperAdminHub: React.FC = () => {
+  // Add / edit forms for leads and service bookings (null = closed, 'new' = add form)
+  const [leadForm, setLeadForm] = useState<any | 'new' | null>(null);
+  const [bookingForm, setBookingForm] = useState<any | 'new' | null>(null);
   const { 
     allProperties, 
     leads, 
     updateLeadStatus, 
     deleteLead, 
     serviceBookings, 
+    updateServiceBookingStatus,
+    deleteServiceBooking,
     settings, 
     updateSettings, 
     showToast,
@@ -546,7 +552,16 @@ export const SuperAdminHub: React.FC = () => {
                   </h3>
                   <p className="text-xs text-slate-500">Connect instantly with interested buyers via direct WhatsApp or phone call.</p>
                 </div>
+                <button
+                  onClick={() => setLeadForm('new')}
+                  className="px-4 py-2.5 text-xs font-black text-white bg-[#1E4FA8] hover:bg-[#163c80] rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
+                >
+                  <Plus className="w-4 h-4" /> Add Lead
+                </button>
               </div>
+              {leads.length === 0 && (
+                <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center">Abhi koi lead nahi hai. "Add Lead" se phone ya walk-in inquiry jod sakte hain.</p>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {leads.map(lead => (
@@ -564,11 +579,10 @@ export const SuperAdminHub: React.FC = () => {
                         }}
                         className="text-xs font-bold bg-white border border-slate-200 rounded-xl px-2.5 py-1"
                       >
-                        <option value="new">New Inquiry</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="site_visit_scheduled">Site Visit Scheduled</option>
-                        <option value="closed">Deal Closed</option>
-                        <option value="lost">Lost</option>
+                        {LEAD_STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        {lead.status && !LEAD_STATUS_OPTIONS.some(o => o.value === lead.status) && (
+                          <option value={lead.status}>{lead.status}</option>
+                        )}
                       </select>
                     </div>
 
@@ -591,17 +605,25 @@ export const SuperAdminHub: React.FC = () => {
                       >
                         <PhoneCall className="w-3.5 h-3.5" /> WhatsApp Buyer
                       </a>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Delete the inquiry from "${lead.name}"?`)) {
-                            deleteLead(lead.id);
-                            showToast('Lead deleted', 'info');
-                          }
-                        }}
-                        className="text-rose-600 hover:text-rose-800 text-xs font-bold"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => setLeadForm(lead)}
+                          className="text-[#1E4FA8] hover:text-[#163c80] text-xs font-bold"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Delete the inquiry from "${lead.name}"?`)) {
+                              deleteLead(lead.id);
+                              showToast('Lead deleted', 'info');
+                            }
+                          }}
+                          className="text-rose-600 hover:text-rose-800 text-xs font-bold"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -612,9 +634,20 @@ export const SuperAdminHub: React.FC = () => {
           {/* TAB 8: SERVICE BOOKINGS */}
           {activeTab === 'bookings' && (
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-4">
-              <h3 className="font-black text-lg text-slate-900">
-                Doorstep Service Orders ({serviceBookings.length})
-              </h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-black text-lg text-slate-900">
+                  Doorstep Service Orders ({serviceBookings.length})
+                </h3>
+                <button
+                  onClick={() => setBookingForm('new')}
+                  className="px-4 py-2.5 text-xs font-black text-white bg-[#1E4FA8] hover:bg-[#163c80] rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
+                >
+                  <Plus className="w-4 h-4" /> Add Booking
+                </button>
+              </div>
+              {serviceBookings.length === 0 && (
+                <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center">Abhi koi booking nahi hai. "Add Booking" se phone ya walk-in order jod sakte hain.</p>
+              )}
               <div className="space-y-3">
                 {serviceBookings.map(b => (
                   <div key={b.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
@@ -623,14 +656,30 @@ export const SuperAdminHub: React.FC = () => {
                       <p className="text-slate-500">Customer: <b>{b.userName}</b> • Phone: <b className="font-mono text-blue-600">{b.userPhone}</b></p>
                       <p className="text-slate-400 text-[11px]">Locality: {b.locality} • Date: {b.date}{b.timeSlot ? ` (${b.timeSlot})` : ''}</p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs shrink-0">
-                      {b.status}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={b.status}
+                        onChange={e => b.id && updateServiceBookingStatus(b.id, e.target.value as any)}
+                        className="text-xs font-bold bg-white border border-slate-200 rounded-xl px-2.5 py-1"
+                      >
+                        {BOOKING_STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                      <button onClick={() => setBookingForm(b)} className="text-[#1E4FA8] hover:text-[#163c80] text-xs font-bold px-1">Edit</button>
+                      <button
+                        onClick={() => { if (b.id && confirm(`Delete the booking of "${b.userName}"?`)) deleteServiceBooking(b.id); }}
+                        className="text-rose-600 hover:text-rose-800 text-xs font-bold px-1"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
+
+          {leadForm && <LeadFormModal lead={leadForm === 'new' ? null : leadForm} onClose={() => setLeadForm(null)} />}
+          {bookingForm && <BookingFormModal booking={bookingForm === 'new' ? null : bookingForm} onClose={() => setBookingForm(null)} />}
 
           {/* TAB: AFFILIATE PARTNERS & REFERRAL DESK */}
           {activeTab === 'affiliates_admin' && (

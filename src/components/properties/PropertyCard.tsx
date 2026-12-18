@@ -129,7 +129,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }
             <span className="truncate">{property.locality}, Sambhajinagar</span>
           </div>
           <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-black/60 text-[8px] sm:text-[10px] uppercase font-bold tracking-wider backdrop-blur-xs">
-            {listingType === 'sale' ? 'For Sale' : listingType === 'rent' ? 'For Rent' : listingType === 'commercial' ? 'Commercial' : listingType === 'plots' ? 'Plot / Land' : 'PG / Co-Living'}
+            {property.listingLabel ? property.listingLabel : listingType === 'sale' ? 'For Sale' : listingType === 'rent' ? 'For Rent' : listingType === 'commercial' ? 'Commercial' : listingType === 'plots' ? 'Plot / Land' : 'PG / Co-Living'}
           </span>
         </div>
       </div>

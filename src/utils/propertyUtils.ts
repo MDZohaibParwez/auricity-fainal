@@ -80,7 +80,7 @@ export function normalizeProperty(p: Partial<Property> & Record<string, any>): P
   const bathroomsVal = Number(p.bathrooms ?? 2);
   const balconiesVal = Number(p.balconies ?? 1);
   const furnishingVal = p.furnishing || p.furnishedStatus || 'Semi-Furnished';
-  const facingVal = p.facing || 'East';
+  const facingVal = p.facing || ''; // no made-up facing: shown only when the admin sets it
   const possessionVal = p.possession || p.possessionDate || (p.readyToMove ? 'Ready to Move' : 'Under Construction');
   const contactName = p.contactPerson?.name || p.ownerContact?.name || 'Auricity Property Advisor';
   const contactPhone = p.contactPerson?.phone || p.ownerContact?.phone || '+91 8010506030';
@@ -91,16 +91,16 @@ export function normalizeProperty(p: Partial<Property> & Record<string, any>): P
       : `₹ ${(priceVal / 100000).toFixed(2)} Lakhs`
   );
 
-  const imagesList = Array.isArray(p.images) && p.images.length > 0
-    ? p.images
-    : [
-        'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'
-      ];
+  // Only the admin's own photos and amenities are kept; demo photos / amenities
+  // are never added to a listing (cards and pages show their own placeholder).
+  const imagesList = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+  const amenitiesList = Array.isArray(p.amenities) ? p.amenities.filter(Boolean) : [];
 
-  const amenitiesList = Array.isArray(p.amenities) && p.amenities.length > 0
-    ? p.amenities
-    : ['24/7 Security', 'Covered Parking', 'Water Supply', 'Power Backup'];
+  // A listing nature typed by the admin (e.g. "Lease") is kept as the label,
+  // while listingType stays one of the canonical values used by the filters.
+  const rawListing = String(p.listingType ?? '').trim();
+  const isCanonicalListing = ['sale', 'rent', 'pg', 'commercial', 'plots'].includes(rawListing.toLowerCase());
+  const listingLabelVal = p.listingLabel || (rawListing && !isCanonicalListing ? rawListing : undefined);
 
   return {
     // Keep every field the listing already has (approval status, published,
@@ -115,6 +115,7 @@ export function normalizeProperty(p: Partial<Property> & Record<string, any>): P
     propertyType: p.propertyType || p.type || 'Apartment',
     type: p.propertyType || p.type || 'Apartment',
     listingType: normalizeListingType(p.listingType),
+    listingLabel: listingLabelVal,
     locality: p.locality || 'CIDCO N-1 to N-4',
     address: p.address || p.locality || 'Chhatrapati Sambhajinagar',
     city: p.city || 'Chhatrapati Sambhajinagar',

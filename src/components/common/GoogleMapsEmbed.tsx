@@ -12,6 +12,8 @@ interface GoogleMapsEmbedProps {
   className?: string;
   height?: string;
   showCardHeader?: boolean;
+  /** Optional Google Maps link set by the admin; "Get Directions" opens it. */
+  directionsUrl?: string;
 }
 
 export const GoogleMapsEmbed: React.FC<GoogleMapsEmbedProps> = ({
@@ -22,6 +24,7 @@ export const GoogleMapsEmbed: React.FC<GoogleMapsEmbedProps> = ({
   className = '',
   height = '360px',
   showCardHeader = true,
+  directionsUrl,
 }) => {
   const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY;
 
@@ -48,8 +51,9 @@ export const GoogleMapsEmbed: React.FC<GoogleMapsEmbedProps> = ({
 
   // External Google Maps directions URL with mandatory attribution
   const externalMapsUrl = useMemo(() => {
+    if (directionsUrl) return directionsUrl;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryParam)}&utm_campaign=gmp_mcp_codeassist_v1_aistudio`;
-  }, [queryParam]);
+  }, [queryParam, directionsUrl]);
 
   return (
     <div className={`bg-white rounded-2xl border border-[#E2DAC6] overflow-hidden shadow-xs ${className}`}>

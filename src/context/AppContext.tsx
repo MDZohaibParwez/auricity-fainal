@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { fetchStore, pushStore, deletePropertyFromStore, authHeaders, getAuthToken, setAuthToken, isAdminSignedIn, postJson, resetStoreMemory, lastStoreError } from '../utils/apiStore';
 import { 
   Property, 
@@ -27,7 +27,6 @@ import {
   ContactMessage, ContactMessageStatus, ContactPageConfig
 } from '../types';
 import { 
-  INITIAL_PROJECTS,
   INITIAL_OFFERS,
   INITIAL_TRAINING_BLOGS,
   INITIAL_REALTORS,
@@ -231,6 +230,7 @@ interface AppContextType {
   leads: Lead[];
   addLead: (lead: NewLeadInput) => void;
   updateLeadStatus: (leadId: string, status: Lead['status']) => void;
+  updateLead: (leadId: string, updates: Partial<Lead>) => void;
   deleteLead: (leadId: string) => void;
 
   // Service Provider Registrations
@@ -241,7 +241,8 @@ interface AppContextType {
 
   // Service Bookings
   serviceBookings: ServiceBookingRecord[];
-  addServiceBooking: (booking: ServiceBookingRecord) => void;
+  addServiceBooking: (booking: ServiceBookingRecord, opts?: { silent?: boolean }) => void;
+  updateServiceBooking: (id: string, updates: Partial<ServiceBookingRecord>) => void;
   updateServiceBookingStatus: (id: string, status: 'new' | 'contacted' | 'in_progress' | 'completed' | 'cancelled', notes?: string) => void;
   deleteServiceBooking: (id: string) => void;
 
@@ -421,33 +422,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [searchParams, setSearchParams] = useState<PropertyFilterParams>({});
-  const [localitiesList] = useState<string[]>(LOCALITIES);
 
   // Properties are authoritative in Neon. Start empty and hydrate from the
   // API; never merge browser storage or bundled demo fixtures into listings.
   const [allProperties, setAllProperties] = useState<Property[]>([]);
 
+  // Projects come from the website server. The browser copy is used only until
+  // the server answers; bundled demo projects are never mixed in (they used to
+  // flash on the homepage before the real list loaded).
   const [projects, setProjects] = useState<Project[]>(() => {
-    const dedupe = (items: Project[]) => Array.from(new Map(items.map(p => [p.id, p])).values());
     try {
       const saved = localStorage.getItem('auricity_projects');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const parsedMap = new Map(parsed.map((p: any) => [p.id, p]));
-          const combined = INITIAL_PROJECTS.map(s => parsedMap.get(s.id) || s);
-          parsed.forEach((p: any) => {
-            if (!INITIAL_PROJECTS.some(s => s.id === p.id)) {
-              combined.push(p);
-            }
-          });
-          return dedupe(combined);
-        }
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (Array.isArray(parsed)) {
+        return Array.from(new Map(parsed.filter(Boolean).map((p: any) => [p.id, p])).values()) as Project[];
       }
-      return INITIAL_PROJECTS;
-    } catch {
-      return INITIAL_PROJECTS;
-    }
+    } catch { /* ignore broken browser copy */ }
+    return [];
   });
 
   const [offers, setOffers] = useState<OfferItem[]>(() => {
@@ -1108,6 +1099,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   };
 
+  // Locality list = preset localities + any locality the admin typed on a property or project.
+  const localitiesList = useMemo(() => {
+    const seen = new Set(LOCALITIES.map(l => l.toLowerCase()));
+    const extra: string[] = [];
+    [...allProperties.map(p => p.locality), ...projects.map(p => p.locality)].forEach(l => {
+      const name = String(l || '').trim();
+      if (name && !seen.has(name.toLowerCase())) { seen.add(name.toLowerCase()); extra.push(name); }
+    });
+    return extra.length ? [...LOCALITIES, ...extra.sort()] : LOCALITIES;
+  }, [allProperties, projects]);
+
   // Projects Actions
   const addProject = (project: Project) => {
     setProjects(prev => [project, ...prev]);
@@ -1370,6 +1372,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status } : l));
   };
 
+  const updateLead = (leadId: string, updates: Partial<Lead>) => {
+    setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...updates, id: l.id, updatedAt: new Date().toISOString() } : l));
+  };
+
   const deleteLead = (leadId: string) => {
     setLeads(prev => prev.filter(l => l.id !== leadId));
   };
@@ -1502,7 +1508,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setServiceProviderRegistrations(prev => prev.filter(item => item.id !== id));
   };
 
-  const addServiceBooking = (booking: ServiceBookingRecord) => {
+  const addServiceBooking = (booking: ServiceBookingRecord, opts?: { silent?: boolean }) => {
     const newBooking: ServiceBookingRecord = {
       ...booking,
       id: `bk-${Date.now()}`,
@@ -1510,7 +1516,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString()
     };
     setServiceBookings(prev => [newBooking, ...prev]);
-    showToast('Service request submitted! Auricity team will contact you shortly.', 'success');
+    if (!opts?.silent) showToast('Service request submitted! Auricity team will contact you shortly.', 'success');
+  };
+
+  const updateServiceBooking = (id: string, updates: Partial<ServiceBookingRecord>) => {
+    setServiceBookings(prev => prev.map(bk => bk.id === id ? { ...bk, ...updates, id: bk.id } : bk));
   };
 
   const updateServiceBookingStatus = (id: string, status: 'new' | 'contacted' | 'in_progress' | 'completed' | 'cancelled', notes?: string) => {
@@ -1736,6 +1746,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         leads,
         addLead,
         updateLeadStatus,
+        updateLead,
         deleteLead,
         selectedPropertyId,
         setSelectedPropertyId,
@@ -1756,6 +1767,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteServiceProviderRegistration,
         serviceBookings,
         addServiceBooking,
+        updateServiceBooking,
         updateServiceBookingStatus,
         deleteServiceBooking,
         settings,
