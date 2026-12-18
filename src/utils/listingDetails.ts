@@ -20,7 +20,15 @@ export const hasValue = (v: unknown): boolean => {
  */
 export const coordsFromMapLink = (link?: string): { lat: number; lng: number } | null => {
   if (!link) return null;
-  const text = decodeURIComponent(String(link));
+  let text = String(link).trim();
+  try { text = decodeURIComponent(text); } catch { /* keep as typed */ }
+  // Plain "19.8762, 75.3433" typed by the admin
+  const plain = /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(text);
+  if (plain) {
+    const lat = Number(plain[1]);
+    const lng = Number(plain[2]);
+    if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+  }
   const patterns = [
     /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, // exact pin inside place links
     /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,

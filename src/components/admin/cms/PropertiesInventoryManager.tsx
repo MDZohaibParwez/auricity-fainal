@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
 import { AmenitiesPicker } from '../common/AmenitiesPicker';
+import { SelectWithCustom } from '../common/SelectWithCustom';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { 
@@ -145,10 +146,7 @@ export const PropertiesInventoryManager: React.FC = () => {
       approvalStatus: 'approved',
       category: 'Residential',
       status: 'Active',
-      images: [
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
-        'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80'
-      ],
+      images: [], // no demo photos: only what the admin uploads
       amenities: [],
       ownerContact: {
         name: 'Property Owner',
@@ -417,7 +415,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                             ? 'bg-emerald-600 text-white'
                             : 'bg-purple-600 text-white'
                         }`}>
-                          {property.listingType}
+                          {property.listingLabel || property.listingType}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold backdrop-blur-sm">
                           {property.propertyType}
@@ -613,33 +611,39 @@ export const PropertiesInventoryManager: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-black text-slate-700">Listing Nature</label>
-                    <select
-                      value={form.listingType || 'sale'}
-                      onChange={e => setForm({ ...form, listingType: e.target.value as ListingType })}
+                    <SelectWithCustom
+                      value={form.listingLabel || form.listingType || 'sale'}
+                      onChange={v => setForm(prev => (['sale', 'rent', 'commercial', 'pg'].includes(v)
+                        ? { ...prev, listingType: v as ListingType, listingLabel: undefined }
+                        : { ...prev, listingType: v as ListingType, listingLabel: v }))}
+                      options={[
+                        { value: 'sale', label: 'For Sale (Buy)' },
+                        { value: 'rent', label: 'For Rent' },
+                        { value: 'commercial', label: 'Commercial' },
+                        { value: 'pg', label: 'PG / Co-Living' },
+                      ]}
+                      placeholder="e.g. Lease, Resale, Joint Venture"
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
-                    >
-                      <option value="sale">For Sale (Buy)</option>
-                      <option value="rent">For Rent</option>
-                      <option value="commercial">Commercial</option>
-                      <option value="pg">PG / Co-Living</option>
-                    </select>
+                    />
                   </div>
 
                   <div>
                     <label className="block text-xs font-black text-slate-700">Property Category</label>
-                    <select
+                    <SelectWithCustom
                       value={form.propertyType || 'Apartment'}
-                      onChange={e => setForm({ ...form, propertyType: e.target.value as PropertyType })}
+                      onChange={v => setForm(prev => ({ ...prev, propertyType: v as PropertyType }))}
+                      options={[
+                        { value: 'Apartment', label: 'Apartment / Flat' },
+                        { value: 'Independent House', label: 'Independent House' },
+                        { value: 'Villa', label: 'Villa / Row House' },
+                        { value: 'Plot', label: 'NA / Collector Plot' },
+                        { value: 'Commercial Space', label: 'Commercial Space / Office' },
+                        { value: 'Shop', label: 'Shop / Retail Store' },
+                        { value: 'Penthouse', label: 'Penthouse' },
+                      ]}
+                      placeholder="e.g. Bungalow, Farm House, Warehouse"
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
-                    >
-                      <option value="Apartment">Apartment / Flat</option>
-                      <option value="Independent House">Independent House</option>
-                      <option value="Villa">Villa / Row House</option>
-                      <option value="Plot">NA / Collector Plot</option>
-                      <option value="Commercial Space">Commercial Space / Office</option>
-                      <option value="Shop">Shop / Retail Store</option>
-                      <option value="Penthouse">Penthouse</option>
-                    </select>
+                    />
                   </div>
 
                   <div>
@@ -672,15 +676,14 @@ export const PropertiesInventoryManager: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-black text-slate-700">Locality *</label>
-                    <select
+                    <SelectWithCustom
                       value={form.locality || localitiesList[0]}
-                      onChange={e => setForm({ ...form, locality: e.target.value })}
+                      onChange={v => setForm(prev => ({ ...prev, locality: v }))}
+                      options={localitiesList}
+                      customLabel="✏️ Other locality (type your own)"
+                      placeholder="e.g. Bajaj Nagar, Waluj"
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
-                    >
-                      {localitiesList.map(loc => (
-                        <option key={loc} value={loc}>{loc}</option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   <div className="sm:col-span-2">
@@ -696,12 +699,12 @@ export const PropertiesInventoryManager: React.FC = () => {
                   </div>
 
                   <div className="sm:col-span-3">
-                    <label className="block text-xs font-black text-slate-700">Google Maps Location Link (optional)</label>
+                    <label className="block text-xs font-black text-slate-700">Google Maps Link ya Lat, Lng (optional)</label>
                     <input
-                      type="url"
+                      type="text"
                       value={form.mapLink || ''}
                       onChange={e => setForm({ ...form, mapLink: e.target.value })}
-                      placeholder="https://maps.google.com/... (Google Maps se Share > Copy link)"
+                      placeholder="Google Maps link (Share > Copy link) ya Lat, Lng jaise 19.8762, 75.3433"
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>

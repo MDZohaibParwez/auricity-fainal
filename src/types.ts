@@ -151,6 +151,7 @@ export interface Property {
   bhk?: number;
   facing?: string;
   mapLink?: string; // Google Maps link pasted by admin (optional)
+  listingLabel?: string; // admin's own listing nature text, e.g. "Lease"
   isFeatured?: boolean;
   floor?: number;
   floorPlanUrl?: string;

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GalleryImageField, GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { AmenitiesPicker } from '../common/AmenitiesPicker';
+import { SelectWithCustom } from '../common/SelectWithCustom';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -115,9 +116,7 @@ export const ProjectsManager: React.FC = () => {
       minPrice: 5000000,
       maxPrice: 12500000,
       configurations: ['2 BHK', '3 BHK'],
-      images: [
-        'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'
-      ],
+      images: [], // no demo photo: only what the admin uploads
       // New projects start empty: nothing shows on the website unless the admin fills it in.
       description: '',
       amenities: [],
@@ -180,9 +179,7 @@ export const ProjectsManager: React.FC = () => {
       configurations: Array.isArray(form.configurations) && form.configurations.length > 0 
         ? form.configurations 
         : ['2 BHK', '3 BHK'],
-      images: Array.isArray(form.images) && form.images.length > 0 
-        ? form.images 
-        : ['https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'],
+      images: Array.isArray(form.images) ? form.images.filter(Boolean) : [],
       description: form.description || '',
       amenities: Array.isArray(form.amenities) ? form.amenities : [],
       status: form.status || 'Under Construction',
@@ -480,8 +477,8 @@ export const ProjectsManager: React.FC = () => {
 
       {/* Add / Edit Project Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-xs overflow-y-auto animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden my-auto">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm overflow-y-auto animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-4xl w-full border border-slate-200 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden my-auto">
             
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -597,15 +594,14 @@ export const ProjectsManager: React.FC = () => {
                       <label className="block text-xs font-black text-slate-700 mb-1">
                         Locality *
                       </label>
-                      <select
-                        value={form.locality || 'CIDCO'}
-                        onChange={e => setForm({ ...form, locality: e.target.value })}
+                      <SelectWithCustom
+                        value={form.locality || localitiesList[0] || 'CIDCO'}
+                        onChange={v => setForm(f => ({ ...f, locality: v }))}
+                        options={localitiesList}
+                        customLabel="✏️ Other locality (type your own)"
+                        placeholder="e.g. Bajaj Nagar, Waluj"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8] bg-white"
-                      >
-                        {localitiesList.map(loc => (
-                          <option key={loc} value={loc}>{loc}</option>
-                        ))}
-                      </select>
+                      />
                     </div>
 
                     <div>
@@ -698,16 +694,16 @@ export const ProjectsManager: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-black text-slate-700 mb-1">
-                        Google Maps Location Link (optional)
+                        Google Maps Link ya Lat, Lng (optional)
                       </label>
                       <input
-                        type="url"
-                        placeholder="https://maps.google.com/... (Google Maps se Share > Copy link)"
+                        type="text"
+                        placeholder="Google Maps link (Share > Copy link) ya Lat, Lng jaise 19.8762, 75.3433"
                         value={form.mapLink || ''}
                         onChange={e => setForm({ ...form, mapLink: e.target.value })}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
                       />
-                      <p className="text-[10px] text-slate-500 mt-1">Link dene par "Get Directions" button seedha is location par le jayega.</p>
+                      <p className="text-[10px] text-slate-500 mt-1">Isse map ka pin aur "Get Directions" sahi jagah par aayenge. Khaali chhodoge to map address se dhoondhega.</p>
                     </div>
                   </div>
                 </div>
