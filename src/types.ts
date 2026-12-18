@@ -150,6 +150,7 @@ export interface Property {
   reraRegistered?: boolean;
   bhk?: number;
   facing?: string;
+  mapLink?: string; // Google Maps link pasted by admin (optional)
   isFeatured?: boolean;
   floor?: number;
   floorPlanUrl?: string;
@@ -197,6 +198,13 @@ export interface Project {
   featured?: boolean;
   exclusiveOffer?: string; // e.g., "0% Stamp Duty Offer for First 10 Bookings"
   amenities: string[];
+  // Optional specs shown on the public project page only when filled in admin
+  carpetAreaRange?: string; // e.g. "650 - 1,050 Sq.Ft"
+  furnishing?: string;
+  facing?: string;
+  parking?: string;
+  mapLink?: string; // Google Maps link pasted by admin (optional)
+  coordinates?: { lat: number; lng: number };
   status: 'Pre-Launch' | 'Under Construction' | 'Ready to Move' | 'Newly Launched' | 'Draft' | 'under_construction' | 'ready_to_move' | 'new_launch' | string;
   developerContact?: {
     phone: string;

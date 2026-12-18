@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { GoogleMapsEmbed } from '../common/GoogleMapsEmbed';
 import { Property, Project } from '../../types';
 import { formatPriceINR } from '../../utils/propertyUtils';
+import { hasValue, coordsFromMapLink, safeMapLink } from '../../utils/listingDetails';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -44,6 +45,23 @@ import {
 } from 'lucide-react';
 
 const DEFAULT_PROPERTY_IMAGE = 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=80';
+
+// Picks a fitting icon for an amenity name the admin entered (presets or their own).
+const AMENITY_ICON_RULES: Array<[RegExp, React.ElementType]> = [
+  [/pool|swim/i, Waves],
+  [/gym|fitness|yoga|sport|badminton|court|jogging|track/i, Dumbbell],
+  [/cctv|security|guard|surveillance|gated/i, ShieldAlert],
+  [/power|backup|electric|solar/i, Zap],
+  [/garden|park|landscap|green|tree/i, TreePine],
+  [/parking|car|ev |ev$|charging/i, Car],
+  [/vastu|vaastu|facing/i, Compass],
+  [/lift|elevator/i, Layers],
+  [/intercom|phone/i, PhoneCall],
+  [/fire|safety/i, ShieldCheck],
+  [/club|hall|banquet|lounge|community|temple|gazebo/i, Building2],
+];
+const amenityIcon = (name: string): React.ElementType =>
+  AMENITY_ICON_RULES.find(([re]) => re.test(name))?.[1] || CheckCircle2;
 
 
 
@@ -143,11 +161,19 @@ export const PropertyDetailView: React.FC = () => {
     }, 600);
   };
 
-  // Coordinates for Google Maps
+  const itemAddress = String((item as any)?.address || '').trim();
+  const itemMapLink = String((item as any)?.mapLink || '').trim();
+
+  // Coordinates for Google Maps: admin's map link first, then saved coordinates.
+  // When only a written address is given, the map searches that address instead
+  // of dropping a pin at the locality centre.
   const coordinates = useMemo(() => {
+    const fromLink = coordsFromMapLink(itemMapLink);
+    if (fromLink) return fromLink;
     if (item && 'coordinates' in item && item.coordinates) {
       return item.coordinates;
     }
+    if (itemAddress) return undefined;
     // Reliable Sambhajinagar locality default centroids
     const loc = item?.locality || '';
     if (loc.includes('CIDCO')) return { lat: 19.8762, lng: 75.3626 };
@@ -156,16 +182,17 @@ export const PropertyDetailView: React.FC = () => {
     if (loc.includes('Shendra') || loc.includes('MIDC')) return { lat: 19.8820, lng: 75.4520 };
     if (loc.includes('Beed Bypass')) return { lat: 19.8450, lng: 75.3280 };
     return { lat: 19.8762, lng: 75.3433 };
-  }, [item]);
+  }, [item, itemAddress, itemMapLink]);
 
   // Full formatted address
   const fullAddress = useMemo(() => {
-    if ('address' in item && item.address) return item.address;
+    if (itemAddress) return itemAddress;
     return `${item?.locality || 'CIDCO'}, Chhatrapati Sambhajinagar, Maharashtra 431005`;
   }, [item]);
 
   // Similar properties or projects
   const similarItems = useMemo(() => {
+    if (!item) return [];
     if (isProject) {
       return projects.filter(p => p.id !== item.id).slice(0, 4);
     }
@@ -176,13 +203,51 @@ export const PropertyDetailView: React.FC = () => {
 
   const title = (item as any)?.title || (item as any)?.name || 'Luxury Property in Sambhajinagar';
   const priceDisplay = (item as any)?.priceDisplay || (item as any)?.priceRange || formatPriceINR((item as any)?.price || 6000000);
-  const reraNum = (item as any)?.reraNumber || (('rera' in item) ? (item as any).rera : '') || '';
+  const reraNum = (item as any)?.reraNumber || ((item && 'rera' in item) ? (item as any).rera : '') || '';
   const floorPlanImage = (item as any)?.floorPlanUrl || '';
   const videoEmbedUrl = (item as any)?.videoUrl || '';
   const shortsEmbedUrl = (item as any)?.shortsUrl || '';
   const hasFloorPlan = Boolean(floorPlanImage);
   const hasVideo = Boolean(videoEmbedUrl);
   const hasShorts = Boolean(shortsEmbedUrl);
+
+  // Key specifications: show only what was actually entered for this listing (no made-up defaults).
+  const specItems = useMemo(() => {
+    const it: any = item || {};
+    const list: Array<{ label: string; value: string; accent?: boolean; capitalize?: boolean }> = [];
+    const add = (label: string, value: unknown, opts: { accent?: boolean; capitalize?: boolean } = {}) => {
+      if (hasValue(value)) list.push({ label, value: String(value).trim(), ...opts });
+    };
+    if (isProject) {
+      add('Configuration', Array.isArray(it.configurations) ? it.configurations.filter(Boolean).join(', ') : '');
+      add('Carpet Area', it.carpetAreaRange);
+      add('Possession Status', it.possessionDate || it.completionDate, { accent: true });
+    } else {
+      const bhk = it.bhk || it.bedrooms;
+      add('Configuration', bhk ? `${bhk} BHK` : it.propertyType);
+      add('Carpet Area', Number(it.carpetArea) > 0 ? `${Number(it.carpetArea).toLocaleString('en-IN')} Sq.Ft` : '');
+      add('Possession Status', it.possessionStatus || it.possessionDate || (it.readyToMove ? 'Ready to Move' : ''), { accent: true });
+    }
+    add('Furnishing Status', String(it.furnishing || '').replace('_', ' '), { capitalize: true });
+    add('Vastu & Facing', it.facing);
+    add('Car Parking', it.parking);
+    return list;
+  }, [item, isProject]);
+
+
+  const listingAmenities: string[] = useMemo(() => {
+    const raw = (item as any)?.amenities;
+    return Array.isArray(raw) ? Array.from(new Set(raw.map((a: unknown) => String(a || '').trim()).filter(Boolean))) as string[] : [];
+  }, [item]);
+
+  // Data still loading (first visit straight to a project/property link): show a light placeholder instead of crashing.
+  if (!item) {
+    return (
+      <div className="bg-[var(--surface-secondary)] min-h-screen flex items-center justify-center text-sm font-bold text-slate-500">
+        Loading…
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[var(--surface-secondary)] min-h-screen pb-16 transition-colors">
@@ -590,103 +655,65 @@ export const PropertyDetailView: React.FC = () => {
                 <h3 className="text-lg font-black text-slate-900">Key Property Specifications</h3>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Configuration</span>
-                  <span className="text-base font-black text-slate-900">
-                    {'bhk' in item ? `${item.bhk} BHK` : ('configurations' in item ? (item as any).configurations?.join(', ') : '2, 3 BHK')}
-                  </span>
+              {specItems.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {specItems.map(spec => (
+                    <div key={spec.label} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+                      <span className="text-[11px] font-bold text-slate-400 block uppercase">{spec.label}</span>
+                      <span className={`text-base font-black ${spec.accent ? 'text-emerald-700' : 'text-slate-900'} ${spec.capitalize ? 'capitalize' : ''}`}>
+                        {spec.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Carpet Area</span>
-                  <span className="text-base font-black text-slate-900">
-                    {'carpetArea' in item ? `${(item as Property).carpetArea} Sq.Ft` : '950 - 1,450 Sq.Ft'}
-                  </span>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Possession Status</span>
-                  <span className="text-base font-black text-emerald-700">
-                    {'possessionStatus' in item ? (item as any).possessionStatus : ('possessionDate' in item ? (item as any).possessionDate : 'Ready to Move')}
-                  </span>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Furnishing Status</span>
-                  <span className="text-base font-black text-slate-900 capitalize">
-                    {'furnishing' in item ? (item as any).furnishing?.replace('_', ' ') : 'Semi-Furnished'}
-                  </span>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Vastu & Facing</span>
-                  <span className="text-base font-black text-slate-900">
-                    {'facing' in item ? (item as any).facing : 'East Facing (100% Vastu)'}
-                  </span>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 block uppercase">Car Parking</span>
-                  <span className="text-base font-black text-slate-900">
-                    {'parking' in item ? (item as any).parking : '1 Covered Car Slot'}
-                  </span>
-                </div>
-              </div>
+              )}
 
               {/* Description Paragraph */}
-              <div className="pt-2 space-y-2">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">About This Property</h4>
-                <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
-                  {item?.description || `Spectacular property situated in the heart of ${item?.locality || 'Chhatrapati Sambhajinagar'}. Designed with high-ceiling ventilation, cross-breeze airflow, premium vitrified tile flooring, and concealed electrical conduits. Just 5 minutes from educational institutes, multispeciality hospitals, and daily conveniences.`}
-                </p>
-              </div>
+              {hasValue(item?.description) ? (
+                <div className="pt-2 space-y-2">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">{isProject ? 'About This Project' : 'About This Property'}</h4>
+                  <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
+                    {item.description}
+                  </p>
+                </div>
+              ) : specItems.length === 0 ? (
+                <p className="text-sm text-slate-500">Details will be updated soon. Call or send an enquiry for full information.</p>
+              ) : null}
             </div>
 
-            {/* FACILITIES & AMENITIES LIST (Icon Grid) */}
+            {/* FACILITIES & AMENITIES LIST (Icon Grid) — only what the admin selected */}
+            {listingAmenities.length > 0 && (
             <div className="bg-white p-6 sm:p-7 rounded-3xl border border-[#E2DAC6] shadow-sm space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center space-x-2">
                   <Sparkles className="w-5 h-5 text-[#F2621E]" />
-                  <h3 className="text-lg font-black text-slate-900">Society Amenities & Facilities</h3>
+                  <h3 className="text-lg font-black text-slate-900">{isProject ? 'Society Amenities & Facilities' : 'Amenities & Facilities'}</h3>
                 </div>
                 <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                  100% Verified Amenities
+                  {listingAmenities.length} Amenities
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {[
-                  { name: 'Clubhouse & Lounge', icon: Building2 },
-                  { name: 'Rooftop Swimming Pool', icon: Waves },
-                  { name: 'Fitness Gym & Yoga Deck', icon: Dumbbell },
-                  { name: '24/7 CCTV & Security', icon: ShieldAlert },
-                  { name: '100% Power Backup', icon: Zap },
-                  { name: 'Landscaped Podium Park', icon: TreePine },
-                  { name: 'Covered EV Charging', icon: Car },
-                  { name: 'Vastu Compliant Layout', icon: Compass },
-                  { name: 'High-Speed Elevators', icon: Layers },
-                  { name: 'Rainwater Harvesting', icon: Sparkles },
-                  { name: 'Intercom Connectivity', icon: PhoneCall },
-                  { name: 'Fire Safety Equipment', icon: ShieldCheck }
-                ].map((amenity, idx) => {
-                  const Icon = amenity.icon;
+                {listingAmenities.map((amenityName, idx) => {
+                  const Icon = amenityIcon(amenityName);
                   return (
                     <div 
-                      key={idx}
+                      key={`${amenityName}-${idx}`}
                       className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center space-x-2.5 hover:bg-blue-50/50 hover:border-blue-200 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 text-[#1E4FA8] flex items-center justify-center shrink-0 shadow-2xs">
                         <Icon className="w-4 h-4 text-[#1E4FA8]" />
                       </div>
                       <span className="text-xs font-bold text-slate-800 leading-tight">
-                        {amenity.name}
+                        {amenityName}
                       </span>
                     </div>
                   );
                 })}
               </div>
             </div>
+            )}
 
             {/* LOCATION SECTION (Google Maps Embed + Landmark distances) */}
             <div className="space-y-4">
@@ -695,6 +722,7 @@ export const PropertyDetailView: React.FC = () => {
                 coordinates={coordinates}
                 title={`${title} - Location`}
                 height="380px"
+                directionsUrl={safeMapLink(itemMapLink)}
               />
 
               {/* Nearby Landmarks Distance Grid */}
@@ -892,7 +920,8 @@ export const PropertyDetailView: React.FC = () => {
 
         </div>
 
-        {/* 5. "SIMILAR PROPERTIES" / "OTHER PROJECTS" ROW */}
+        {/* 5. "SIMILAR PROPERTIES" / "OTHER PROJECTS" ROW (hidden when there is nothing else to show) */}
+        {similarItems.length > 0 && (
         <div className="space-y-4 pt-6 border-t border-slate-200">
           <div className="flex items-center justify-between">
             <div>
@@ -946,6 +975,7 @@ export const PropertyDetailView: React.FC = () => {
             })}
           </div>
         </div>
+        )}
 
       </div>
 

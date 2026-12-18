@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GalleryImageField, GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
+import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
@@ -117,13 +118,20 @@ export const ProjectsManager: React.FC = () => {
       images: [
         'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80'
       ],
-      description: 'Ultra-modern township project offering premium residences with MahaRERA approval, strategic connectivity, and world-class lifestyle amenities.',
-      amenities: ['Grand Clubhouse', 'Swimming Pool & Kids Pool', 'State-of-the-Art Gymnasium', '24/7 Multi-Tier Security'],
+      // New projects start empty: nothing shows on the website unless the admin fills it in.
+      description: '',
+      amenities: [],
       status: 'Under Construction',
       featured: true,
-      reraNumber: 'P515000' + Math.floor(10000 + Math.random() * 90000),
-      possessionDate: 'Dec 2026',
-      exclusiveOffer: 'Special 0% Stamp Duty & Spot Booking Discount'
+      reraNumber: '',
+      possessionDate: '',
+      exclusiveOffer: '',
+      address: '',
+      mapLink: '',
+      carpetAreaRange: '',
+      furnishing: '',
+      facing: '',
+      parking: ''
     });
     setActiveFormTab('basics');
     setIsModalOpen(true);
@@ -148,13 +156,14 @@ export const ProjectsManager: React.FC = () => {
     showToast(`Project "${proj.name}" ${!proj.featured ? 'marked as Featured' : 'removed from Featured'}`, 'success');
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = () => {
     if (!form.name?.trim()) {
+      setActiveFormTab('basics');
       showToast('Please enter the Project Name', 'error');
       return;
     }
     if (!form.builderName?.trim()) {
+      setActiveFormTab('basics');
       showToast('Please enter the Builder / Developer Name', 'error');
       return;
     }
@@ -183,7 +192,13 @@ export const ProjectsManager: React.FC = () => {
       exclusiveOffer: form.exclusiveOffer?.trim() || undefined,
       floorPlanUrl: form.floorPlanUrl?.trim() || undefined,
       videoUrl: form.videoUrl?.trim() || undefined,
-      brochureUrl: form.brochureUrl?.trim() || undefined
+      brochureUrl: form.brochureUrl?.trim() || undefined,
+      address: form.address?.trim() || undefined,
+      mapLink: form.mapLink?.trim() || undefined,
+      carpetAreaRange: form.carpetAreaRange?.trim() || undefined,
+      furnishing: form.furnishing?.trim() || undefined,
+      facing: form.facing?.trim() || undefined,
+      parking: form.parking?.trim() || undefined
     };
 
     if (editingProjectId) {
@@ -218,12 +233,6 @@ export const ProjectsManager: React.FC = () => {
     setForm({ ...form, configurations: updated });
   };
 
-  const handleToggleAmenity = (amenity: string) => {
-    const current = Array.isArray(form.amenities) ? [...form.amenities] : [];
-    const exists = current.includes(amenity);
-    const updated = exists ? current.filter(a => a !== amenity) : [...current, amenity];
-    setForm({ ...form, amenities: updated });
-  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200" id="projects-management-admin">
@@ -547,7 +556,8 @@ export const ProjectsManager: React.FC = () => {
             </div>
 
             {/* Form Body */}
-            <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-5">
+            {/* The form never saves by itself (Enter key / step change). Only the Publish / Update button saves. */}
+            <form onSubmit={e => e.preventDefault()} className="flex-1 overflow-y-auto p-6 space-y-5">
               
               {/* TAB 1: BASICS */}
               {activeFormTab === 'basics' && (
@@ -669,6 +679,37 @@ export const ProjectsManager: React.FC = () => {
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1 flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-[#F2621E]" />
+                        Full Project Address
+                      </label>
+                      <textarea
+                        rows={2}
+                        placeholder="e.g. Plot No. 17, Gut No. 22/P, Sun City, Opp. Orange City, Satara Parisar, Chh. Sambhajinagar - 431005"
+                        value={form.address || ''}
+                        onChange={e => setForm({ ...form, address: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Ye address project page ke title ke neeche aur map mein dikhega.</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">
+                        Google Maps Location Link (optional)
+                      </label>
+                      <input
+                        type="url"
+                        placeholder="https://maps.google.com/... (Google Maps se Share > Copy link)"
+                        value={form.mapLink || ''}
+                        onChange={e => setForm({ ...form, mapLink: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">Link dene par "Get Directions" button seedha is location par le jayega.</p>
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -740,6 +781,79 @@ export const ProjectsManager: React.FC = () => {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4">
+                    <label className="block text-xs font-black text-slate-700 mb-1">
+                      Key Specifications (website par "Key Property Specifications" mein dikhenge)
+                    </label>
+                    <p className="text-[10px] text-slate-500 mb-2">Jo field khaali chhodoge, wo website par nahi dikhega.</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Carpet Area</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 650 - 1,050 Sq.Ft"
+                          value={form.carpetAreaRange || ''}
+                          onChange={e => setForm({ ...form, carpetAreaRange: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Furnishing Status</label>
+                        <select
+                          value={form.furnishing || ''}
+                          onChange={e => setForm({ ...form, furnishing: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8] bg-white"
+                        >
+                          <option value="">— Not specified —</option>
+                          <option value="Unfurnished">Unfurnished</option>
+                          <option value="Semi-Furnished">Semi-Furnished</option>
+                          <option value="Fully Furnished">Fully Furnished</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Facing / Vastu</label>
+                        <input
+                          type="text"
+                          list="project-facing-options"
+                          placeholder="e.g. East Facing (100% Vastu)"
+                          value={form.facing || ''}
+                          onChange={e => setForm({ ...form, facing: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                        <datalist id="project-facing-options">
+                          <option value="East Facing" />
+                          <option value="West Facing" />
+                          <option value="North Facing" />
+                          <option value="South Facing" />
+                          <option value="North-East Facing" />
+                          <option value="East Facing (100% Vastu)" />
+                          <option value="Multiple Facings Available" />
+                        </datalist>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Car Parking</label>
+                        <input
+                          type="text"
+                          list="project-parking-options"
+                          placeholder="e.g. 1 Covered Car Slot"
+                          value={form.parking || ''}
+                          onChange={e => setForm({ ...form, parking: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                        <datalist id="project-parking-options">
+                          <option value="1 Covered Car Slot" />
+                          <option value="2 Covered Car Slots" />
+                          <option value="Open Parking" />
+                          <option value="Stilt Parking" />
+                          <option value="Covered + Open Parking" />
+                        </datalist>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -844,26 +958,13 @@ export const ProjectsManager: React.FC = () => {
                     <label className="block text-xs font-black text-slate-700 mb-2">
                       Project Amenities Checklist (Select all available)
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {COMMON_PROJECT_AMENITIES.map(amenity => {
-                        const isSelected = form.amenities?.includes(amenity);
-                        return (
-                          <button
-                            type="button"
-                            key={amenity}
-                            onClick={() => handleToggleAmenity(amenity)}
-                            className={`px-3 py-2 rounded-xl text-xs font-bold text-left transition-all border cursor-pointer flex items-center justify-between ${
-                              isSelected 
-                                ? 'bg-emerald-50 border-emerald-600 text-emerald-800' 
-                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                            }`}
-                          >
-                            <span>{amenity}</span>
-                            {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <AmenitiesPicker
+                      variant="project"
+                      presets={COMMON_PROJECT_AMENITIES}
+                      value={form.amenities}
+                      onChange={next => setForm(f => ({ ...f, amenities: next }))}
+                    />
+                    <p className="text-[10px] text-slate-500 mt-2">Koi amenity select nahi karoge to website par amenities wala section nahi dikhega.</p>
                   </div>
                 </div>
               )}
@@ -895,6 +996,7 @@ export const ProjectsManager: React.FC = () => {
 
                   {(activeFormTab as string) !== 'amenities' ? (
                     <button
+                      key="next-step"
                       type="button"
                       onClick={() => {
                         const order: Array<typeof activeFormTab> = ['basics', 'pricing', 'media', 'amenities'];
@@ -907,7 +1009,9 @@ export const ProjectsManager: React.FC = () => {
                     </button>
                   ) : (
                     <button
-                      type="submit"
+                      key="save-project"
+                      type="button"
+                      onClick={handleSave}
                       className="px-6 py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition-all cursor-pointer flex items-center gap-1.5"
                     >
                       <CheckCircle2 className="w-4 h-4" />

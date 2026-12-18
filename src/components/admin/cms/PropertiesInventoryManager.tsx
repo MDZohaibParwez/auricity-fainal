@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
 import { useApp } from '../../../context/AppContext';
+import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { 
@@ -115,13 +116,15 @@ export const PropertiesInventoryManager: React.FC = () => {
     setForm({
       id: `prop-${Date.now()}`,
       title: '',
-      description: 'Well-maintained, spacious property located in a prime Sambhajinagar neighborhood with 100% verified documents and direct owner access.',
+      description: '',
       price: 6500000,
       priceDisplay: '₹ 65.0 L',
       propertyType: 'Apartment',
       listingType: 'sale',
       locality: localitiesList[0] || 'CIDCO',
-      address: 'Near Main Highway',
+      address: '',
+      mapLink: '',
+      facing: '',
       city: 'Chhatrapati Sambhajinagar',
       carpetArea: 1050,
       builtupArea: 1300,
@@ -146,7 +149,7 @@ export const PropertiesInventoryManager: React.FC = () => {
         'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80',
         'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80'
       ],
-      amenities: ['Lift', '24/7 Security', 'Covered Parking', 'Power Backup'],
+      amenities: [],
       ownerContact: {
         name: 'Property Owner',
         phone: '+91 8010506030',
@@ -229,16 +232,6 @@ export const PropertiesInventoryManager: React.FC = () => {
       ...prev,
       images: (prev.images || []).filter((_, i) => i !== index)
     }));
-  };
-
-  // Toggle Amenity
-  const handleToggleAmenity = (amenity: string) => {
-    const list = form.amenities || [];
-    if (list.includes(amenity)) {
-      setForm(prev => ({ ...prev, amenities: list.filter(a => a !== amenity) }));
-    } else {
-      setForm(prev => ({ ...prev, amenities: [...list, amenity] }));
-    }
   };
 
   return (
@@ -691,12 +684,24 @@ export const PropertiesInventoryManager: React.FC = () => {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-black text-slate-700">Address / Society Name</label>
-                    <input
-                      type="text"
+                    <label className="block text-xs font-black text-slate-700">Full Address / Society Name</label>
+                    <textarea
+                      rows={2}
                       value={form.address || ''}
                       onChange={e => setForm({ ...form, address: e.target.value })}
-                      placeholder="e.g. Flat 302, Sai Shraddha Residency, Jalna Road"
+                      placeholder="e.g. Flat 302, Sai Shraddha Residency, Near Seven Hills, Jalna Road, Chh. Sambhajinagar - 431001"
+                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm resize-none"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1">Ye address property page ke title ke neeche aur map mein dikhega.</p>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-black text-slate-700">Google Maps Location Link (optional)</label>
+                    <input
+                      type="url"
+                      value={form.mapLink || ''}
+                      onChange={e => setForm({ ...form, mapLink: e.target.value })}
+                      placeholder="https://maps.google.com/... (Google Maps se Share > Copy link)"
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
@@ -771,6 +776,25 @@ export const PropertiesInventoryManager: React.FC = () => {
                       <option value="Open">Open</option>
                       <option value="2+ Covered">2+ Covered</option>
                       <option value="None">None</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-black text-slate-700">Facing / Vastu</label>
+                    <select
+                      value={form.facing || ''}
+                      onChange={e => setForm({ ...form, facing: e.target.value })}
+                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                    >
+                      <option value="">— Not specified —</option>
+                      <option value="East Facing">East Facing</option>
+                      <option value="West Facing">West Facing</option>
+                      <option value="North Facing">North Facing</option>
+                      <option value="South Facing">South Facing</option>
+                      <option value="North-East Facing">North-East Facing</option>
+                      <option value="North-West Facing">North-West Facing</option>
+                      <option value="South-East Facing">South-East Facing</option>
+                      <option value="South-West Facing">South-West Facing</option>
                     </select>
                   </div>
 
@@ -918,25 +942,12 @@ export const PropertiesInventoryManager: React.FC = () => {
               {/* Amenities */}
               <div className="space-y-4 pt-4 border-t border-slate-100">
                 <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">7. Amenities & Facilities</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {COMMON_AMENITIES.map(amenity => {
-                    const checked = (form.amenities || []).includes(amenity);
-                    return (
-                      <button
-                        type="button"
-                        key={amenity}
-                        onClick={() => handleToggleAmenity(amenity)}
-                        className={`p-2.5 rounded-xl border text-xs font-bold text-left transition-all ${
-                          checked 
-                            ? 'bg-blue-50 border-blue-400 text-[#1E4FA8]' 
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        {checked ? '✓ ' : '+ '}{amenity}
-                      </button>
-                    );
-                  })}
-                </div>
+                <AmenitiesPicker
+                  variant="property"
+                  presets={COMMON_AMENITIES}
+                  value={form.amenities}
+                  onChange={next => setForm(prev => ({ ...prev, amenities: next }))}
+                />
               </div>
 
               {/* Description */}
