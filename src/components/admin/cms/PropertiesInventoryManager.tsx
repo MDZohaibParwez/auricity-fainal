@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
+import { FloorPlansEditor, VideoField, RowsEditor, cleanRows, readFloorPlans } from '../common/ListingExtrasEditors';
 import { useApp } from '../../../context/AppContext';
 import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { SelectWithCustom } from '../common/SelectWithCustom';
@@ -163,7 +164,7 @@ export const PropertiesInventoryManager: React.FC = () => {
   // Open Edit Modal
   const handleOpenEdit = (prop: Property) => {
     setEditingId(prop.id);
-    setForm({ ...prop });
+    setForm({ ...prop, floorPlans: readFloorPlans(prop) });
     setIsModalOpen(true);
   };
 
@@ -190,11 +191,22 @@ export const PropertiesInventoryManager: React.FC = () => {
       return showToast('Please select a locality', 'error');
     }
 
+    const plans = readFloorPlans({ floorPlans: form.floorPlans });
+    const cleaned: Partial<Property> = {
+      ...form,
+      floorPlans: plans,
+      floorPlanUrl: plans[0]?.url || undefined,
+      videoUrl: form.videoUrl?.trim() || undefined,
+      shortsUrl: form.shortsUrl?.trim() || undefined,
+      customSpecs: cleanRows(form.customSpecs, ['label', 'value']),
+      nearbyPlaces: cleanRows(form.nearbyPlaces, ['place']),
+    };
+
     if (editingId) {
-      updateProperty(editingId, form);
+      updateProperty(editingId, cleaned);
       showToast('Property updated successfully!', 'success');
     } else {
-      addProperty(form as Property);
+      addProperty(cleaned as Property);
       showToast('Property created successfully!', 'success');
     }
     setIsModalOpen(false);
@@ -783,6 +795,19 @@ export const PropertiesInventoryManager: React.FC = () => {
                   </div>
 
                   <div>
+                    <label className="block text-xs font-black text-slate-700">Possession</label>
+                    <div className="mt-1">
+                      <SelectWithCustom
+                        value={form.possessionDate || (form.readyToMove ? 'Ready to Move' : '')}
+                        options={[{ value: '', label: '— Not specified —' }, 'Ready to Move', 'Under Construction', 'Within 6 Months']}
+                        onChange={v => setForm({ ...form, possessionDate: v || undefined, readyToMove: v === 'Ready to Move' })}
+                        placeholder="e.g. March 2027"
+                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
                     <label className="block text-xs font-black text-slate-700">Facing / Vastu</label>
                     <select
                       value={form.facing || ''}
@@ -820,6 +845,36 @@ export const PropertiesInventoryManager: React.FC = () => {
                       className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Own specifications + nearby places */}
+              <div className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="space-y-2">
+                  <label className="block text-xs font-black text-slate-700">Apni Specification add karein</label>
+                  <p className="text-[10px] text-slate-500">Jo upar nahi hai wo yahan likho. Jaise: Water | 24 Hrs, Plot Size | 30 x 40</p>
+                  <RowsEditor
+                    rows={form.customSpecs as any}
+                    columns={[
+                      { key: 'label', placeholder: 'Naam, jaise Water', className: 'w-1/2' },
+                      { key: 'value', placeholder: 'Detail, jaise 24 Hrs', className: 'w-1/2' },
+                    ]}
+                    onChange={next => setForm(prev => ({ ...prev, customSpecs: next as any }))}
+                    addLabel="Specification add karein"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xs font-black text-slate-700">Nearby Places (paas ki jagah aur doori)</label>
+                  <p className="text-[10px] text-slate-500">Khaali chhodoge to ye section website par nahi dikhega.</p>
+                  <RowsEditor
+                    rows={form.nearbyPlaces as any}
+                    columns={[
+                      { key: 'place', placeholder: 'Jagah, jaise MGM Hospital', className: 'w-2/3' },
+                      { key: 'distance', placeholder: 'Doori, jaise 2 km', className: 'w-1/3' },
+                    ]}
+                    onChange={next => setForm(prev => ({ ...prev, nearbyPlaces: next as any }))}
+                    addLabel="Nearby place add karein"
+                  />
                 </div>
               </div>
 
@@ -937,9 +992,41 @@ export const PropertiesInventoryManager: React.FC = () => {
                           Cover
                         </span>
                       )}
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setForm(f => {
+                            const imgs = [...(f.images || [])];
+                            const [picked] = imgs.splice(idx, 1);
+                            return { ...f, images: [picked, ...imgs] };
+                          })}
+                          className="absolute bottom-1 left-1 bg-white/90 text-slate-800 text-[9px] font-black px-1.5 py-0.5 rounded cursor-pointer hover:bg-white"
+                        >
+                          Cover banayein
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Floor plans and videos */}
+              <div className="space-y-4 pt-4 border-t border-slate-100">
+                <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">Floor Plan aur Video</h4>
+                <FloorPlansEditor value={form.floorPlans} onChange={next => setForm(prev => ({ ...prev, floorPlans: next }))} />
+                <VideoField
+                  label="Video Tour (lambi video)"
+                  hint="YouTube link paste karein ya 60 MB tak ki video seedha upload karein."
+                  value={form.videoUrl}
+                  onChange={v => setForm(prev => ({ ...prev, videoUrl: v }))}
+                />
+                <VideoField
+                  label="Shorts / Reel (khadi video)"
+                  hint="YouTube Shorts ya Instagram reel ka link, ya phone ki video upload karein."
+                  value={form.shortsUrl}
+                  onChange={v => setForm(prev => ({ ...prev, shortsUrl: v }))}
+                  vertical
+                />
               </div>
 
               {/* Amenities */}

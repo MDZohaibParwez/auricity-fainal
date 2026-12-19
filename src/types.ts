@@ -157,6 +157,9 @@ export interface Property {
   floorPlanUrl?: string;
   videoUrl?: string;
   shortsUrl?: string;
+  floorPlans?: FloorPlanItem[]; // several floor plan pictures, each with an optional label
+  customSpecs?: SpecRow[]; // admin's own "label: value" specifications
+  nearbyPlaces?: NearbyPlace[]; // admin's own nearby places with distance
   contactPerson?: {
     name: string;
     phone: string;
@@ -165,6 +168,11 @@ export interface Property {
     avatar?: string;
   };
 }
+
+export interface FloorPlanItem { url: string; label?: string }
+export interface SpecRow { label: string; value: string }
+export interface NearbyPlace { place: string; distance: string }
+export interface UnitPlan { type: string; area: string; price?: string }
 
 export interface Project {
   id: string;
@@ -189,6 +197,11 @@ export interface Project {
   floorPlanUrl?: string;
   videoUrl?: string;
   shortsUrl?: string;
+  floorPlans?: FloorPlanItem[]; // several floor plan pictures, each with an optional label
+  customSpecs?: SpecRow[]; // admin's own "label: value" specifications
+  nearbyPlaces?: NearbyPlace[]; // admin's own nearby places with distance
+  unitPlans?: UnitPlan[]; // per configuration size and price, e.g. 1 BHK 450 sq.ft
+  floors?: string; // e.g. G + 7
   bannerImage?: string;
   image?: string; // alias
   images: string[];

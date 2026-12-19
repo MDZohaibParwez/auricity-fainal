@@ -6,6 +6,8 @@ import { GoogleMapsEmbed } from '../common/GoogleMapsEmbed';
 import { Property, Project } from '../../types';
 import { formatPriceINR } from '../../utils/propertyUtils';
 import { hasValue, coordsFromMapLink, safeMapLink } from '../../utils/listingDetails';
+import { toVideoSource } from '../../utils/videoEmbed';
+import { readFloorPlans } from '../admin/common/ListingExtrasEditors';
 import { 
   ArrowLeft, 
   MapPin, 
@@ -101,6 +103,9 @@ export const PropertyDetailView: React.FC = () => {
   // Blueprint / Floor Plan State
   const [activeMediaTab, setActiveMediaTab] = useState<'photos' | 'blueprint' | 'video' | 'shorts'>('photos');
   const [blueprintZoom, setBlueprintZoom] = useState<number>(1);
+  const [activePlanIdx, setActivePlanIdx] = useState<number>(0);
+  // Portrait photos are shown whole; landscape photos fill the frame.
+  const [photoIsTall, setPhotoIsTall] = useState<boolean>(false);
   const [isBlueprintFullscreen, setIsBlueprintFullscreen] = useState<boolean>(false);
 
   // Inquiry / Site Visit Form State
@@ -204,12 +209,21 @@ export const PropertyDetailView: React.FC = () => {
   const title = (item as any)?.title || (item as any)?.name || 'Luxury Property in Sambhajinagar';
   const priceDisplay = (item as any)?.priceDisplay || (item as any)?.priceRange || formatPriceINR((item as any)?.price || 6000000);
   const reraNum = (item as any)?.reraNumber || ((item && 'rera' in item) ? (item as any).rera : '') || '';
-  const floorPlanImage = (item as any)?.floorPlanUrl || '';
-  const videoEmbedUrl = (item as any)?.videoUrl || '';
-  const shortsEmbedUrl = (item as any)?.shortsUrl || '';
-  const hasFloorPlan = Boolean(floorPlanImage);
-  const hasVideo = Boolean(videoEmbedUrl);
-  const hasShorts = Boolean(shortsEmbedUrl);
+  const floorPlans = useMemo(() => readFloorPlans(item as any), [item]);
+  const safePlanIdx = activePlanIdx < floorPlans.length ? activePlanIdx : 0;
+  const floorPlanImage = floorPlans[safePlanIdx]?.url || '';
+  const videoSource = useMemo(() => toVideoSource((item as any)?.videoUrl), [item]);
+  const shortsSource = useMemo(() => toVideoSource((item as any)?.shortsUrl), [item]);
+  const hasFloorPlan = floorPlans.length > 0;
+  const hasVideo = Boolean(videoSource);
+  const hasShorts = Boolean(shortsSource);
+  const brochureLink = /^https?:\/\//i.test(String((item as any)?.brochureUrl || '').trim()) ? String((item as any).brochureUrl).trim() : '';
+  const unitPlans: Array<{ type: string; area?: string; price?: string }> = Array.isArray((item as any)?.unitPlans)
+    ? (item as any).unitPlans.filter((u: any) => u && hasValue(u.type))
+    : [];
+  const nearbyPlaces: Array<{ place: string; distance?: string }> = Array.isArray((item as any)?.nearbyPlaces)
+    ? (item as any).nearbyPlaces.filter((n: any) => n && hasValue(n.place))
+    : [];
 
   // Key specifications: show only what was actually entered for this listing (no made-up defaults).
   const specItems = useMemo(() => {
@@ -221,16 +235,25 @@ export const PropertyDetailView: React.FC = () => {
     if (isProject) {
       add('Configuration', Array.isArray(it.configurations) ? it.configurations.filter(Boolean).join(', ') : '');
       add('Carpet Area', it.carpetAreaRange);
+      add('Project Area', it.totalArea);
+      add('Total Units', Number(it.totalUnits) > 0 ? `${it.totalUnits} Units` : '');
+      add('Floors / Towers', it.floors);
       add('Possession Status', it.possessionDate || it.completionDate, { accent: true });
     } else {
       const bhk = it.bhk || it.bedrooms;
       add('Configuration', bhk ? `${bhk} BHK` : it.propertyType);
       add('Carpet Area', Number(it.carpetArea) > 0 ? `${Number(it.carpetArea).toLocaleString('en-IN')} Sq.Ft` : '');
+      add('Built-up Area', Number(it.builtupArea) > 0 && Number(it.builtupArea) !== Math.round(Number(it.carpetArea) * 1.25) ? `${Number(it.builtupArea).toLocaleString('en-IN')} Sq.Ft` : '');
+      add('Bathrooms', Number(it.bathrooms) > 0 ? String(it.bathrooms) : '');
+      add('Floor', Number(it.floorNumber) > 0 ? (Number(it.totalFloors) > 0 ? `${it.floorNumber} of ${it.totalFloors}` : String(it.floorNumber)) : '');
       add('Possession Status', it.possessionStatus || it.possessionDate || (it.readyToMove ? 'Ready to Move' : ''), { accent: true });
     }
     add('Furnishing Status', String(it.furnishing || '').replace('_', ' '), { capitalize: true });
     add('Vastu & Facing', it.facing);
     add('Car Parking', it.parking);
+    if (Array.isArray(it.customSpecs)) {
+      it.customSpecs.forEach((row: any) => { if (row && hasValue(row.label)) add(String(row.label).trim(), row.value); });
+    }
     return list;
   }, [item, isProject]);
 
@@ -325,7 +348,7 @@ export const PropertyDetailView: React.FC = () => {
           <div className="space-y-2 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full bg-[#1E4FA8] text-white text-[11px] font-black uppercase tracking-wider shadow-2xs">
-                {isProject ? 'Township Project' : ((item as Property).propertyType || 'Residential')}
+                {isProject ? ((item as any).status || 'Builder Project') : ((item as Property).propertyType || 'Residential')}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center space-x-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -445,15 +468,7 @@ export const PropertyDetailView: React.FC = () => {
           {activeMediaTab === 'photos' && (
             <div className="space-y-3">
               {/* Active Hero Image with Next/Prev Controls */}
-              <div className="relative aspect-[16/9] md:aspect-[21/9] w-full rounded-2xl overflow-hidden bg-slate-950 group shadow-inner">
-                {/* Blurred copy fills the frame so any photo shape shows whole, uncut */}
-                <img loading="lazy" decoding="async"
-                  src={fullGallery[activePhotoIdx]}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-60"
-                  referrerPolicy="no-referrer"
-                />
+              <div className="relative aspect-[4/3] sm:aspect-[16/9] md:aspect-[2/1] w-full rounded-2xl overflow-hidden bg-slate-900 group shadow-inner">
                 <AnimatePresence mode="wait">
                   <motion.img
                     key={activePhotoIdx}
@@ -463,7 +478,11 @@ export const PropertyDetailView: React.FC = () => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3 }}
-                    className="relative w-full h-full object-contain cursor-zoom-in"
+                    className={`relative w-full h-full ${photoIsTall ? 'object-contain' : 'object-cover'} cursor-zoom-in`}
+                    onLoad={e => {
+                      const el = e.currentTarget;
+                      setPhotoIsTall(el.naturalHeight > el.naturalWidth * 0.9);
+                    }}
                     onClick={() => setIsFullscreenGallery(true)}
                     referrerPolicy="no-referrer"
                   />
@@ -530,11 +549,21 @@ export const PropertyDetailView: React.FC = () => {
                 <div className="space-y-0.5">
                   <h4 className="text-sm font-black text-slate-900 flex items-center space-x-1.5">
                     <Layers className="w-4 h-4 text-[#1E4FA8]" />
-                    <span>Architectural Floor Blueprint & Layout</span>
+                    <span>{floorPlans[safePlanIdx]?.label || 'Floor Plan'}</span>
                   </h4>
-                  <p className="text-xs text-slate-500">
-                    Vastu-compliant dimensional layout showing carpet zones and balcony alignments.
-                  </p>
+                  {floorPlans.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {floorPlans.map((plan, idx) => (
+                        <button
+                          key={`${plan.url}-${idx}`}
+                          onClick={() => { setActivePlanIdx(idx); setBlueprintZoom(1); }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black border cursor-pointer ${idx === safePlanIdx ? 'bg-[#1E4FA8] text-white border-[#1E4FA8]' : 'bg-white text-slate-700 border-slate-200 hover:border-[#1E4FA8]'}`}
+                        >
+                          {plan.label || `Plan ${idx + 1}`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center space-x-1.5">
@@ -566,15 +595,15 @@ export const PropertyDetailView: React.FC = () => {
               </div>
 
               {/* Blueprint Canvas Container */}
-              <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center p-4 border border-slate-200">
+              <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center p-4 border border-slate-200">
                 <div 
-                  className="transition-transform duration-200 ease-out origin-center cursor-grab active:cursor-grabbing max-h-full max-w-full"
+                  className="transition-transform duration-200 ease-out origin-center cursor-grab active:cursor-grabbing w-full h-full flex items-center justify-center"
                   style={{ transform: `scale(${blueprintZoom})` }}
                 >
                   <img loading="lazy" decoding="async"
                     src={floorPlanImage}
                     alt="Floor plan blueprint"
-                    className="max-h-[500px] w-auto object-contain rounded-lg shadow-xl"
+                    className="max-h-full max-w-full object-contain rounded-lg shadow-xl"
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -583,25 +612,6 @@ export const PropertyDetailView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Room Dimensions Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Living & Dining</span>
-                  <span className="text-xs sm:text-sm font-black text-slate-900">18'0" × 12'6"</span>
-                </div>
-                <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Master Suite</span>
-                  <span className="text-xs sm:text-sm font-black text-slate-900">14'0" × 11'0"</span>
-                </div>
-                <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Modular Kitchen</span>
-                  <span className="text-xs sm:text-sm font-black text-slate-900">10'6" × 8'0"</span>
-                </div>
-                <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-center">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Deck Balcony</span>
-                  <span className="text-xs sm:text-sm font-black text-slate-900">11'0" × 5'0"</span>
-                </div>
-              </div>
             </div>
           )}
 
@@ -609,17 +619,18 @@ export const PropertyDetailView: React.FC = () => {
           {activeMediaTab === 'video' && hasVideo && (
             <div className="space-y-3">
               <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
-                <iframe
-                  src={videoEmbedUrl.includes('watch?v=') ? videoEmbedUrl.replace('watch?v=', 'embed/') : videoEmbedUrl}
-                  title="Property Video Walkthrough"
-                  className="w-full h-full"
-                  allowFullScreen
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                />
+                {videoSource?.kind === 'file' ? (
+                  <video src={videoSource.src} controls playsInline preload="metadata" className="w-full h-full object-contain" />
+                ) : (
+                  <iframe
+                    src={videoSource?.src}
+                    title="Property Video Walkthrough"
+                    className="w-full h-full"
+                    allowFullScreen
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  />
+                )}
               </div>
-              <p className="text-xs text-slate-500 text-center font-medium">
-                Official high-definition walkthrough guided by Auricity property architects.
-              </p>
             </div>
           )}
 
@@ -627,17 +638,18 @@ export const PropertyDetailView: React.FC = () => {
           {activeMediaTab === 'shorts' && hasShorts && (
             <div className="flex flex-col items-center justify-center p-4">
               <div className="w-full max-w-[340px] aspect-[9/16] rounded-3xl overflow-hidden bg-slate-950 shadow-2xl border-4 border-slate-900">
-                <iframe
-                  src={shortsEmbedUrl.includes('watch?v=') ? shortsEmbedUrl.replace('watch?v=', 'embed/') : shortsEmbedUrl}
-                  title="Shorts Reel"
-                  className="w-full h-full"
-                  allowFullScreen
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                />
+                {shortsSource?.kind === 'file' ? (
+                  <video src={shortsSource.src} controls playsInline preload="metadata" className="w-full h-full object-contain" />
+                ) : (
+                  <iframe
+                    src={shortsSource?.src}
+                    title="Shorts Reel"
+                    className="w-full h-full"
+                    allowFullScreen
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  />
+                )}
               </div>
-              <p className="text-xs text-slate-500 mt-2 font-medium">
-                Vertical 60-second highlight reel showcasing finishes and view.
-              </p>
             </div>
           )}
         </motion.div>
@@ -679,6 +691,44 @@ export const PropertyDetailView: React.FC = () => {
               ) : specItems.length === 0 ? (
                 <p className="text-sm text-slate-500">Details will be updated soon. Call or send an enquiry for full information.</p>
               ) : null}
+
+              {unitPlans.length > 0 && (
+                <div className="pt-2 space-y-2">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">Unit Sizes & Prices</h4>
+                  <div className="overflow-x-auto rounded-2xl border border-slate-100">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+                        <tr>
+                          <th className="text-left font-bold px-3.5 py-2.5">Type</th>
+                          <th className="text-left font-bold px-3.5 py-2.5">Area</th>
+                          {unitPlans.some(u => hasValue(u.price)) && <th className="text-left font-bold px-3.5 py-2.5">Price</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {unitPlans.map((u, idx) => (
+                          <tr key={`${u.type}-${idx}`} className="border-t border-slate-100">
+                            <td className="px-3.5 py-2.5 font-black text-slate-900">{u.type}</td>
+                            <td className="px-3.5 py-2.5 font-semibold text-slate-700">{u.area || '—'}</td>
+                            {unitPlans.some(x => hasValue(x.price)) && <td className="px-3.5 py-2.5 font-black text-[#1E4FA8]">{u.price || 'On Request'}</td>}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {brochureLink && (
+                <a
+                  href={brochureLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E4FA8] hover:bg-[#163c80] text-white text-xs font-black"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>Download Brochure</span>
+                </a>
+              )}
             </div>
 
             {/* FACILITIES & AMENITIES LIST (Icon Grid) — only what the admin selected */}
@@ -725,38 +775,22 @@ export const PropertyDetailView: React.FC = () => {
                 directionsUrl={safeMapLink(itemMapLink)}
               />
 
-              {/* Nearby Landmarks Distance Grid */}
+              {/* Nearby places: only what the admin entered for this listing */}
+              {nearbyPlaces.length > 0 && (
               <div className="bg-white p-5 rounded-3xl border border-[#E2DAC6] shadow-xs">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-3">
-                  Strategic Proximity to Key Sambhajinagar Hubs
+                  Nearby Places
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">Prozone Mall</span>
-                    <span className="font-extrabold text-[#1E4FA8]">1.8 km</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">Chikalthana Airport</span>
-                    <span className="font-extrabold text-[#1E4FA8]">3.5 km</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">MGM Hospital</span>
-                    <span className="font-extrabold text-[#1E4FA8]">2.2 km</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">Railway Station</span>
-                    <span className="font-extrabold text-[#1E4FA8]">4.0 km</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">Cambridge School</span>
-                    <span className="font-extrabold text-[#1E4FA8]">1.2 km</span>
-                  </div>
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                    <span className="font-medium text-slate-600">Samruddhi Mahamarg</span>
-                    <span className="font-extrabold text-[#1E4FA8]">7.5 km</span>
-                  </div>
+                  {nearbyPlaces.map((n, idx) => (
+                    <div key={`${n.place}-${idx}`} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+                      <span className="font-medium text-slate-600">{n.place}</span>
+                      {hasValue(n.distance) && <span className="font-extrabold text-[#1E4FA8] shrink-0">{n.distance}</span>}
+                    </div>
+                  ))}
                 </div>
               </div>
+              )}
             </div>
 
           </div>

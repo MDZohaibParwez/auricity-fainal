@@ -18,8 +18,8 @@ export const IMAGE_ASPECT = {
 } as const;
 
 // A photo this close to the wanted shape is trimmed a little at the edges.
-// Anything further off is never cut: it is placed whole on a soft blurred
-// copy of itself, so nothing important (a building top, a sign) is lost.
+// Anything further off is never cut and keeps its own shape (cards and the
+// gallery fit it on screen). Only banners still get a soft blurred backdrop.
 const CROP_TOLERANCE = 0.22;
 
 export interface CompressOptions {
@@ -27,6 +27,8 @@ export interface CompressOptions {
   aspect?: number;
   /** Longest side in px (default 1600). */
   maxDimension?: number;
+  /** Put an off-shape photo on a blurred copy of itself (banners only). */
+  pad?: boolean;
 }
 
 function drawFitted(img: CanvasImageSource, sw: number, sh: number, aspect: number, keepPng: boolean, maxDim = MAX_DIMENSION): HTMLCanvasElement {
@@ -119,7 +121,11 @@ export async function compressImageFile(file: File, options: CompressOptions = {
     const mime = keepPng ? 'image/png' : 'image/jpeg';
     const maxDim = options.maxDimension || MAX_DIMENSION;
     let canvas: HTMLCanvasElement;
-    if (options.aspect && options.aspect > 0) {
+    const pad = options.pad ?? options.aspect === IMAGE_ASPECT.banner;
+    const offShape = options.aspect && options.aspect > 0
+      ? Math.abs((photo.w / photo.h) / options.aspect - 1) > CROP_TOLERANCE
+      : false;
+    if (options.aspect && options.aspect > 0 && (pad || !offShape)) {
       canvas = drawFitted(photo.src, photo.w, photo.h, options.aspect, keepPng, maxDim);
     } else {
       let width = photo.w, height = photo.h;
