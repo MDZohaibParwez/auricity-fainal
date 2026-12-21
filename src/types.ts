@@ -160,6 +160,8 @@ export interface Property {
   floorPlans?: FloorPlanItem[]; // several floor plan pictures, each with an optional label
   customSpecs?: SpecRow[]; // admin's own "label: value" specifications
   nearbyPlaces?: NearbyPlace[]; // admin's own nearby places with distance
+  displayPhone?: string; // number shown on this listing's Call button (blank = website helpline)
+  displayWhatsapp?: string; // WhatsApp number for this listing (blank = same as displayPhone)
   contactPerson?: {
     name: string;
     phone: string;
@@ -200,6 +202,8 @@ export interface Project {
   floorPlans?: FloorPlanItem[]; // several floor plan pictures, each with an optional label
   customSpecs?: SpecRow[]; // admin's own "label: value" specifications
   nearbyPlaces?: NearbyPlace[]; // admin's own nearby places with distance
+  displayPhone?: string; // number shown on this listing's Call button (blank = website helpline)
+  displayWhatsapp?: string; // WhatsApp number for this listing (blank = same as displayPhone)
   unitPlans?: UnitPlan[]; // per configuration size and price, e.g. 1 BHK 450 sq.ft
   floors?: string; // e.g. G + 7
   bannerImage?: string;

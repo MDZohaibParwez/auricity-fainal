@@ -21,29 +21,32 @@ import {
 } from 'lucide-react';
 import { BlogPost } from '../../types';
 
-export const KnowledgeHubView: React.FC = () => {
+const BUYERS = "Real Estate Buyer's Guide";
+const TRENDS = 'Real Estate Trends & News';
+
+/** Which of the two public main categories a blog belongs to (old blogs are sorted by their old category). */
+export const blogGroup = (article: { category?: string; tags?: string[] }): 'buyers' | 'trends' => {
+  const text = `${article.category || ''} ${(article.tags || []).join(' ')}`.toLowerCase();
+  if (/trend|news|market|auric|infra|samruddhi|appreciation/.test(text) && !/buyer|guide/.test(String(article.category || '').toLowerCase())) return 'trends';
+  return 'buyers';
+};
+
+export const KnowledgeHubView: React.FC<{ category?: 'buyers' | 'trends' }> = ({ category }) => {
   const { cmsBlogs, setActiveView, knowledgeHubConfig, showToast } = useApp();
   const hdr = useCmsSection('blogs');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const selectedCategory = category === 'buyers' ? BUYERS : category === 'trends' ? TRENDS : 'All';
+  const setSelectedCategory = (cat: string) => setActiveView(cat === BUYERS ? 'buyers-guide' : cat === TRENDS ? 'trends-news' : 'knowledge-hub');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [readingArticle, setReadingArticle] = useState<BlogPost | null>(null);
 
-  const categories = [
-    'All',
-    'Buyers Guide',
-    'Trends & News',
-    'RERA Compliance',
-    'AURIC & Infrastructure',
-    'Investment Advisory',
-    'Home Loans & Tax'
-  ];
+  const categories = ['All', BUYERS, TRENDS];
+  const openBrokerBlogs = () => {
+    try { sessionStorage.setItem('auricity_broker_tab', 'learning'); } catch {}
+    setActiveView('broker-dashboard');
+  };
 
   const filteredArticles = cmsBlogs.filter(article => {
-    const matchesCategory = selectedCategory === 'All' || 
-      article.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-      (selectedCategory === 'Buyers Guide' && (article.category.includes('Guide') || article.tags?.some(t => t.toLowerCase().includes('guide') || t.toLowerCase().includes('buyer')))) ||
-      (selectedCategory === 'Trends & News' && (article.category.includes('Market') || article.category.includes('News') || article.tags?.some(t => t.toLowerCase().includes('news') || t.toLowerCase().includes('trend'))));
-    
+    const matchesCategory = !category || blogGroup(article) === category;
     const matchesSearch = !searchQuery || 
       article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (article.excerpt || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -70,11 +73,11 @@ export const KnowledgeHubView: React.FC = () => {
             </button>
 
             <button
-              onClick={() => setActiveView('broker-knowledge-hub')}
+              onClick={openBrokerBlogs}
               className="inline-flex items-center space-x-2 text-xs font-black bg-[#F2621E] hover:bg-[#d95316] text-white px-4 py-2 rounded-xl shadow-lg cursor-pointer transition-all"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Brokers Career & Development (Gated)</span>
+              <span>Auricity Brokers Career & Development</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -85,7 +88,7 @@ export const KnowledgeHubView: React.FC = () => {
               <span>{hdr.badge || 'Auricity Knowledge Hub'}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              {hdr.heading || 'Real Estate Guides, Market Trends & Legal Insights'}
+              {category ? selectedCategory : (hdr.heading || 'Real Estate Guides, Market Trends & Legal Insights')}
             </h1>
             <p className="text-sm text-blue-100/90 leading-relaxed font-normal">
               {hdr.subheading || 'Your comprehensive resource center for buying flats, NA land verification, MahaRERA compliance, and Samruddhi Expressway corridor growth in Chhatrapati Sambhajinagar.'}

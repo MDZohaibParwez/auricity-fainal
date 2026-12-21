@@ -26,6 +26,7 @@ import {
 } from '../../utils/brokerStorage';
 import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
+import { RichText, plainText } from '../common/RichText';
 import confetti from 'canvas-confetti';
 
 const API_KEY = 'auricity_broker_applications_v1';
@@ -399,8 +400,22 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
     />;
   }
 
-  // Dashboard mode: use currently logged in broker or first approved
+  // Dashboard mode: only a signed-in broker (or the admin) sees a dashboard.
   const loggedBroker = getCurrentBroker();
+  if (!loggedBroker && activeRole !== 'admin') {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4 py-16">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-7 text-center space-y-4">
+          <h2 className="text-xl font-black text-slate-900">Broker Dashboard</h2>
+          <p className="text-sm text-slate-600">Dashboard aur "Brokers Career & Development" ke blogs padhne ke liye pehle broker account se login karein. Naye broker pehle registration karein.</p>
+          <div className="flex flex-col sm:flex-row gap-2 justify-center">
+            <button onClick={() => go('broker-login')} className="px-5 py-2.5 rounded-xl bg-[#102B59] text-white text-sm font-black cursor-pointer">Broker Login</button>
+            <button onClick={() => go('broker-register')} className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm font-black cursor-pointer">Register as Broker</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const targetBroker = loggedBroker || applications.find(a => a.status === 'approved') || applications[0];
 
   return <BrokerDashboard 
@@ -1537,8 +1552,16 @@ function BrokerDashboard({
   realtors, 
   go 
 }: any) {
-  const { logoutAccount, showToast, setActiveView } = useApp();
-  const [activeTab, setActiveTab] = useState<'inventory' | 'upload' | 'leads' | 'analytics'>('inventory');
+  const { logoutAccount, showToast, setActiveView, trainingBlogs, activeRole: dashRole } = useApp();
+  const [activeTab, setActiveTab] = useState<'inventory' | 'upload' | 'leads' | 'analytics' | 'learning'>(() => {
+    try {
+      if (sessionStorage.getItem('auricity_broker_tab') === 'learning') { sessionStorage.removeItem('auricity_broker_tab'); return 'learning'; }
+    } catch {}
+    return 'inventory';
+  });
+  const [readingGuide, setReadingGuide] = useState<any | null>(null);
+  const canReadLearning = dashRole === 'admin' || app?.status === 'approved';
+  const learningBlogs = (Array.isArray(trainingBlogs) ? trainingBlogs : []).filter((b: any) => b && b.published !== false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Sold'>('all');
   const [showUploadModal, setShowUploadModal] = useState(false);
 
@@ -1797,6 +1820,12 @@ function BrokerDashboard({
               >
                 Commission Forecaster
               </button>
+              <button 
+                onClick={() => setActiveTab('learning')} 
+                className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition ${activeTab === 'learning' ? 'bg-[#102B59] text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+              >
+                Career & Development ({learningBlogs.length})
+              </button>
             </div>
 
             <button 
@@ -1954,6 +1983,42 @@ function BrokerDashboard({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* TAB: BROKERS CAREER & DEVELOPMENT (blogs only for registered brokers) */}
+          {activeTab === 'learning' && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Auricity Brokers Career & Development</h3>
+                <p className="text-xs text-slate-500">Sirf registered brokers ke liye guides aur blogs.</p>
+              </div>
+              {!canReadLearning ? (
+                <p className="text-sm text-slate-600 bg-amber-50 border border-amber-200 rounded-2xl p-5">Aapka broker account approve hone ke baad ye blogs yahan khul jayenge.</p>
+              ) : readingGuide ? (
+                <article className="rounded-3xl border border-slate-200 p-5 sm:p-7 space-y-4 bg-white">
+                  <button onClick={() => setReadingGuide(null)} className="text-xs font-black text-[#1E4FA8] cursor-pointer">← Sab blogs</button>
+                  {readingGuide.coverImage && <img src={readingGuide.coverImage} alt="" className="w-full max-h-72 object-cover rounded-2xl" />}
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900">{readingGuide.title}</h2>
+                  <p className="text-xs text-slate-500">{[readingGuide.category, readingGuide.author].filter(Boolean).join(' • ')}</p>
+                  <RichText text={readingGuide.content || readingGuide.excerpt || ''} className="text-sm text-slate-700 leading-relaxed" />
+                </article>
+              ) : learningBlogs.length === 0 ? (
+                <p className="text-sm text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center">Abhi koi blog nahi hai.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {learningBlogs.map((b: any) => (
+                    <button key={b.id} onClick={() => setReadingGuide(b)} className="text-left rounded-2xl border border-slate-200 overflow-hidden bg-white hover:shadow-md transition cursor-pointer">
+                      {b.coverImage && <img loading="lazy" src={b.coverImage} alt="" className="w-full h-36 object-cover" />}
+                      <div className="p-4 space-y-1.5">
+                        <span className="text-[10px] font-black uppercase text-[#F2621E]">{b.category}</span>
+                        <h4 className="text-sm font-black text-slate-900 line-clamp-2">{b.title}</h4>
+                        <p className="text-xs text-slate-500 line-clamp-2">{plainText(b.excerpt || b.summary || b.content)}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

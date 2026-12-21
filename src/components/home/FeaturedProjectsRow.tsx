@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Project } from '../../types';
 import { ProjectDetailModal } from '../projects/ProjectDetailModal';
+import { plainText } from '../common/RichText';
 import { 
   Building2, 
   MapPin, 
@@ -165,7 +166,7 @@ export const FeaturedProjectsRow: React.FC = () => {
 
                   {/* Short Description */}
                   <p className="text-[9px] sm:text-xs text-[var(--text-secondary)] leading-relaxed font-normal line-clamp-2 text-center">
-                    {project.description || `${project.developer || 'Leading Builder'} project offering modern amenities, clubhouse, landscaped gardens, and MahaRERA certified title.`}
+                    {plainText(project.description)}
                   </p>
                 </div>
 

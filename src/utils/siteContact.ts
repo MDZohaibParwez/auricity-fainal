@@ -22,3 +22,21 @@ export const sitePhone = () => phone;
 export const siteTel = () => `+${withCountry(phone)}`;
 /** For wa.me links, e.g. "918010506030". */
 export const siteWa = () => withCountry(whatsapp || phone);
+
+/**
+ * Call / WhatsApp number for one project or property. The admin can set a
+ * number per listing ("Website par dikhne wala number"); when it is empty the
+ * website's own helpline is used.
+ */
+export function listingContact(item?: { displayPhone?: string; displayWhatsapp?: string } | null) {
+  const own = String(item?.displayPhone || '').trim();
+  const ownWa = String(item?.displayWhatsapp || '').trim();
+  const hasOwn = digits(own).length >= 10;
+  const hasOwnWa = digits(ownWa).length >= 10;
+  const shownPhone = hasOwn ? own : sitePhone();
+  return {
+    phone: shownPhone,
+    tel: hasOwn ? `+${withCountry(own)}` : siteTel(),
+    wa: hasOwnWa ? withCountry(ownWa) : hasOwn ? withCountry(own) : siteWa(),
+  };
+}

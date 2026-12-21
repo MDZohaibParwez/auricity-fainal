@@ -231,6 +231,8 @@ interface AppContextType {
   addLead: (lead: NewLeadInput) => void;
   updateLeadStatus: (leadId: string, status: Lead['status']) => void;
   updateLead: (leadId: string, updates: Partial<Lead>) => void;
+  /** Re-reads leads and service bookings from the server (admin dashboard). */
+  reloadInbox: () => Promise<boolean>;
   deleteLead: (leadId: string) => void;
 
   // Service Provider Registrations
@@ -336,7 +338,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       '/commercial': 'commercial', '/plots': 'plots', '/rentals': 'rentals', '/pgs': 'pgs',
       '/about': 'about', '/contact': 'contact', '/services': 'services', '/offers': 'offers',
       '/blogs': 'blogs', '/legal': 'legal', '/valuator': 'valuator', '/post-property': 'post-property',
-      '/realtors': 'realtors', '/knowledge-hub': 'knowledge-hub', '/broker-knowledge-hub': 'broker-knowledge-hub',
+      '/realtors': 'realtors', '/knowledge-hub': 'knowledge-hub', '/knowledge-hub/buyers-guide': 'buyers-guide', '/knowledge-hub/trends-news': 'trends-news', '/broker-knowledge-hub': 'broker-knowledge-hub',
       '/admin': 'admin-hub', '/admin-hub': 'admin-hub', '/broker': 'broker-hub', '/broker-hub': 'broker-hub', '/broker-login': 'broker-login', '/brokers': 'broker-landing', '/broker-register': 'broker-register', '/broker-status': 'broker-status', '/broker-dashboard': 'broker-dashboard', '/admin/brokers': 'broker-admin', '/affiliate': 'affiliate-landing', '/affiliate-register': 'affiliate-register', '/service-providers': 'service-provider', '/service-provider': 'service-provider', '/service-provider-register': 'service-provider-register', '/service-provider-status': 'service-provider-status', '/admin/service-providers': 'service-provider-admin', '/affiliate-status': 'affiliate-status', '/affiliate-dashboard': 'affiliate-dashboard', '/admin/affiliates': 'affiliate-admin', '/my-account': 'my-account', '/register': 'register', '/signin': 'signin'
     };
     return known[path] || 'home';
@@ -347,7 +349,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       home: '/', properties: '/properties', projects: '/projects', commercial: '/commercial', plots: '/plots',
       rentals: '/rentals', pgs: '/pgs', about: '/about', contact: '/contact', services: '/services',
       offers: '/offers', blogs: '/blogs', legal: '/legal', valuator: '/valuator', 'post-property': '/post-property',
-      realtors: '/realtors', 'knowledge-hub': '/knowledge-hub', 'broker-knowledge-hub': '/broker-knowledge-hub',
+      realtors: '/realtors', 'knowledge-hub': '/knowledge-hub', 'buyers-guide': '/knowledge-hub/buyers-guide', 'trends-news': '/knowledge-hub/trends-news', 'broker-knowledge-hub': '/broker-knowledge-hub',
       'admin-hub': '/admin', 'broker-hub': '/broker', 'broker-login': '/broker-login', 'broker-landing': '/brokers', 'broker-register': '/broker-register', 'broker-status': '/broker-status', 'broker-dashboard': '/broker-dashboard', 'broker-admin': '/admin/brokers', 'affiliate-landing': '/affiliate', 'affiliate-register': '/affiliate-register', 'affiliate-status': '/affiliate-status', 'affiliate-dashboard': '/affiliate-dashboard', 'affiliate-admin': '/admin/affiliates', 'my-account': '/my-account', register: '/register', signin: '/signin', 'service-provider': '/service-providers', 'service-provider-register': '/service-provider-register', 'service-provider-status': '/service-provider-status', 'service-provider-admin': '/admin/service-providers'
     };
     if (view === 'realtor-profile') return /^\/realtors\/[^/]+\/?$/.test(window.location.pathname) ? window.location.pathname : '/realtors';
@@ -1376,6 +1378,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLeads(prev => prev.map(l => l.id === leadId ? { ...l, ...updates, id: l.id, updatedAt: new Date().toISOString() } : l));
   };
 
+  const reloadInbox = async (): Promise<boolean> => {
+    try {
+      const [freshLeads, freshBookings] = await Promise.all([
+        fetchStore<Lead[]>('auricity_leads'),
+        fetchStore<any[]>('auricity_bookings'),
+      ]);
+      if (Array.isArray(freshLeads)) setLeads(freshLeads);
+      if (Array.isArray(freshBookings)) setServiceBookings(freshBookings as any);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const deleteLead = (leadId: string) => {
     setLeads(prev => prev.filter(l => l.id !== leadId));
   };
@@ -1747,6 +1763,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addLead,
         updateLeadStatus,
         updateLead,
+        reloadInbox,
         deleteLead,
         selectedPropertyId,
         setSelectedPropertyId,

@@ -1,4 +1,4 @@
-import { siteWa, siteTel, sitePhone } from '../../utils/siteContact';
+import { listingContact } from '../../utils/siteContact';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
@@ -7,6 +7,7 @@ import { Property, Project } from '../../types';
 import { formatPriceINR } from '../../utils/propertyUtils';
 import { hasValue, coordsFromMapLink, safeMapLink } from '../../utils/listingDetails';
 import { toVideoSource } from '../../utils/videoEmbed';
+import { RichText } from '../common/RichText';
 import { readFloorPlans } from '../admin/common/ListingExtrasEditors';
 import { 
   ArrowLeft, 
@@ -325,11 +326,11 @@ export const PropertyDetailView: React.FC = () => {
             </button>
 
             <a
-              href={`tel:${siteTel()}`}
+              href={`tel:${listingContact(item as any).tel}`}
               className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#1E4FA8] hover:bg-[#15397d] text-white text-xs font-black shadow-xs transition-all active:scale-95"
             >
               <PhoneCall className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              <span>Call {sitePhone()}</span>
+              <span>Call {listingContact(item as any).phone}</span>
             </a>
           </div>
 
@@ -684,9 +685,7 @@ export const PropertyDetailView: React.FC = () => {
               {hasValue(item?.description) ? (
                 <div className="pt-2 space-y-2">
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">{isProject ? 'About This Project' : 'About This Property'}</h4>
-                  <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
-                    {item.description}
-                  </p>
+                  <RichText text={item.description} className="text-slate-700 text-sm leading-relaxed" />
                 </div>
               ) : specItems.length === 0 ? (
                 <p className="text-sm text-slate-500">Details will be updated soon. Call or send an enquiry for full information.</p>
@@ -866,7 +865,7 @@ export const PropertyDetailView: React.FC = () => {
               {/* Direct Call & WhatsApp Action Buttons */}
               <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
                 <a
-                  href={`https://wa.me/${siteWa()}?text=${encodeURIComponent(`Hi Auricity! I am interested in "${title}" located in ${item?.locality}. Please share more details and arrange a site visit.`)}`}
+                  href={`https://wa.me/${listingContact(item as any).wa}?text=${encodeURIComponent(`Hi Auricity! I am interested in "${title}" located in ${item?.locality}. Please share more details and arrange a site visit.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-xs flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
@@ -876,11 +875,11 @@ export const PropertyDetailView: React.FC = () => {
                 </a>
 
                 <a
-                  href={`tel:${siteTel()}`}
+                  href={`tel:${listingContact(item as any).tel}`}
                   className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black border border-slate-300 flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
                 >
                   <PhoneCall className="w-4 h-4 text-[#1E4FA8]" />
-                  <span>Call {sitePhone()}</span>
+                  <span>Call {listingContact(item as any).phone}</span>
                 </a>
               </div>
             </div>

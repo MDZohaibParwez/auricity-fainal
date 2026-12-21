@@ -90,6 +90,8 @@ const AppContent: React.FC = () => {
     const alias: Record<string, string> = {
       rentals: 'properties', pgs: 'properties', commercial: 'properties', plots: 'properties',
       'knowledge-hub': 'blogs',
+      'buyers-guide': 'blogs',
+      'trends-news': 'blogs',
     };
     const page = cmsPages?.[alias[activeView] || activeView];
     const fallbackTitle = 'Auricity — 0% Brokerage | 100% Trust Real Estate Sambhajinagar';
@@ -237,6 +239,8 @@ const AppContent: React.FC = () => {
         {activeView === 'knowledge-hub' && (
           <KnowledgeHubView />
         )}
+        {activeView === 'buyers-guide' && <KnowledgeHubView category="buyers" />}
+        {activeView === 'trends-news' && <KnowledgeHubView category="trends" />}
 
         {activeView === 'broker-knowledge-hub' && (
           <BrokerKnowledgeHubView />
@@ -264,7 +268,7 @@ const AppContent: React.FC = () => {
         {activeView === 'affiliate-status' && <AffiliatePortal mode="status" />}
         {activeView === 'affiliate-admin' && <AdminGate><AffiliatePortal mode="admin" /></AdminGate>}
 
-        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','realtor-profile','knowledge-hub','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
+        {cmsPages?.[activeView] && !['home','properties','projects','commercial','plots','rentals','pgs','about','property-detail','project-detail','service-detail','services','offers','offer-detail','blogs','contact','legal','valuator','post-property','realtors','realtor-profile','knowledge-hub','buyers-guide','trends-news','broker-knowledge-hub','admin-hub','broker-hub','broker-login','register','signin','my-account','affiliate-login','affiliate-dashboard','affiliate-register','affiliate-landing'].includes(activeView) && (
           <CmsPageView pageId={activeView} />
         )}
         </Suspense>

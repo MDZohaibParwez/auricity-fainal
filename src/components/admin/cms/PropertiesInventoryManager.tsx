@@ -881,6 +881,29 @@ export const PropertiesInventoryManager: React.FC = () => {
               {/* Owner / Contact Details */}
               <div className="space-y-4 pt-4 border-t border-slate-100">
                 <h4 className="text-xs font-black uppercase tracking-wider text-blue-700">4. Owner / Contact Details</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+                  <div>
+                    <label className="block text-xs font-black text-slate-700">Website par Call number (is property ka)</label>
+                    <input
+                      type="tel"
+                      placeholder="Khaali = website ka number"
+                      value={form.displayPhone || ''}
+                      onChange={e => setForm({ ...form, displayPhone: e.target.value })}
+                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black text-slate-700">WhatsApp number (alag ho to)</label>
+                    <input
+                      type="tel"
+                      placeholder="Khaali = upar wala number"
+                      value={form.displayWhatsapp || ''}
+                      onChange={e => setForm({ ...form, displayWhatsapp: e.target.value })}
+                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
+                    />
+                  </div>
+                  <p className="sm:col-span-2 text-[10px] text-slate-500 -mt-2">Property page ke Call aur WhatsApp button isi number par jayenge. Owner ka phone number website par nahi dikhta.</p>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-black text-slate-700">Contact Person Name</label>

@@ -210,7 +210,9 @@ export const ProjectsManager: React.FC = () => {
       carpetAreaRange: form.carpetAreaRange?.trim() || undefined,
       furnishing: form.furnishing?.trim() || undefined,
       facing: form.facing?.trim() || undefined,
-      parking: form.parking?.trim() || undefined
+      parking: form.parking?.trim() || undefined,
+      displayPhone: form.displayPhone?.trim() || undefined,
+      displayWhatsapp: form.displayWhatsapp?.trim() || undefined
     };
 
     if (editingProjectId) {
@@ -718,6 +720,30 @@ export const ProjectsManager: React.FC = () => {
                       />
                       <p className="text-[10px] text-slate-500 mt-1">Isse map ka pin aur "Get Directions" sahi jagah par aayenge. Khaali chhodoge to map address se dhoondhega.</p>
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">Is project ka Call number</label>
+                      <input
+                        type="tel"
+                        placeholder="e.g. 98XXXXXXXX (khaali = website ka number)"
+                        value={form.displayPhone || ''}
+                        onChange={e => setForm({ ...form, displayPhone: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">WhatsApp number (alag ho to)</label>
+                      <input
+                        type="tel"
+                        placeholder="Khaali = upar wala number"
+                        value={form.displayWhatsapp || ''}
+                        onChange={e => setForm({ ...form, displayWhatsapp: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                    </div>
+                    <p className="sm:col-span-2 text-[10px] text-slate-500 -mt-2">Project page ke Call aur WhatsApp button isi number par jayenge.</p>
                   </div>
                 </div>
               )}
