@@ -46,6 +46,7 @@ Claude hamesha pehle aapse poochega).
 **Website ka koi bhi hissa**
 - "Footer mein phone number 80105 06030 ki jagah 98xxx xxxxx kar do."
 - "About Us page ki heading badlo."
+- "Home page ke upar wala pill \"0% Brokerage • 100% Direct Owner Homes\" ki jagah \"Zero Brokerage • Verified Owners\" likh do."
 - "Home page par Testimonials section chhupa do."
 - "Website par 'Free Site Visit' wala text kahan-kahan hai?"
 
