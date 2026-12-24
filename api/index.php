@@ -7,6 +7,7 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/storage.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/policy.php';
+require __DIR__ . '/lib/packages.php';
 require __DIR__ . '/lib/store.php';
 require __DIR__ . '/lib/ai.php';
 
@@ -38,6 +39,9 @@ if ($route === 'GET /health') {
     'uploadLimit' => ini_get('post_max_size')]
     + ((($_GET['ai'] ?? '') === '1') ? ['aiCheck' => ai_live_check()] : []));
 }
+
+// ---- listing packages (public price list) ------------------------------------------
+if ($route === 'GET /packages') route_packages();
 
 // ---- store ------------------------------------------------------------------
 if (($seg[0] ?? '') === 'store' && isset($seg[1])) {
@@ -76,6 +80,18 @@ if ($route === 'GET /admin/backup') route_backup();
 if ($route === 'POST /admin/restore') route_restore();
 if ($route === 'POST /admin/reset-content') route_reset_content();
 if ($route === 'POST /media') route_media_upload();
+
+// ---- Claude connector (MCP server) -------------------------------------------------
+// /api/mcp/<connector-key>  or  /api/mcp + "Authorization: Bearer <connector-key>"
+if (($seg[0] ?? '') === 'mcp' && count($seg) <= 2) {
+  require_once __DIR__ . '/lib/mcp.php';
+  route_mcp($method, $seg[1] ?? null);
+}
+// Private photo upload page for the owner's phone (link made by the connector).
+if ($route === 'GET /mcp-upload' || $route === 'POST /mcp-upload') {
+  require_once __DIR__ . '/lib/mcp.php';
+  route_mcp_upload($method);
+}
 
 // ---- AI -----------------------------------------------------------------------------
 if ($route === 'POST /ai/valuation') route_ai_valuation();

@@ -6,6 +6,7 @@ import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { SelectWithCustom } from '../common/SelectWithCustom';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
+import { usePackages, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
 import { 
   Building2, 
   Home, 
@@ -47,6 +48,8 @@ export const PropertiesInventoryManager: React.FC = () => {
     navigateToPropertyDetail, 
     showToast 
   } = useApp();
+  const packages = usePackages();
+  const ownerPackages = packages?.owner || [];
 
   const [searchTerm, setSearchTerm] = useState('');
   const [listingTypeFilter, setListingTypeFilter] = useState<string>('all');
@@ -55,7 +58,8 @@ export const PropertiesInventoryManager: React.FC = () => {
   const [featuredFilter, setFeaturedFilter] = useState<string>('all');
   const [approvalFilter, setApprovalFilter] = useState<string>('all');
   const isPending = (p: Property) => p.approvalStatus === 'pending';
-  const isLive = (p: Property) => p.published !== false && (p.approvalStatus ?? 'approved') === 'approved';
+  const isExpired = (p: Property) => expiryLabel((p as any).expiresAt) === 'Expired';
+  const isLive = (p: Property) => p.published !== false && (p.approvalStatus ?? 'approved') === 'approved' && !isExpired(p);
   const pendingCount = allProperties.filter(isPending).length;
 
   // Modal State
@@ -103,7 +107,11 @@ export const PropertiesInventoryManager: React.FC = () => {
   }, [allProperties, searchTerm, listingTypeFilter, localityFilter, verifiedFilter, featuredFilter, approvalFilter]);
 
   const approveProperty = (property: Property) => {
-    updateProperty(property.id, { approvalStatus: 'approved', published: true });
+    // Owner package listings: validity starts now (also renews an expired listing).
+    const pkg = ownerPackages.find(x => x.id === (property as any).listingPackage);
+    const patch: any = { approvalStatus: 'approved', published: true };
+    if (pkg && (isPending(property) || isExpired(property) || !(property as any).expiresAt)) patch.expiresAt = new Date(Date.now() + pkg.days * 86400000).toISOString();
+    updateProperty(property.id, patch);
     showToast(`"${property.title}" approved & live on website`, 'success');
   };
   const rejectProperty = (property: Property) => {
@@ -518,7 +526,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                   {(isPending(property) || !isLive(property)) && (
                     <div className={`px-3 py-2 border-t text-xs flex items-center justify-between gap-2 ${isPending(property) ? 'bg-amber-50 border-amber-100' : 'bg-slate-100 border-slate-200'}`}>
                       <span className={`font-black ${isPending(property) ? 'text-amber-800' : 'text-slate-600'}`}>
-                        {isPending(property) ? 'Pending Approval' : property.approvalStatus === 'rejected' ? 'Rejected (hidden)' : 'Hidden from website'}
+                        {isPending(property) ? 'Pending Approval' : property.approvalStatus === 'rejected' ? 'Rejected (hidden)' : isExpired(property) ? 'Expired (package ki date khatam)' : 'Hidden from website'}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -989,6 +997,42 @@ export const PropertiesInventoryManager: React.FC = () => {
                     </div>
                   </label>
                 </div>
+
+                {/* Listing package (owner Free / Premium). Broker listings follow the broker's package. */}
+                {String((form as any).listingPackage || '').startsWith('broker_') ? (
+                  <p className="text-[11px] text-slate-500 font-semibold">
+                    Broker package listing ({String((form as any).listingPackage).replace('broker_', '')}){(form as any).expiresAt ? ` • ${expiryLabel((form as any).expiresAt)}` : ''}. Broker ka package Broker Admin mein badlein.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Listing Package</label>
+                      <select
+                        value={(form as any).listingPackage || ''}
+                        onChange={e => {
+                          const id = e.target.value;
+                          const p = ownerPackages.find(x => x.id === id);
+                          setForm({ ...form, listingPackage: id || undefined, expiresAt: p ? new Date(Date.now() + p.days * 86400000).toISOString() : undefined } as any);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
+                      >
+                        <option value="">Koi package nahi (hamesha live)</option>
+                        {ownerPackages.map(p => <option key={p.id} value={p.id}>Owner {p.name} ({formatRupees(p.price)}, {p.days} din, {p.images} photos)</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Valid till</label>
+                      <input
+                        type="date"
+                        disabled={!(form as any).listingPackage}
+                        value={toDateInput((form as any).expiresAt)}
+                        onChange={e => setForm({ ...form, expiresAt: fromDateInput(e.target.value) || undefined } as any)}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white disabled:bg-slate-100"
+                      />
+                      {(form as any).expiresAt && <p className="text-[10px] text-slate-500 mt-1">{expiryLabel((form as any).expiresAt)} (iske baad website se hat jayegi)</p>}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Photo Gallery */}

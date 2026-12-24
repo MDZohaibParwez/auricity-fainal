@@ -54,6 +54,9 @@ export interface BrokerAccount {
   reraNumber?: string;
   rating?: number;
   dealsClosed?: number;
+  /** Listing package given by the admin (broker_free / broker_professional / broker_enterprise) */
+  package?: string;
+  packageExpiry?: string;
 }
 
 export const BROKER_STORAGE_KEY = 'auricity_broker_applications_v1';

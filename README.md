@@ -21,3 +21,7 @@ React + Vite frontend, PHP API (`api/`), MySQL. Runs on normal shared hosting
 | Banner videos / uploaded media | `uploads/` folder on the server |
 
 Access rules per data key live in `api/lib/policy.php`.
+
+## Payments
+
+No payment gateway yet. When one is built, every payment must issue a GST invoice with Auricity's GST number. See [PAYMENTS_NOTE.md](PAYMENTS_NOTE.md).

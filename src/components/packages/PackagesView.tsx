@@ -1,0 +1,160 @@
+import React from 'react';
+import { ArrowLeft, Check, X, MessageSquare, Crown, Building2, UserRound, Briefcase } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { usePackages, formatRupees, validityText } from '../../utils/packages';
+import { siteWa } from '../../utils/siteContact';
+
+const Yes = () => <Check className="w-4 h-4 text-emerald-600 mx-auto" />;
+const No = () => <X className="w-4 h-4 text-slate-300 mx-auto" />;
+const cell = (v: boolean | string | number) =>
+  typeof v === 'boolean' ? (v ? <Yes /> : <No />) : <span className="font-bold text-[var(--text-primary)]">{v}</span>;
+
+/** Plans & pricing page: owner, builder and broker listing packages. */
+export const PackagesView: React.FC = () => {
+  const { setActiveView } = useApp();
+  const list = usePackages();
+
+  const enquire = (group: string, name: string, price: number) => {
+    const text = `Namaste Auricity! Mujhe ${group} "${name}" package (${formatRupees(price)}) lena hai.`;
+    window.open(`https://wa.me/${siteWa()}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const PriceButton = ({ group, name, price }: { group: string; name: string; price: number }) =>
+    price > 0 && !list?.paymentsEnabled ? (
+      <div className="space-y-1.5">
+        <button type="button" disabled className="w-full rounded-xl bg-slate-200 text-slate-500 text-[11px] font-black py-2 cursor-not-allowed">
+          Online payment abhi available nahi
+        </button>
+        <button type="button" onClick={() => enquire(group, name, price)} className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-2 inline-flex items-center justify-center gap-1 cursor-pointer">
+          <MessageSquare className="w-3.5 h-3.5" /> WhatsApp par baat karein
+        </button>
+      </div>
+    ) : (
+      <div className="rounded-xl bg-blue-50 text-[#1E4FA8] text-[11px] font-black py-2 text-center">{price > 0 ? 'Available' : 'Free'}</div>
+    );
+
+  return (
+    <div className="min-h-screen bg-[var(--surface-secondary)] pb-20">
+      <div className="bg-gradient-to-r from-[#1E4FA8] via-[#163a7d] to-[#0f2857] text-white py-12 px-4 sm:px-6 lg:px-8 border-b border-blue-900 shadow-md">
+        <div className="max-w-7xl mx-auto space-y-4">
+          <button onClick={() => setActiveView('home')} className="inline-flex items-center space-x-2 text-xs font-bold text-blue-200 hover:text-white bg-white/10 px-3 py-1.5 rounded-xl cursor-pointer">
+            <ArrowLeft className="w-3.5 h-3.5" /><span>Back to Home</span>
+          </button>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Listing Packages</h1>
+          <p className="text-sm text-blue-100/90 max-w-2xl">Owners, builders aur brokers ke liye Auricity par property aur project list karne ke plans. Saare price GST ke saath.</p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-10">
+        {!list && <div className="py-16 text-center text-sm font-bold text-[var(--text-secondary)]">Packages load ho rahe hain…</div>}
+
+        {list && !list.paymentsEnabled && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3">{list.paymentNote}</div>
+        )}
+
+        {/* Owners */}
+        {list && (
+          <section className="space-y-4">
+            <h2 className="text-xl font-black text-[var(--text-primary)] inline-flex items-center gap-2"><UserRound className="w-5 h-5 text-[#F2621E]" /> Owner Packages <span className="text-xs font-bold text-[var(--text-secondary)]">(har listing ke liye)</span></h2>
+            <div className="grid sm:grid-cols-2 gap-4 max-w-3xl">
+              {list.owner.map(p => (
+                <div key={p.id} className={`rounded-3xl border bg-[var(--surface)] p-5 space-y-3 ${p.premiumBadge ? 'border-[#F2621E]' : 'border-[var(--border)]'}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-black text-[var(--text-primary)] inline-flex items-center gap-1.5">{p.premiumBadge && <Crown className="w-4 h-4 text-[#F2621E]" />}{p.name}</h3>
+                    <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
+                  </div>
+                  <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
+                    <li className="flex justify-between"><span>Validity</span><b className="text-[var(--text-primary)]">{validityText(p.days)}</b></li>
+                    <li className="flex justify-between"><span>Photos</span><b className="text-[var(--text-primary)]">{p.images}</b></li>
+                    <li className="flex justify-between items-center"><span>Video / Reel</span>{p.video ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
+                    <li className="flex justify-between items-center"><span>Premium badge</span>{p.premiumBadge ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
+                    <li className="flex justify-between items-center"><span>WhatsApp enquiry</span>{p.whatsappEnquiry ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
+                  </ul>
+                  {p.price > 0
+                    ? <PriceButton group="Owner" name={p.name} price={p.price} />
+                    : <button type="button" onClick={() => setActiveView('post-property')} className="w-full rounded-xl bg-[#1E4FA8] text-white text-[11px] font-black py-2 cursor-pointer">Free property post karein</button>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Builders */}
+        {list && (
+          <section className="space-y-4">
+            <h2 className="text-xl font-black text-[var(--text-primary)] inline-flex items-center gap-2"><Building2 className="w-5 h-5 text-[#F2621E]" /> Builder Packages</h2>
+            <div className="overflow-x-auto rounded-3xl border border-[var(--border)] bg-[var(--surface)]">
+              <table className="w-full text-xs text-center min-w-[640px]">
+                <thead>
+                  <tr className="border-b border-[var(--border)]">
+                    <th className="text-left p-3 text-[var(--text-secondary)] font-bold">Package</th>
+                    {list.builder.map(p => (
+                      <th key={p.id} className="p-3">
+                        <div className="text-sm font-black text-[var(--text-primary)]">{p.name}</div>
+                        <div className="text-base font-black text-[#1E4FA8]">{formatRupees(p.price)}</div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {([
+                    ['Validity', (p: any) => validityText(p.days)],
+                    ['Projects', (p: any) => p.projects],
+                    ['Project page', (p: any) => p.projectPage],
+                    ['Photos', (p: any) => p.images],
+                    ['Video', (p: any) => p.video],
+                    ['Reel', (p: any) => p.reel],
+                    ['Brochure', (p: any) => p.brochure],
+                    ['Featured', (p: any) => p.featured],
+                    ['Homepage banner', (p: any) => (p.homepageBannerDays > 0 ? `${p.homepageBannerDays} days` : false)],
+                    ['Social media (per project)', (p: any) => (p.socialPostsPerMonth > 0 ? `${p.socialPostsPerMonth} post / month` : false)],
+                    ['Enquiry dashboard', (p: any) => p.enquiryDashboard],
+                  ] as [string, (p: any) => any][]).map(([label, val]) => (
+                    <tr key={label}>
+                      <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">{label}</td>
+                      {list.builder.map(p => <td key={p.id} className="p-3">{cell(val(p))}</td>)}
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Fee (GST ke saath)</td>
+                    {list.builder.map(p => <td key={p.id} className="p-3 min-w-[120px]"><PriceButton group="Builder" name={p.name} price={p.price} /></td>)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Brokers */}
+        {list && (
+          <section className="space-y-4">
+            <h2 className="text-xl font-black text-[var(--text-primary)] inline-flex items-center gap-2"><Briefcase className="w-5 h-5 text-[#F2621E]" /> Broker Packages</h2>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {list.broker.map(p => (
+                <div key={p.id} className={`rounded-3xl border bg-[var(--surface)] p-5 space-y-3 ${p.verifiedBadge ? 'border-[#F2621E]' : 'border-[var(--border)]'}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-black text-[var(--text-primary)]">{p.name}</h3>
+                    <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
+                  </div>
+                  <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
+                    <li className="flex justify-between"><span>Validity</span><b className="text-[var(--text-primary)]">{validityText(p.days)}</b></li>
+                    <li className="flex justify-between"><span>Active listings</span><b className="text-[var(--text-primary)]">{p.listings}</b></li>
+                    <li className="flex justify-between"><span>Photos per property</span><b className="text-[var(--text-primary)]">{p.images}</b></li>
+                    <li className="flex justify-between"><span>Featured listings</span><b className="text-[var(--text-primary)]">{p.featured || '—'}</b></li>
+                    <li className="flex justify-between gap-2"><span>Profile</span><b className="text-[var(--text-primary)] text-right">{p.profile}</b></li>
+                    <li className="flex justify-between gap-2"><span>Enquiry</span><b className="text-[var(--text-primary)] text-right">{p.enquiry}</b></li>
+                    <li className="flex justify-between items-center"><span>Reels / Videos</span>{p.video ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
+                    {(p.leadHistory || p.performanceReport) && <li className="flex justify-between"><span>Lead history, performance report</span><Check className="w-4 h-4 text-emerald-600" /></li>}
+                  </ul>
+                  {p.price > 0
+                    ? <PriceButton group="Broker" name={p.name} price={p.price} />
+                    : <button type="button" onClick={() => setActiveView('broker-register')} className="w-full rounded-xl bg-[#1E4FA8] text-white text-[11px] font-black py-2 cursor-pointer">Free broker register karein</button>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -6,6 +6,7 @@ import { SelectWithCustom } from '../common/SelectWithCustom';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
+import { usePackages, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
 import { 
   Building2, 
   Plus, 
@@ -67,6 +68,7 @@ export const ProjectsManager: React.FC = () => {
     navigateToProjectDetail,
     showToast 
   } = useApp();
+  const builderPackages = usePackages()?.builder || [];
 
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -212,8 +214,16 @@ export const ProjectsManager: React.FC = () => {
       facing: form.facing?.trim() || undefined,
       parking: form.parking?.trim() || undefined,
       displayPhone: form.displayPhone?.trim() || undefined,
-      displayWhatsapp: form.displayWhatsapp?.trim() || undefined
-    };
+      displayWhatsapp: form.displayWhatsapp?.trim() || undefined,
+      // Builder package (given by the admin; the project hides from visitors after the date)
+      builderPackage: (form as any).builderPackage || undefined,
+      packageExpiry: (form as any).builderPackage ? ((form as any).packageExpiry || undefined) : undefined,
+    } as Project;
+
+    const bp = builderPackages.find(p => p.id === (form as any).builderPackage);
+    if (bp && finalProject.images.length > bp.images) {
+      showToast(`${bp.name} package mein ${bp.images} photos tak hain, is project mein ${finalProject.images.length} hain.`, 'info');
+    }
 
     if (editingProjectId) {
       updateProject(editingProjectId, finalProject);
@@ -675,6 +685,35 @@ export const ProjectsManager: React.FC = () => {
                           Feature in Homepage Carousel
                         </span>
                       </label>
+                    </div>
+                  </div>
+
+                  {/* Builder package (online payment not live yet: the admin gives it here) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">Builder Package</label>
+                      <select
+                        value={(form as any).builderPackage || ''}
+                        onChange={e => {
+                          const p = builderPackages.find(x => x.id === e.target.value);
+                          setForm({ ...form, builderPackage: p?.id, packageExpiry: p ? new Date(Date.now() + p.days * 86400000).toISOString() : undefined, featured: p ? p.featured : form.featured } as any);
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-[#1E4FA8]"
+                      >
+                        <option value="">Koi package nahi (hamesha live)</option>
+                        {builderPackages.map(p => <option key={p.id} value={p.id}>{p.name} ({formatRupees(p.price)}) • {p.images} photos{p.homepageBannerDays ? ` • banner ${p.homepageBannerDays} din` : ''}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">Package valid till</label>
+                      <input
+                        type="date"
+                        disabled={!(form as any).builderPackage}
+                        value={toDateInput((form as any).packageExpiry)}
+                        onChange={e => setForm({ ...form, packageExpiry: fromDateInput(e.target.value) || undefined } as any)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white disabled:bg-slate-100 focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                      {(form as any).packageExpiry && <p className="text-[10px] text-slate-500 mt-1">{expiryLabel((form as any).packageExpiry)} (iske baad project website se hat jayega)</p>}
                     </div>
                   </div>
 

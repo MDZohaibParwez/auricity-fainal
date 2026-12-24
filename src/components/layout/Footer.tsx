@@ -79,7 +79,6 @@ export const Footer: React.FC<FooterProps> = () => {
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span className="rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2.5 py-1 text-xs font-bold text-emerald-300">0% Brokerage</span>
               <span className="rounded-full border border-blue-800/60 bg-blue-950/40 px-2.5 py-1 text-xs font-bold text-blue-300">Direct Owner Deals</span>
-              <span className="rounded-full border border-amber-800/60 bg-amber-950/40 px-2.5 py-1 text-xs font-bold text-amber-300">MahaRERA</span>
             </div>
           </div>
 
@@ -119,7 +118,6 @@ export const Footer: React.FC<FooterProps> = () => {
             <div className="mt-2 grid grid-cols-1 gap-0.5 text-xs text-slate-400">
               <span>CIN: {navigationConfig?.rocCin || 'U70109MH2024PTC418920'}</span>
               <span>PAN: {navigationConfig?.panNo || 'AAACA9812E'}</span>
-              <span>MahaRERA: A51500038921</span>
             </div>
           </div>
         </div>
@@ -151,7 +149,7 @@ export const Footer: React.FC<FooterProps> = () => {
           <p>{navigationConfig?.disclaimerText || 'Disclaimer: Auricity Developers is an authorized direct real estate facilitation and property technology platform. Property and project specifications, plans, prices, and amenities are compiled from verified owners and MahaRERA-registered developers.'}</p>
           <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span>{navigationConfig?.copyrightText || `© ${new Date().getFullYear()} Auricity. All Rights Reserved.`}</span>
-            <span>Chhatrapati Sambhajinagar, MH • 0% Brokerage Direct Deals • MahaRERA A51500038921</span>
+            <span>Chhatrapati Sambhajinagar, MH • 0% Brokerage Direct Deals</span>
           </div>
         </div>
       </div>

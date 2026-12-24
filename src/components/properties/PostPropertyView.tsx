@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PropertyPhotoUploader } from './PropertyPhotoUploader';
+import { usePackages, findPackage, formatRupees, validityText, daysLeft } from '../../utils/packages';
 import { 
   getFreeListingQuota, 
   recordFreeListing, 
@@ -42,6 +43,11 @@ import {
 export const PostPropertyView: React.FC = () => {
   const { addProperty, deleteProperty, allProperties, localitiesList, showToast, setActiveView, accountKind, currentUser, settings, requireLogin, activeRole } = useApp();
   const maxFree = Number(settings.freeListingLimit ?? MAX_FREE_LISTINGS);
+  // Owner listings start on the Free package (photo limit, validity); Premium is given by the admin.
+  const packages = usePackages();
+  const freePkg = findPackage(packages?.owner, 'owner_free');
+  const premiumPkg = packages?.owner.find(p => p.id === 'owner_premium');
+  const maxPhotos = freePkg?.images ?? 5;
 
   // Primary Classification
   const [listingType, setListingType] = useState<'sale' | 'rent' | 'pg' | 'commercial'>('sale');
@@ -80,10 +86,7 @@ export const PostPropertyView: React.FC = () => {
   const [allInclusive, setAllInclusive] = useState(false);
 
   // Photos & Media
-  const [images, setImages] = useState<string[]>([
-    'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80'
-  ]);
+  const [images, setImages] = useState<string[]>([]); // only the owner's own photos
 
   // Amenities
   const [amenities, setAmenities] = useState<string[]>([
@@ -114,7 +117,10 @@ export const PostPropertyView: React.FC = () => {
   // Calculate user free quota whenever ownerPhone changes
   // Signed-in owners: the free-listing count comes from their account (the
   // server enforces the same limit), not from this browser.
-  const myAccountListings = accountKind === 'user' ? allProperties.filter((p: any) => p.ownerUserId === currentUser?.id) : [];
+  // Expired or sold listings free up a slot (the server counts the same way).
+  const myAccountListings = accountKind === 'user'
+    ? allProperties.filter((p: any) => p.ownerUserId === currentUser?.id && p.status !== 'Sold' && !((daysLeft(p.expiresAt) ?? 1) < 0))
+    : [];
   const quota = accountKind === 'user'
     ? {
         normalizedPhone: String(currentUser?.phone || ''),
@@ -298,7 +304,7 @@ export const PostPropertyView: React.FC = () => {
         furnishing,
         parking,
         amenities,
-        images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1000&auto=format&fit=crop&q=80'],
+        images: images.slice(0, maxPhotos),
         verified: false,
         zeroBrokerage: true,
         isZeroBrokerage: true,
@@ -990,15 +996,22 @@ export const PostPropertyView: React.FC = () => {
               </h3>
 
               <span className="text-xs font-bold text-slate-500">
-                {images.length}/8 Photos
+                {images.length}/{maxPhotos} Photos
               </span>
+            </div>
+
+            {/* Package note: Free = photos + validity; Premium only through the Auricity team for now */}
+            <div className="rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-[#1E4FA8] font-semibold leading-relaxed">
+              Free listing: {maxPhotos} photos, {validityText(freePkg?.days ?? 30)} (approval ke baad).
+              {premiumPkg && <> Premium {formatRupees(premiumPkg.price)}: {premiumPkg.images} photos, video, premium badge, {validityText(premiumPkg.days)}. Online payment abhi available nahi, Premium ke liye Auricity team se baat karein.</>}{' '}
+              <button type="button" onClick={() => setActiveView('packages')} className="underline font-black cursor-pointer">Saare packages dekhein</button>
             </div>
 
             {/* Custom Multi-Photo Uploader Component with Drag & Drop & Compression */}
             <PropertyPhotoUploader
               images={images}
-              onChange={setImages}
-              maxPhotos={8}
+              onChange={imgs => setImages(imgs.slice(0, maxPhotos))}
+              maxPhotos={maxPhotos}
             />
           </div>
 

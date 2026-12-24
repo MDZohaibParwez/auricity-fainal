@@ -71,8 +71,8 @@ export const RealtorsClubCardsManager: React.FC = () => {
       email: '',
       phone: '+91 ',
       whatsapp: '+91 ',
-      reraNumber: 'A5150000',
-      experienceYears: 5,
+      reraNumber: '',
+      experienceYears: 0,
       areasCovered: ['CIDCO N-1 to N-4'],
       plan: 'Gold',
       planExpiry: '2027-12-31T00:00:00Z',
@@ -82,11 +82,11 @@ export const RealtorsClubCardsManager: React.FC = () => {
       featuredOrder: realtors.length + 1,
       activeListingsCount: 10,
       listingsQuota: 30,
-      totalDeals: 35,
-      rating: 4.8,
-      reviewsCount: 20,
+      totalDeals: 0,
+      rating: 0,
+      reviewsCount: 0,
       avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
-      bio: 'Professional RERA registered broker in Sambhajinagar.',
+      bio: '',
       slug: `realtor-${Date.now()}`,
       websiteConfig: {
         enabled: true,
@@ -307,7 +307,7 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   <th className="py-3 px-4 rounded-l-xl">Realtor / Photo</th>
                   <th className="py-3 px-3">Specialty / Locality</th>
                   <th className="py-3 px-3">Rating & Deals</th>
-                  <th className="py-3 px-3">Contact & RERA</th>
+                  <th className="py-3 px-3">Contact</th>
                   <th className="py-3 px-3 text-center">Homepage</th>
                   <th className="py-3 px-4 text-right rounded-r-xl">Actions</th>
                 </tr>
@@ -352,17 +352,16 @@ export const RealtorsClubCardsManager: React.FC = () => {
                     <td className="py-3.5 px-3">
                       <div className="flex items-center space-x-1 font-bold text-amber-700">
                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span>{r.rating || 4.8}★</span>
+                        <span>{Number(r.rating) > 0 ? `${Number(r.rating).toFixed(1)}★` : 'No rating'}</span>
                       </div>
                       <div className="text-[10px] text-emerald-700 font-bold mt-0.5">
-                        {r.totalDeals || 40}+ Deals Closed
+                        {Number(r.totalDeals) > 0 ? `${r.totalDeals}+ Deals Closed` : 'Deals: not filled'}
                       </div>
                     </td>
 
-                    {/* Contact & RERA */}
+                    {/* Contact */}
                     <td className="py-3.5 px-3">
                       <div className="font-mono font-bold text-[var(--text-primary)]">{r.phone}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">RERA: {r.reraNumber}</div>
                     </td>
 
                     {/* Homepage Toggle */}
@@ -894,10 +893,11 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   <input
                     type="number"
                     step="0.1"
-                    min="3.0"
+                    min="0"
                     max="5.0"
-                    value={realtorForm.rating || 4.8}
-                    onChange={(e) => setRealtorForm({ ...realtorForm, rating: parseFloat(e.target.value) || 4.8 })}
+                    value={realtorForm.rating || ''}
+                    placeholder="Khaali = nahi dikhega"
+                    onChange={(e) => setRealtorForm({ ...realtorForm, rating: parseFloat(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-bold"
                   />
                 </div>
@@ -937,16 +937,6 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">MahaRERA Number</label>
-                  <input
-                    type="text"
-                    value={realtorForm.reraNumber || ''}
-                    onChange={(e) => setRealtorForm({ ...realtorForm, reraNumber: e.target.value })}
-                    placeholder="A51500001892"
-                    className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                </div>
               </div>
 
               {/* Experience & Deals */}
@@ -955,8 +945,9 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Years of Experience</label>
                   <input
                     type="number"
-                    value={realtorForm.experienceYears || 5}
-                    onChange={(e) => setRealtorForm({ ...realtorForm, experienceYears: parseInt(e.target.value) || 1 })}
+                    value={realtorForm.experienceYears || ''}
+                    placeholder="Khaali = nahi dikhega"
+                    onChange={(e) => setRealtorForm({ ...realtorForm, experienceYears: parseInt(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)]"
                   />
                 </div>
@@ -965,7 +956,8 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">Total Closed Deals</label>
                   <input
                     type="number"
-                    value={realtorForm.totalDeals || 30}
+                    value={realtorForm.totalDeals || ''}
+                    placeholder="Khaali = nahi dikhega"
                     onChange={(e) => setRealtorForm({ ...realtorForm, totalDeals: parseInt(e.target.value) || 0 })}
                     className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)]"
                   />

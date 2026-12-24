@@ -9,7 +9,7 @@ const ACCOUNT_KEYS = [
   'user' => 'auricity_account_registry',
 ];
 const PASSWORD_FIELDS = ['password', 'confirmPassword', 'passwordHash'];
-const PROTECTED_PROFILE_FIELDS = ['id', 'status', 'reviewedAt', 'reviewerNotes', 'adminNotes', 'applicationId', 'affiliateId', 'referralCode', 'rating', 'dealsClosed', 'rewards', 'clicks', 'referrals'];
+const PROTECTED_PROFILE_FIELDS = ['id', 'status', 'package', 'packageExpiry', 'packageSetAt', 'reviewedAt', 'reviewerNotes', 'adminNotes', 'applicationId', 'affiliateId', 'referralCode', 'rating', 'dealsClosed', 'rewards', 'clicks', 'referrals'];
 
 function id_of($v): string {
   $id = get($v, 'id');
@@ -79,6 +79,7 @@ function read_for(string $key, array $policy, array $p) {
     if ($doc === MISSING) return $policy['kind'] === 'content' ? MISSING : [];
     if ($p['admin']) return $key === 'auricity_settings' ? strip_private_settings($doc) : $doc;
     if ($policy['kind'] !== 'content') return is_array($doc) ? [] : null;
+    if (is_array($doc) && isset($policy['publicFilter'])) $doc = array_values(array_filter($doc, fn($v) => $policy['publicFilter']($v, $p)));
     return isset($policy['publicView']) ? $policy['publicView']($doc) : $doc;
   }
   $records = records_list($key);
@@ -143,6 +144,7 @@ function route_store_put(string $key): void {
   $settings = null;
   $getSettings = function () use (&$settings) { return $settings ??= settings_doc(); };
 
+  $brokerSync = [];
   foreach ($incoming as $item) {
     $id = id_of($item);
     if (array_key_exists($id, $existing)) {
@@ -154,6 +156,11 @@ function route_store_put(string $key): void {
           if (strlen($pw) >= 6) set_account_password($accountKind, $item, $pw);
           $next = strip_secrets($item);
         }
+        if (is_object($next)) {
+          $next = clone $next;
+          if ($key === 'auricity_properties') $next = property_admin_hook($prev, $next);
+          if ($accountKind === 'broker' && broker_admin_hook($prev, $next)) $brokerSync[] = $id;
+        }
         if (enc($next) !== enc($prev)) $upserts[] = ['id' => $id, 'value' => $next];
       } elseif (call_owner($policy, $prev, $p) || ($accountKind && is_own_profile($accountKind, $id, $p))) {
         $clean = sanitize_item($policy, $item);
@@ -161,7 +168,7 @@ function route_store_put(string $key): void {
         $next = isset($policy['prepareOwnerUpdate']) ? $policy['prepareOwnerUpdate']($prev, $clean, $p) : $clean;
         if ($accountKind) {
           $next = strip_secrets($next);
-          foreach (PROTECTED_PROFILE_FIELDS as $f) if (is_object($prev) && property_exists($prev, $f)) $next->$f = $prev->$f;
+          foreach (PROTECTED_PROFILE_FIELDS as $f) { if (is_object($prev) && property_exists($prev, $f)) $next->$f = $prev->$f; else unset($next->$f); }
         }
         if (enc($next) !== enc($prev)) $upserts[] = ['id' => $id, 'value' => $next];
       }
@@ -175,6 +182,7 @@ function route_store_put(string $key): void {
         if (strlen($pw) >= 6) set_account_password($accountKind, $item, $pw);
         $next = strip_secrets($item);
       }
+      if (is_object($next) && $key === 'auricity_properties') $next = property_admin_hook(null, clone $next);
       $upserts[] = ['id' => $id, 'value' => $next];
       continue;
     }
@@ -207,6 +215,7 @@ function route_store_put(string $key): void {
   }
 
   if ($upserts) records_upsert($key, $upserts);
+  foreach ($brokerSync as $bid) broker_package_sync($bid);
   if ($inserts) records_insert_if_absent($key, $inserts);
   if ($deletions) {
     records_delete($key, $deletions);

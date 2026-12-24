@@ -7,6 +7,9 @@ import {
   realtorProfileUrl,
   REALTOR_ROUTE_EVENT,
 } from '../../utils/realtorProfile';
+
+// Text the old broker approval put on every profile; never written by the broker.
+const DEFAULT_FILLER_TAGLINE = 'MahaRERA Registered Real Estate Consultant';
 import {
   ArrowLeft,
   Award,
@@ -176,28 +179,33 @@ export const RealtorProfileView: React.FC = () => {
                 )}
               </div>
               <p className="text-sm font-bold text-[#1E4FA8]">{realtor.agencyName}</p>
-              {realtor.websiteConfig?.tagline && (
+              {realtor.websiteConfig?.tagline && realtor.websiteConfig.tagline !== DEFAULT_FILLER_TAGLINE && (
                 <p className="text-sm text-[var(--text-secondary)]">{realtor.websiteConfig.tagline}</p>
               )}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs font-semibold text-[var(--text-secondary)]">
-                <span className="inline-flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  <strong className="text-[var(--text-primary)]">{Number(realtor.rating || 0).toFixed(1)}</strong>
-                  <span>({realtor.reviewsCount || 0} reviews)</span>
-                </span>
+                {Number(realtor.rating) > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    <strong className="text-[var(--text-primary)]">{Number(realtor.rating).toFixed(1)}</strong>
+                    {Number(realtor.reviewsCount) > 0 && <span>({realtor.reviewsCount} reviews)</span>}
+                  </span>
+                )}
                 {realtor.city && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#F2621E]" />{realtor.city}</span>}
-                {realtor.reraNumber && <span>MahaRERA: {realtor.reraNumber}</span>}
               </div>
             </div>
           </div>
 
-          {/* Quick stats */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-6">
-            {[
-              [Award, `${realtor.experienceYears || 0}+`, 'Years exp.'],
-              [CheckCircle2, `${realtor.totalDeals || 0}+`, 'Deals closed'],
+          {/* Quick stats: years / deals only when the broker filled them in */}
+          {(() => {
+            const stats: any[] = [
+              ...(Number(realtor.experienceYears) > 0 ? [[Award, `${realtor.experienceYears}+`, 'Years exp.']] : []),
+              ...(Number(realtor.totalDeals) > 0 ? [[CheckCircle2, `${realtor.totalDeals}+`, 'Deals closed']] : []),
               [Building2, `${listings.length}`, 'Live listings'],
-            ].map(([Icon, value, label]: any) => (
+            ];
+            const cols = stats.length === 3 ? 'grid-cols-3' : stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1';
+            return (
+          <div className={`grid ${cols} gap-2 sm:gap-4 mt-6`}>
+            {stats.map(([Icon, value, label]: any) => (
               <div key={label} className="rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border)] p-3 text-center">
                 <Icon className="w-4 h-4 mx-auto text-[#1E4FA8]" />
                 <div className="text-lg sm:text-xl font-black text-[var(--text-primary)] mt-1">{value}</div>
@@ -205,6 +213,8 @@ export const RealtorProfileView: React.FC = () => {
               </div>
             ))}
           </div>
+            );
+          })()}
 
           {/* Actions */}
           <div className="grid grid-cols-4 gap-2 sm:gap-3 mt-5">

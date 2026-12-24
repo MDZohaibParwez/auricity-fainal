@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp, HomePageSectionConfig } from '../../../context/AppContext';
 import { HomePageCanvas } from '../../home/HomePageCanvas';
+import { DEFAULT_HERO_BADGE_TEXT } from '../../home/HeroVideoSection';
 import { 
   Eye, 
   EyeOff, 
@@ -43,7 +44,9 @@ export const HomepageStudioManager: React.FC = () => {
     addBannerAd,
     updateBannerAd,
     deleteBannerAd,
-    setActiveView
+    setActiveView,
+    settings,
+    updateSettings
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'sections' | 'hero' | 'localities' | 'cta_cards' | 'loan_banner' | 'testimonials' | 'clubs' | 'why_choose' | 'preview'>('sections');
@@ -71,7 +74,7 @@ export const HomepageStudioManager: React.FC = () => {
 
   // 1. HERO SECTION FORM STATE
   const heroSection = cmsPages?.home?.sections?.hero;
-  const [heroBadge, setHeroBadge] = useState(heroSection?.badge || '100% Owner Properties • Zero Brokerage • Verified Homes');
+  const [heroBadge, setHeroBadge] = useState<string>(settings?.heroBadgeText ?? DEFAULT_HERO_BADGE_TEXT);
   const [heroHeading, setHeroHeading] = useState(heroSection?.heading || 'Find Your Perfect Home in Chhatrapati Sambhajinagar');
   const [heroSubheading, setHeroSubheading] = useState(heroSection?.subheading || 'Connect directly with verified owners and discover trusted homes without unnecessary brokerage across CIDCO, Garkheda, Samarth Nagar, and Shendra DMIC.');
   const [heroImageUrl, setHeroImageUrl] = useState(heroSection?.imageUrl || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80');
@@ -81,6 +84,8 @@ export const HomepageStudioManager: React.FC = () => {
   const [heroTabPlots, setHeroTabPlots] = useState(heroSection?.customFields?.tabPlotsText || 'NA Plots');
 
   const handleSaveHero = () => {
+    // The live homepage pill reads settings.heroBadgeText (empty text hides the pill).
+    updateSettings({ heroBadgeText: heroBadge.trim() });
     updateCmsSection('home', 'hero', {
       badge: heroBadge,
       heading: heroHeading,
@@ -530,7 +535,7 @@ export const HomepageStudioManager: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <label className="block">
-                <span className="text-xs font-black text-slate-700">Hero Badge Pill</span>
+                <span className="text-xs font-black text-slate-700">Hero Badge Pill <span className="font-semibold text-slate-400">(parts split by •, empty hides it)</span></span>
                 <input
                   value={heroBadge}
                   onChange={e => setHeroBadge(e.target.value)}

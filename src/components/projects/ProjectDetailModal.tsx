@@ -207,7 +207,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
             </div>
             <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
               <span className="text-[10px] uppercase font-bold text-slate-500">MahaRERA Reg</span>
-              <div className="font-bold text-xs sm:text-sm text-emerald-600 font-mono">{project.reraNumber || 'P51500019284'}</div>
+              <div className="font-bold text-xs sm:text-sm text-emerald-600 font-mono">{project.reraNumber || '—'}</div>
             </div>
           </div>
 

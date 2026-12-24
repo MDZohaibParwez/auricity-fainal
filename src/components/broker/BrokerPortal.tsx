@@ -26,6 +26,7 @@ import {
 } from '../../utils/brokerStorage';
 import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
+import { usePackages, findPackage, brokerPackageId, expiryLabel, daysLeft, toDateInput, fromDateInput, formatRupees } from '../../utils/packages';
 import { RichText, plainText } from '../common/RichText';
 import confetti from 'canvas-confetti';
 
@@ -327,8 +328,8 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         email: updated.personal.email,
         phone: updated.personal.mobile,
         whatsapp: updated.personal.mobile,
-        reraNumber: updated.reraNumber || 'A515' + Math.floor(100000 + Math.random() * 900000),
-        experienceYears: parseInt(updated.professional.yearsExperience) || 3,
+        reraNumber: '', // RERA numbers are not shown for brokers for now
+        experienceYears: parseInt(updated.professional.yearsExperience) || 0,
         areasCovered: updated.professional.areasServed ? updated.professional.areasServed.split(',').map(s => s.trim()) : ['CIDCO', 'Chhatrapati Sambhajinagar'],
         city: updated.personal.city || 'Chhatrapati Sambhajinagar',
         plan: 'Growth Pro',
@@ -340,15 +341,15 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         bio: updated.professional.bio || 'Verified Auricity Partner Broker in Sambhajinagar.',
         activeListingsCount: parseInt(updated.business.activeProperties) || 0,
         listingsQuota: 50,
-        totalDeals: updated.dealsClosed || 15,
-        rating: updated.rating || 4.9,
-        reviewsCount: 18,
+        totalDeals: updated.dealsClosed || 0,
+        rating: updated.rating || 0,
+        reviewsCount: 0,
         slug: (updated.personal.fullName || 'broker').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         joinedDate: updated.submittedAt || new Date().toISOString(),
         websiteConfig: {
           enabled: true,
           heroTitle: `${updated.personal.fullName} - Real Estate Advisory`,
-          tagline: 'MahaRERA Registered Real Estate Consultant',
+          tagline: '',
           themeColor: '#1E4FA8',
           aboutText: updated.professional.bio || 'Providing trusted property services across Sambhajinagar.',
           servicesOffered: ['Buy / Sell Residential', 'Commercial Mandates', 'Plot Investments', 'Title Verification']
@@ -439,9 +440,9 @@ function Landing({ go }: { go: (v: string) => void }) {
     [Users, 'Qualified Buyer Enquiries', 'Direct client mandates, WhatsApp connections and phone leads with zero intermediaries.'],
     [LayoutDashboard, 'Custom Broker Workspace', 'Password-secured dashboard to manage your inventory, sales and client mandates.'],
     [Bell, 'Deal Closure & Commission', 'Fast-track deals with developers and owners with transparent commission tracking.'],
-    [Sparkles, 'MahaRERA Credibility', 'Display your RERA badge and build high-ticket reputation in Sambhajinagar.']
+    [Sparkles, 'Trusted Local Reputation', 'Build a high-ticket reputation in Sambhajinagar with every deal you close.']
   ] as const;
-  const steps = ['Submit Broker Registration with Password', 'MahaRERA & Identity Verification', 'Instant Admin Approval', 'Log In to Workspace & Upload Properties'];
+  const steps = ['Submit Broker Registration with Password', 'Identity Verification', 'Instant Admin Approval', 'Log In to Workspace & Upload Properties'];
   const faqs = [
     'How do I log in after registering as an Auricity Broker?',
     'What happens after I submit my broker registration?',
@@ -492,7 +493,7 @@ function Landing({ go }: { go: (v: string) => void }) {
               <span>•</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Direct Property Uploads</span>
               <span>•</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> MahaRERA Verified Network</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Verified Broker Network</span>
             </div>
           </div>
 
@@ -504,7 +505,7 @@ function Landing({ go }: { go: (v: string) => void }) {
                 alt="Professional real estate broker" 
               />
             </div>
-            {[[BadgeCheck,'Verified Broker','MahaRERA ID Approved'],[Users,'High-Intent Leads','Direct Buyer Mandates'],[Building2,'Direct Listings','Upload From Dashboard'],[CheckCircle2,'Deal Commission','Zero Delays']].map(([Icon,title,sub],i)=><div key={title as string} className={`absolute hidden rounded-2xl border border-white/50 bg-white/95 p-3 shadow-2xl backdrop-blur sm:block ${i===0?'left-0 top-12':i===1?'right-0 top-28':i===2?'left-0 bottom-20':'right-0 bottom-8'}`}><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EEF4FF] p-2 text-[#214E9B]"><Icon className="h-4 w-4" /></div><div><p className="text-xs font-black text-slate-900">{title as string}</p><p className="text-[10px] text-slate-500">{sub as string}</p></div></div></div>)}
+            {[[BadgeCheck,'Verified Broker','Identity Approved'],[Users,'High-Intent Leads','Direct Buyer Mandates'],[Building2,'Direct Listings','Upload From Dashboard'],[CheckCircle2,'Deal Commission','Zero Delays']].map(([Icon,title,sub],i)=><div key={title as string} className={`absolute hidden rounded-2xl border border-white/50 bg-white/95 p-3 shadow-2xl backdrop-blur sm:block ${i===0?'left-0 top-12':i===1?'right-0 top-28':i===2?'left-0 bottom-20':'right-0 bottom-8'}`}><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EEF4FF] p-2 text-[#214E9B]"><Icon className="h-4 w-4" /></div><div><p className="text-xs font-black text-slate-900">{title as string}</p><p className="text-[10px] text-slate-500">{sub as string}</p></div></div></div>)}
           </div>
         </div>
       </section>
@@ -752,16 +753,6 @@ function StepOne({ form, update }: any) {
           />
         </div>
 
-        <div>
-          <Label>MahaRERA Registration Number (If applicable)</Label>
-          <input 
-            className={fieldClass()} 
-            value={form.personal.reraNumber || ''} 
-            onChange={e => update('personal', 'reraNumber', e.target.value)} 
-            placeholder="e.g. A51500019283" 
-          />
-        </div>
-
         {/* PASSWORD FIELDS - Requested by user */}
         <div className="sm:col-span-1">
           <Label required>Create Account Password (Min 6 chars)</Label>
@@ -931,7 +922,6 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
           <Label required>Government / Professional Identification Type</Label>
           <select className={fieldClass(!form.verification.idType)} value={form.verification.idType} onChange={e=>update('verification','idType',e.target.value)}>
             <option value="">Select document type</option>
-            <option value="RERA / Professional Registration">MahaRERA Registration Certificate</option>
             <option value="Government ID">Aadhaar Card / PAN Card</option>
             <option value="Business Registration">Shop Act / GST / Partnership Deed</option>
           </select>
@@ -969,7 +959,7 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
         </div>
 
         <div>
-          <Label>Business Registration / RERA Details (Notes)</Label>
+          <Label>Business Registration Details (Notes)</Label>
           <textarea rows={2} className={fieldClass()} value={form.verification.businessRegistration} onChange={e=>update('verification','businessRegistration',e.target.value)} placeholder="Any additional license number or notes for admin" />
         </div>
 
@@ -981,7 +971,7 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
             onChange={e => update('verification', 'agreement', e.target.checked)} 
           />
           <span className="text-xs leading-5 text-slate-700 font-medium">
-            I confirm that the submitted information is true and correct. I agree to comply with MahaRERA guidelines and Auricity Broker Code of Conduct. <span className="text-red-500">*</span>
+            I confirm that the submitted information is true and correct. I agree to comply with the Auricity Broker Code of Conduct. <span className="text-red-500">*</span>
           </span>
         </label>
       </div>
@@ -1264,6 +1254,7 @@ function AdminPortal({
   updateApplication, mobileMenu, setMobileMenu, go 
 }: any) {
   const { setActiveRole, setCurrentUser } = useApp();
+  const packages = usePackages();
 
   const handleTestLoginAsBroker = (broker: BrokerAccount) => {
     setCurrentBroker(broker);
@@ -1295,7 +1286,7 @@ function AdminPortal({
             </div>
             <h1 className="mt-2 text-3xl font-black">Broker Applications & Approvals</h1>
             <p className="mt-2 max-w-2xl text-sm text-blue-100">
-              Review broker registrations, verify MahaRERA details, approve dashboard logins, and notify partners.
+              Review broker registrations, verify identity details, approve dashboard logins, and notify partners.
             </p>
           </div>
           <button onClick={() => go('admin-hub')} className="rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black px-4 py-2.5 transition">
@@ -1332,7 +1323,7 @@ function AdminPortal({
                 <input 
                   value={search} 
                   onChange={e => setSearch(e.target.value)} 
-                  placeholder="Search broker, phone, RERA or ID..." 
+                  placeholder="Search broker, phone or ID..." 
                   className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#214E9B]" 
                 />
               </div>
@@ -1419,9 +1410,6 @@ function AdminPortal({
                     <p className="font-bold text-slate-800">Experience: {selected.professional.yearsExperience} Years</p>
                     <p className="text-slate-600">Areas: {selected.professional.areasServed}</p>
                     <p className="text-slate-600">Specialty: {selected.professional.specialization.join(', ') || 'General'}</p>
-                    {selected.reraNumber && (
-                      <p className="text-emerald-700 font-bold">MahaRERA: {selected.reraNumber}</p>
-                    )}
                   </div>
                 </div>
 
@@ -1492,9 +1480,44 @@ function AdminPortal({
                       value={note} 
                       onChange={e => setNote(e.target.value)} 
                       className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white focus:outline-none focus:border-[#214E9B]" 
-                      placeholder="e.g. Verified RERA details and office in CIDCO. Approved for platform inventory." 
+                      placeholder="e.g. Verified ID and office in CIDCO. Approved for platform inventory." 
                     />
                   </div>
+
+                  {/* Package (online payment not live yet: the admin gives it here) */}
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Broker Package</label>
+                      <select
+                        value={brokerPackageId(selected)}
+                        onChange={e => {
+                          const p = packages?.broker.find(x => x.id === e.target.value);
+                          if (!p) return;
+                          updateApplication(selected, {
+                            package: p.id,
+                            packageExpiry: p.id === 'broker_free' ? undefined : new Date(Date.now() + p.days * 86400000).toISOString(),
+                          } as any);
+                        }}
+                        className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white focus:outline-none focus:border-[#214E9B]"
+                      >
+                        {(packages?.broker || []).map(p => <option key={p.id} value={p.id}>{p.name} ({formatRupees(p.price)}) • {p.listings} listings</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Package valid till</label>
+                      <input
+                        type="date"
+                        disabled={brokerPackageId(selected) === 'broker_free'}
+                        value={toDateInput((selected as any).packageExpiry)}
+                        onChange={e => e.target.value && updateApplication(selected, { packageExpiry: fromDateInput(e.target.value) } as any)}
+                        className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white disabled:bg-slate-100 focus:outline-none focus:border-[#214E9B]"
+                      />
+                      {(selected as any).packageExpiry && brokerPackageId(selected) !== 'broker_free' && (
+                        <p className="text-[10px] text-slate-500 mt-1">{expiryLabel((selected as any).packageExpiry)}</p>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500">Online payment abhi available nahi: paisa milne ke baad package yahan se dijiye. Broker ki listings is package ki limit aur date par chalengi.</p>
 
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button 
@@ -1577,10 +1600,7 @@ function BrokerDashboard({
   const [newBathrooms, setNewBathrooms] = useState('2');
   const [newFurnishing, setNewFurnishing] = useState('Semi-Furnished');
   const [newDescription, setNewDescription] = useState('Prime location spacious 3 BHK apartment with all modern amenities, 24x7 water supply, power backup, and dedicated covered car parking.');
-  const [newImages, setNewImages] = useState<string[]>([
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1000&auto=format&fit=crop&q=80'
-  ]);
+  const [newImages, setNewImages] = useState<string[]>([]); // only the broker's own photos
   const [uploading, setUploading] = useState(false);
 
   // Match properties posted by or assigned to this broker
@@ -1593,6 +1613,20 @@ function BrokerDashboard({
       p.ownerContact?.phone === app.personal.mobile
     );
   }, [allProperties, app]);
+
+  // Package: active listings, photos and featured listings allowed (the server checks the same).
+  const packages = usePackages();
+  const pkg = findPackage(packages?.broker, brokerPackageId(app));
+  const activeListings = brokerProperties.filter((p: any) => p.status !== 'Sold' && !((daysLeft(p.expiresAt) ?? 1) < 0));
+  const featuredUsed = activeListings.filter((p: any) => p.featured).length;
+  const listingLimitReached = !!pkg && activeListings.length >= pkg.listings;
+  const openUpload = () => {
+    if (listingLimitReached && pkg) {
+      showToast(`Aapke ${pkg.name} package mein ${pkg.listings} active listings tak lag sakti hain. Upgrade ke liye Auricity team se baat karein.`, 'error');
+      return;
+    }
+    setShowUploadModal(true);
+  };
 
   const filteredProperties = useMemo(() => {
     if (statusFilter === 'all') return brokerProperties;
@@ -1613,6 +1647,11 @@ function BrokerDashboard({
       showToast('Please enter a property title.', 'error');
       return;
     }
+    if (newImages.length === 0) {
+      showToast('Kam se kam 1 photo upload karein.', 'error');
+      return;
+    }
+    if (listingLimitReached) { openUpload(); return; }
 
     setUploading(true);
 
@@ -1639,13 +1678,11 @@ function BrokerDashboard({
       furnishing: newFurnishing,
       status: 'Active',
       readyToMove: true,
-      reraApproved: true,
+      reraApproved: false,
       verified: true,
       zeroBrokerage: false,
-      featured: true,
-      images: newImages.length > 0 ? newImages : [
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80'
-      ],
+      featured: !!pkg && featuredUsed < pkg.featured,
+      images: newImages.slice(0, pkg?.images ?? 5),
       amenities: ['Power Backup', 'Covered Parking', 'Lift', '24x7 Water Supply', 'Security / CCTV'],
       postedBy: 'Broker',
       brokerId: app?.id,
@@ -1740,14 +1777,13 @@ function BrokerDashboard({
                 </h1>
                 <p className="text-xs text-blue-100 mt-0.5">
                   {app.professional.agencyName} • {app.personal.city}
-                  {app.reraNumber ? ` • MahaRERA: ${app.reraNumber}` : ''}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               <button 
-                onClick={() => setShowUploadModal(true)} 
+                onClick={openUpload} 
                 className="bg-[#F2621E] hover:bg-[#d95214] text-white font-black px-5 py-3 rounded-2xl text-xs sm:text-sm flex items-center space-x-2 transition shadow-lg cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -1781,14 +1817,19 @@ function BrokerDashboard({
             <div className="bg-white/5 backdrop-blur rounded-2xl p-3 border border-white/10">
               <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Buyer Enquiries</p>
               <p className="text-2xl font-black text-white mt-1">
-                {brokerLeads.length || 6}
+                {brokerLeads.length}
               </p>
             </div>
             <div className="bg-white/5 backdrop-blur rounded-2xl p-3 border border-white/10">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Broker Rating</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Package: {pkg?.name || 'Free'}</p>
               <p className="text-2xl font-black text-[#D9B45B] mt-1">
-                4.9 ★
+                {activeListings.length}/{pkg?.listings ?? 2}
               </p>
+              <p className="text-[10px] text-blue-100">
+                listings • {pkg?.images ?? 5} photos each{pkg && pkg.featured > 0 ? ` • featured ${featuredUsed}/${pkg.featured}` : ''}
+                {(app as any)?.packageExpiry && brokerPackageId(app) !== 'broker_free' ? ` • ${expiryLabel((app as any).packageExpiry)}` : ''}
+              </p>
+              <button type="button" onClick={() => setActiveView('packages')} className="text-[10px] font-black text-white underline cursor-pointer">Upgrade / packages</button>
             </div>
           </div>
 
@@ -1829,7 +1870,7 @@ function BrokerDashboard({
             </div>
 
             <button 
-              onClick={() => setShowUploadModal(true)} 
+              onClick={openUpload} 
               className="bg-[#214E9B] hover:bg-blue-700 text-white text-xs font-black px-4 py-2 rounded-xl flex items-center space-x-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -1868,7 +1909,7 @@ function BrokerDashboard({
                     <p className="text-xs text-slate-500 mt-1">Start showcasing your Sambhajinagar properties to verified buyers.</p>
                   </div>
                   <button 
-                    onClick={() => setShowUploadModal(true)} 
+                    onClick={openUpload} 
                     className="bg-[#102B59] hover:bg-[#214E9B] text-white text-xs font-black px-6 py-2.5 rounded-xl cursor-pointer"
                   >
                     + Post First Property
@@ -2221,8 +2262,8 @@ function BrokerDashboard({
                 <Label>Property Photos (Upload or Presets)</Label>
                 <PropertyPhotoUploader 
                   images={newImages} 
-                  onChange={setNewImages} 
-                  maxPhotos={6} 
+                  onChange={imgs => setNewImages(imgs.slice(0, pkg?.images ?? 5))} 
+                  maxPhotos={pkg?.images ?? 5} 
                 />
               </div>
 

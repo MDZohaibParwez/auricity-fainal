@@ -61,7 +61,7 @@ export const VerifiedRealtorsRow: React.FC = () => {
           <div className="space-y-1">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs font-black uppercase tracking-wider border border-[var(--primary)]/20">
               <ShieldCheck className="w-3.5 h-3.5 text-[#F2621E]" />
-              <span>RERA Registered & KYC Audited</span>
+              <span>KYC Verified Realtors</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight">
               {homeHeading}
@@ -113,13 +113,17 @@ export const VerifiedRealtorsRow: React.FC = () => {
 
               {/* Rating and reviews */}
               <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-sm font-black text-[var(--text-primary)]">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  {Number(realtor.rating || 4.8).toFixed(1)}
-                </span>
-                <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                  {realtor.reviewsCount || 0} reviews
-                </span>
+                {Number(realtor.rating) > 0 ? (
+                  <span className="inline-flex items-center gap-1 text-sm font-black text-[var(--text-primary)]">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    {Number(realtor.rating).toFixed(1)}
+                  </span>
+                ) : <span />}
+                {Number(realtor.reviewsCount) > 0 && (
+                  <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {realtor.reviewsCount} reviews
+                  </span>
+                )}
               </div>
             </button>
           ))}

@@ -18,6 +18,7 @@ import { HomePageCanvas } from './components/home/HomePageCanvas';
 // them all through React.lazy() means each one is only fetched the moment
 // its route is actually opened.
 const PropertyListingsView = lazy(() => import('./components/properties/PropertyListingsView').then(m => ({ default: m.PropertyListingsView })));
+const PackagesView = lazy(() => import('./components/packages/PackagesView').then(m => ({ default: m.PackagesView })));
 const PostPropertyView = lazy(() => import('./components/properties/PostPropertyView').then(m => ({ default: m.PostPropertyView })));
 const HomeServicesView = lazy(() => import('./components/services/HomeServicesView').then(m => ({ default: m.HomeServicesView })));
 const ServiceProviderPortal = lazy(() => import('./components/services/ServiceProviderPortal').then(m => ({ default: m.ServiceProviderPortal })));
@@ -214,6 +215,7 @@ const AppContent: React.FC = () => {
 
         {activeView === 'register' && <AccountAuthPortal mode="register" />}
         {activeView === 'my-account' && <MyAccountView />}
+        {activeView === 'packages' && <PackagesView />}
         {activeView === 'signin' && <AccountAuthPortal mode="signin" />}
 
         {activeView === 'legal' && (

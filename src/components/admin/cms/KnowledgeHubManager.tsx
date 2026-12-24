@@ -237,7 +237,7 @@ export const KnowledgeHubManager: React.FC = () => {
                 type="text"
                 value={requestSearch}
                 onChange={(e) => setRequestSearch(e.target.value)}
-                placeholder="Search broker name, agency, RERA..."
+                placeholder="Search broker name or agency..."
                 className="w-full pl-9 pr-4 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)]"
               />
             </div>
@@ -298,12 +298,6 @@ export const KnowledgeHubManager: React.FC = () => {
                           <span>Phone: {req.phone}</span>
                           <span>•</span>
                           <span>Email: {req.email}</span>
-                          {req.reraNumber && (
-                            <>
-                              <span>•</span>
-                              <span className="text-[#1E4FA8] font-bold">RERA: {req.reraNumber}</span>
-                            </>
-                          )}
                         </div>
                       </div>
                     </div>

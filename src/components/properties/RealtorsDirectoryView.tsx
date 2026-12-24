@@ -103,7 +103,7 @@ export const RealtorsDirectoryView: React.FC = () => {
           <div className="relative z-10 space-y-3 max-w-3xl">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-amber-300 text-xs font-black uppercase tracking-wider border border-white/20">
               <ShieldCheck className="w-4 h-4 text-[#F2621E]" />
-              <span>{hdr.badge || '100% RERA Registered & KYC Audited Agents'}</span>
+              <span>{hdr.badge || 'KYC Verified Realtors'}</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
               {hdr.heading || 'Meet Our Verified Realtors & Mandate Advisors'}
@@ -200,10 +200,12 @@ export const RealtorsDirectoryView: React.FC = () => {
                           <h3 className="font-black text-base text-[var(--text-primary)] truncate">
                             {realtor.name}
                           </h3>
-                          <div className="flex items-center space-x-0.5 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 shrink-0">
-                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                            <span className="text-[11px] font-black text-amber-800">{realtor.rating || 4.8}★</span>
-                          </div>
+                          {Number(realtor.rating) > 0 && (
+                            <div className="flex items-center space-x-0.5 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 shrink-0">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              <span className="text-[11px] font-black text-amber-800">{Number(realtor.rating).toFixed(1)}★</span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="text-xs font-bold text-[#1E4FA8] truncate mt-0.5">
@@ -218,23 +220,23 @@ export const RealtorsDirectoryView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* RERA and Experience Pill */}
-                    <div className="flex items-center justify-between text-[11px] bg-[var(--surface-secondary)] px-3 py-1.5 rounded-xl border border-[var(--border)]">
-                      <span className="text-[var(--text-secondary)] font-medium">MahaRERA:</span>
-                      <span className="font-mono font-bold text-[var(--text-primary)]">{realtor.reraNumber || 'Applied'}</span>
-                    </div>
-
                     {/* Deals & Stats Grid */}
-                    <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                      <div className="bg-[var(--surface-secondary)] p-2 rounded-xl border border-[var(--border)]">
-                        <span className="text-[10px] text-[var(--text-secondary)] block font-medium">Experience</span>
-                        <span className="font-black text-[var(--text-primary)]">{realtor.experienceYears || 8}+ Years</span>
+                    {(Number(realtor.experienceYears) > 0 || Number(realtor.totalDeals) > 0) && (
+                      <div className={`grid ${Number(realtor.experienceYears) > 0 && Number(realtor.totalDeals) > 0 ? 'grid-cols-2' : 'grid-cols-1'} gap-2 text-center text-xs`}>
+                        {Number(realtor.experienceYears) > 0 && (
+                          <div className="bg-[var(--surface-secondary)] p-2 rounded-xl border border-[var(--border)]">
+                            <span className="text-[10px] text-[var(--text-secondary)] block font-medium">Experience</span>
+                            <span className="font-black text-[var(--text-primary)]">{realtor.experienceYears}+ Years</span>
+                          </div>
+                        )}
+                        {Number(realtor.totalDeals) > 0 && (
+                          <div className="bg-[var(--surface-secondary)] p-2 rounded-xl border border-[var(--border)]">
+                            <span className="text-[10px] text-[var(--text-secondary)] block font-medium">Closed Deals</span>
+                            <span className="font-black text-emerald-700">{realtor.totalDeals}+ Closed</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="bg-[var(--surface-secondary)] p-2 rounded-xl border border-[var(--border)]">
-                        <span className="text-[10px] text-[var(--text-secondary)] block font-medium">Closed Deals</span>
-                        <span className="font-black text-emerald-700">{realtor.totalDeals || 50}+ Closed</span>
-                      </div>
-                    </div>
+                    )}
 
                     {/* Operating Localities */}
                     {realtor.areasCovered && realtor.areasCovered.length > 0 && (
@@ -353,10 +355,6 @@ export const RealtorsDirectoryView: React.FC = () => {
                     <p className="text-xs font-bold text-[#1E4FA8]">
                       {contactModalRealtor.agencyName}
                     </p>
-                    <div className="flex items-center space-x-1 text-[10px] text-emerald-700 font-bold mt-0.5">
-                      <ShieldCheck className="w-3 h-3" />
-                      <span>MahaRERA: {contactModalRealtor.reraNumber}</span>
-                    </div>
                   </div>
                 </div>
 

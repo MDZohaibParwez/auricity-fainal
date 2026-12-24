@@ -43,7 +43,6 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
   const [requestPhone, setRequestPhone] = useState(currentUser?.phone || '+91 ');
   const [requestEmail, setRequestEmail] = useState(currentUser?.email || '');
   const [requestAgency, setRequestAgency] = useState('');
-  const [requestRera, setRequestRera] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Determine broker authorization status
@@ -85,7 +84,7 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
       agencyName: requestAgency || 'Independent Consultant',
       phone: requestPhone,
       email: requestEmail || `${requestName.toLowerCase().replace(/\s+/g, '')}@auricity.com`,
-      reraNumber: requestRera || 'Applied for MahaRERA'
+      reraNumber: ''
     });
 
     setShowBrokerRequestModal(false);
@@ -546,16 +545,6 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">MahaRERA Reg. Number</label>
-                  <input
-                    type="text"
-                    value={requestRera}
-                    onChange={(e) => setRequestRera(e.target.value)}
-                    placeholder="A5150000XXXX"
-                    className="w-full px-3.5 py-2.5 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs font-mono text-[var(--text-primary)]"
-                  />
-                </div>
               </div>
 
               <div className="bg-blue-50 border border-blue-200 p-3.5 rounded-2xl text-[11px] text-[#1E4FA8] flex items-start space-x-2">
