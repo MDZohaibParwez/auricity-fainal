@@ -86,7 +86,7 @@ export const RealtorsClubCardsManager: React.FC = () => {
       rating: 0,
       reviewsCount: 0,
       avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
-      bio: 'Professional RERA registered broker in Sambhajinagar.',
+      bio: '',
       slug: `realtor-${Date.now()}`,
       websiteConfig: {
         enabled: true,
@@ -307,7 +307,7 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   <th className="py-3 px-4 rounded-l-xl">Realtor / Photo</th>
                   <th className="py-3 px-3">Specialty / Locality</th>
                   <th className="py-3 px-3">Rating & Deals</th>
-                  <th className="py-3 px-3">Contact & RERA</th>
+                  <th className="py-3 px-3">Contact</th>
                   <th className="py-3 px-3 text-center">Homepage</th>
                   <th className="py-3 px-4 text-right rounded-r-xl">Actions</th>
                 </tr>
@@ -359,10 +359,9 @@ export const RealtorsClubCardsManager: React.FC = () => {
                       </div>
                     </td>
 
-                    {/* Contact & RERA */}
+                    {/* Contact */}
                     <td className="py-3.5 px-3">
                       <div className="font-mono font-bold text-[var(--text-primary)]">{r.phone}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">RERA: {r.reraNumber || '—'}</div>
                     </td>
 
                     {/* Homepage Toggle */}
@@ -938,16 +937,6 @@ export const RealtorsClubCardsManager: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">MahaRERA Number</label>
-                  <input
-                    type="text"
-                    value={realtorForm.reraNumber || ''}
-                    onChange={(e) => setRealtorForm({ ...realtorForm, reraNumber: e.target.value })}
-                    placeholder="A51500001892"
-                    className="w-full px-3 py-2 bg-[var(--surface-secondary)] border border-[var(--border)] rounded-xl text-xs text-[var(--text-primary)] font-mono"
-                  />
-                </div>
               </div>
 
               {/* Experience & Deals */}

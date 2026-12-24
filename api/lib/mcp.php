@@ -150,6 +150,7 @@ function mcp_instructions(): string {
     '- Before creating or changing anything, read the current data first (list/get tools) and tell the owner in one or two lines what you will change.',
     '- Deleting needs the owner\'s clear yes in this chat. Delete tools only work with confirm=true; call them without it first to see what would be deleted.',
     '- Photos: if the owner sends photo links, pass them in photo_urls. If they have photos on their phone, call create_photo_upload_link, give them the link, and after they say done, call get_uploaded_photos and attach the returned URLs.',
+    '- To find where a text on the website is kept, use find_text. The small pill at the top of the homepage ("0% Brokerage • 100% Direct Owner Homes • Chhatrapati Sambhajinagar") is the heroBadgeText field in site_settings: parts are split by •, and an empty text hides the pill.',
     '- Prices are in Indian Rupees as plain numbers (65 lakh = 6500000, 1.2 crore = 12000000).',
     '- Do not change the theme (colours, fonts) unless the owner asks for it.',
     '- Every change is logged. If something went wrong, get_activity_log shows recent changes and undo_change puts one back.',

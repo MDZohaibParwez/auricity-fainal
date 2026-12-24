@@ -742,6 +742,8 @@ export type AppSettings = Partial<PlatformSettings> & {
   supportEmail: string;
   officeAddress: string;
   zeroBrokerageBadgeEnabled?: boolean;
+  /** Homepage hero pill text. Parts split by "•". Empty string hides the pill; undefined shows the default. */
+  heroBadgeText?: string;
   requirePhoneForLeads?: boolean;
   [key: string]: any;
 };

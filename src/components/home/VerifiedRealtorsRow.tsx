@@ -61,7 +61,7 @@ export const VerifiedRealtorsRow: React.FC = () => {
           <div className="space-y-1">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[var(--primary-light)] text-[var(--primary)] text-xs font-black uppercase tracking-wider border border-[var(--primary)]/20">
               <ShieldCheck className="w-3.5 h-3.5 text-[#F2621E]" />
-              <span>RERA Registered & KYC Audited</span>
+              <span>KYC Verified Realtors</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--text-primary)] tracking-tight">
               {homeHeading}

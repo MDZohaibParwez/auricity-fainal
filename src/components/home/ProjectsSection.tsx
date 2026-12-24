@@ -310,7 +310,7 @@ export const ProjectsSection: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[10px] text-[var(--text-muted)] font-bold block">MahaRERA Registration</span>
-                  <span className="text-xs font-mono font-bold text-emerald-600">{selectedProject.reraNumber || 'P51500028491'}</span>
+                  <span className="text-xs font-mono font-bold text-emerald-600">{selectedProject.reraNumber || '—'}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-[var(--text-muted)] font-bold block">Possession</span>

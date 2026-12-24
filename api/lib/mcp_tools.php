@@ -19,7 +19,7 @@ function mcp_sections(): array {
     'pages' => ['auricity_cms_pages', 'doc', 'Text of each page (about, contact, realtors, properties, projects, services, blogs …) plus each page\'s SEO title (metaTitle) and description (metaDescription). Keyed by page name.', ''],
     'navigation_and_footer' => ['auricity_nav_config', 'doc', 'Top menu, footer columns and links, social links, partner logos.', ''],
     'contact_page' => ['auricity_contact_page_config', 'doc', 'Contact Us page: heading, office details, quick actions, FAQs.', ''],
-    'site_settings' => ['auricity_settings', 'doc', 'Website-wide settings: phone, WhatsApp, email, address, free listing limit, login rules, announcement bar.', ''],
+    'site_settings' => ['auricity_settings', 'doc', 'Website-wide settings: phone, WhatsApp, email, address, free listing limit, login rules, announcement bar, heroBadgeText (homepage top pill; parts split by •, empty hides it).', ''],
     'knowledge_hub' => ['auricity_knowledge_hub_config', 'doc', 'Knowledge Hub page settings and categories.', ''],
     'services' => ['auricity_custom_services', 'doc', 'Services (home loan, legal, interiors …): details of each service, keyed by service id.', ''],
     'realtors' => ['auricity_realtors', 'list', 'Verified realtors / brokers shown on the website.', 'realtor'],

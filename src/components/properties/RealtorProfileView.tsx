@@ -7,6 +7,9 @@ import {
   realtorProfileUrl,
   REALTOR_ROUTE_EVENT,
 } from '../../utils/realtorProfile';
+
+// Text the old broker approval put on every profile; never written by the broker.
+const DEFAULT_FILLER_TAGLINE = 'MahaRERA Registered Real Estate Consultant';
 import {
   ArrowLeft,
   Award,
@@ -176,7 +179,7 @@ export const RealtorProfileView: React.FC = () => {
                 )}
               </div>
               <p className="text-sm font-bold text-[#1E4FA8]">{realtor.agencyName}</p>
-              {realtor.websiteConfig?.tagline && (
+              {realtor.websiteConfig?.tagline && realtor.websiteConfig.tagline !== DEFAULT_FILLER_TAGLINE && (
                 <p className="text-sm text-[var(--text-secondary)]">{realtor.websiteConfig.tagline}</p>
               )}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs font-semibold text-[var(--text-secondary)]">
@@ -188,7 +191,6 @@ export const RealtorProfileView: React.FC = () => {
                   </span>
                 )}
                 {realtor.city && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#F2621E]" />{realtor.city}</span>}
-                {String(realtor.reraNumber || '').trim() && <span>MahaRERA: {realtor.reraNumber}</span>}
               </div>
             </div>
           </div>

@@ -55,7 +55,6 @@ export const BrokerKnowledgeHubView: React.FC = () => {
   const [requestName, setRequestName] = useState(currentUser?.name || '');
   const [requestPhone, setRequestPhone] = useState(currentUser?.phone || '');
   const [requestAgency, setRequestAgency] = useState('');
-  const [requestRera, setRequestRera] = useState('');
 
   const handleSendAdminMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +83,7 @@ export const BrokerKnowledgeHubView: React.FC = () => {
       agencyName: requestAgency || 'Independent Realtor',
       phone: requestPhone,
       email: currentUser?.email || 'broker@auricity.com',
-      reraNumber: requestRera || 'Applied for MahaRERA'
+      reraNumber: ''
     });
   };
 
@@ -168,16 +167,6 @@ export const BrokerKnowledgeHubView: React.FC = () => {
                       className="w-full px-3 py-2 bg-white border border-blue-200 rounded-xl text-xs font-mono text-[var(--text-primary)]"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-[var(--text-secondary)] mb-1">MahaRERA No.</label>
-                    <input
-                      type="text"
-                      value={requestRera}
-                      onChange={(e) => setRequestRera(e.target.value)}
-                      placeholder="A5150000XXXX"
-                      className="w-full px-3 py-2 bg-white border border-blue-200 rounded-xl text-xs font-mono text-[var(--text-primary)]"
-                    />
-                  </div>
                 </div>
               </div>
 
@@ -238,7 +227,7 @@ export const BrokerKnowledgeHubView: React.FC = () => {
           <div className="max-w-3xl space-y-2">
             <div className="inline-flex items-center space-x-1.5 bg-[#F2621E] text-white text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full">
               <Sparkles className="w-3 h-3" />
-              <span>MahaRERA Certified Broker Academy</span>
+              <span>Auricity Broker Academy</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
               Brokers Career & Development Hub

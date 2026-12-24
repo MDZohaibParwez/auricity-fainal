@@ -328,7 +328,7 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         email: updated.personal.email,
         phone: updated.personal.mobile,
         whatsapp: updated.personal.mobile,
-        reraNumber: updated.reraNumber || '', // never invent a RERA number
+        reraNumber: '', // RERA numbers are not shown for brokers for now
         experienceYears: parseInt(updated.professional.yearsExperience) || 0,
         areasCovered: updated.professional.areasServed ? updated.professional.areasServed.split(',').map(s => s.trim()) : ['CIDCO', 'Chhatrapati Sambhajinagar'],
         city: updated.personal.city || 'Chhatrapati Sambhajinagar',
@@ -349,7 +349,7 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         websiteConfig: {
           enabled: true,
           heroTitle: `${updated.personal.fullName} - Real Estate Advisory`,
-          tagline: 'MahaRERA Registered Real Estate Consultant',
+          tagline: '',
           themeColor: '#1E4FA8',
           aboutText: updated.professional.bio || 'Providing trusted property services across Sambhajinagar.',
           servicesOffered: ['Buy / Sell Residential', 'Commercial Mandates', 'Plot Investments', 'Title Verification']
@@ -440,9 +440,9 @@ function Landing({ go }: { go: (v: string) => void }) {
     [Users, 'Qualified Buyer Enquiries', 'Direct client mandates, WhatsApp connections and phone leads with zero intermediaries.'],
     [LayoutDashboard, 'Custom Broker Workspace', 'Password-secured dashboard to manage your inventory, sales and client mandates.'],
     [Bell, 'Deal Closure & Commission', 'Fast-track deals with developers and owners with transparent commission tracking.'],
-    [Sparkles, 'MahaRERA Credibility', 'Display your RERA badge and build high-ticket reputation in Sambhajinagar.']
+    [Sparkles, 'Trusted Local Reputation', 'Build a high-ticket reputation in Sambhajinagar with every deal you close.']
   ] as const;
-  const steps = ['Submit Broker Registration with Password', 'MahaRERA & Identity Verification', 'Instant Admin Approval', 'Log In to Workspace & Upload Properties'];
+  const steps = ['Submit Broker Registration with Password', 'Identity Verification', 'Instant Admin Approval', 'Log In to Workspace & Upload Properties'];
   const faqs = [
     'How do I log in after registering as an Auricity Broker?',
     'What happens after I submit my broker registration?',
@@ -493,7 +493,7 @@ function Landing({ go }: { go: (v: string) => void }) {
               <span>•</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Direct Property Uploads</span>
               <span>•</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> MahaRERA Verified Network</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Verified Broker Network</span>
             </div>
           </div>
 
@@ -505,7 +505,7 @@ function Landing({ go }: { go: (v: string) => void }) {
                 alt="Professional real estate broker" 
               />
             </div>
-            {[[BadgeCheck,'Verified Broker','MahaRERA ID Approved'],[Users,'High-Intent Leads','Direct Buyer Mandates'],[Building2,'Direct Listings','Upload From Dashboard'],[CheckCircle2,'Deal Commission','Zero Delays']].map(([Icon,title,sub],i)=><div key={title as string} className={`absolute hidden rounded-2xl border border-white/50 bg-white/95 p-3 shadow-2xl backdrop-blur sm:block ${i===0?'left-0 top-12':i===1?'right-0 top-28':i===2?'left-0 bottom-20':'right-0 bottom-8'}`}><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EEF4FF] p-2 text-[#214E9B]"><Icon className="h-4 w-4" /></div><div><p className="text-xs font-black text-slate-900">{title as string}</p><p className="text-[10px] text-slate-500">{sub as string}</p></div></div></div>)}
+            {[[BadgeCheck,'Verified Broker','Identity Approved'],[Users,'High-Intent Leads','Direct Buyer Mandates'],[Building2,'Direct Listings','Upload From Dashboard'],[CheckCircle2,'Deal Commission','Zero Delays']].map(([Icon,title,sub],i)=><div key={title as string} className={`absolute hidden rounded-2xl border border-white/50 bg-white/95 p-3 shadow-2xl backdrop-blur sm:block ${i===0?'left-0 top-12':i===1?'right-0 top-28':i===2?'left-0 bottom-20':'right-0 bottom-8'}`}><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EEF4FF] p-2 text-[#214E9B]"><Icon className="h-4 w-4" /></div><div><p className="text-xs font-black text-slate-900">{title as string}</p><p className="text-[10px] text-slate-500">{sub as string}</p></div></div></div>)}
           </div>
         </div>
       </section>
@@ -753,16 +753,6 @@ function StepOne({ form, update }: any) {
           />
         </div>
 
-        <div>
-          <Label>MahaRERA Registration Number (If applicable)</Label>
-          <input 
-            className={fieldClass()} 
-            value={form.personal.reraNumber || ''} 
-            onChange={e => update('personal', 'reraNumber', e.target.value)} 
-            placeholder="e.g. A51500019283" 
-          />
-        </div>
-
         {/* PASSWORD FIELDS - Requested by user */}
         <div className="sm:col-span-1">
           <Label required>Create Account Password (Min 6 chars)</Label>
@@ -932,7 +922,6 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
           <Label required>Government / Professional Identification Type</Label>
           <select className={fieldClass(!form.verification.idType)} value={form.verification.idType} onChange={e=>update('verification','idType',e.target.value)}>
             <option value="">Select document type</option>
-            <option value="RERA / Professional Registration">MahaRERA Registration Certificate</option>
             <option value="Government ID">Aadhaar Card / PAN Card</option>
             <option value="Business Registration">Shop Act / GST / Partnership Deed</option>
           </select>
@@ -970,7 +959,7 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
         </div>
 
         <div>
-          <Label>Business Registration / RERA Details (Notes)</Label>
+          <Label>Business Registration Details (Notes)</Label>
           <textarea rows={2} className={fieldClass()} value={form.verification.businessRegistration} onChange={e=>update('verification','businessRegistration',e.target.value)} placeholder="Any additional license number or notes for admin" />
         </div>
 
@@ -982,7 +971,7 @@ function StepFour({ form, update, handleFile, uploadError, setForm, setFilePaylo
             onChange={e => update('verification', 'agreement', e.target.checked)} 
           />
           <span className="text-xs leading-5 text-slate-700 font-medium">
-            I confirm that the submitted information is true and correct. I agree to comply with MahaRERA guidelines and Auricity Broker Code of Conduct. <span className="text-red-500">*</span>
+            I confirm that the submitted information is true and correct. I agree to comply with the Auricity Broker Code of Conduct. <span className="text-red-500">*</span>
           </span>
         </label>
       </div>
@@ -1297,7 +1286,7 @@ function AdminPortal({
             </div>
             <h1 className="mt-2 text-3xl font-black">Broker Applications & Approvals</h1>
             <p className="mt-2 max-w-2xl text-sm text-blue-100">
-              Review broker registrations, verify MahaRERA details, approve dashboard logins, and notify partners.
+              Review broker registrations, verify identity details, approve dashboard logins, and notify partners.
             </p>
           </div>
           <button onClick={() => go('admin-hub')} className="rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black px-4 py-2.5 transition">
@@ -1334,7 +1323,7 @@ function AdminPortal({
                 <input 
                   value={search} 
                   onChange={e => setSearch(e.target.value)} 
-                  placeholder="Search broker, phone, RERA or ID..." 
+                  placeholder="Search broker, phone or ID..." 
                   className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-[#214E9B]" 
                 />
               </div>
@@ -1421,9 +1410,6 @@ function AdminPortal({
                     <p className="font-bold text-slate-800">Experience: {selected.professional.yearsExperience} Years</p>
                     <p className="text-slate-600">Areas: {selected.professional.areasServed}</p>
                     <p className="text-slate-600">Specialty: {selected.professional.specialization.join(', ') || 'General'}</p>
-                    {selected.reraNumber && (
-                      <p className="text-emerald-700 font-bold">MahaRERA: {selected.reraNumber}</p>
-                    )}
                   </div>
                 </div>
 
@@ -1494,7 +1480,7 @@ function AdminPortal({
                       value={note} 
                       onChange={e => setNote(e.target.value)} 
                       className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white focus:outline-none focus:border-[#214E9B]" 
-                      placeholder="e.g. Verified RERA details and office in CIDCO. Approved for platform inventory." 
+                      placeholder="e.g. Verified ID and office in CIDCO. Approved for platform inventory." 
                     />
                   </div>
 
@@ -1692,7 +1678,7 @@ function BrokerDashboard({
       furnishing: newFurnishing,
       status: 'Active',
       readyToMove: true,
-      reraApproved: true,
+      reraApproved: false,
       verified: true,
       zeroBrokerage: false,
       featured: !!pkg && featuredUsed < pkg.featured,
@@ -1791,7 +1777,6 @@ function BrokerDashboard({
                 </h1>
                 <p className="text-xs text-blue-100 mt-0.5">
                   {app.professional.agencyName} • {app.personal.city}
-                  {app.reraNumber ? ` • MahaRERA: ${app.reraNumber}` : ''}
                 </p>
               </div>
             </div>

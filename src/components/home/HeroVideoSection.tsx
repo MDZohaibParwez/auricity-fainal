@@ -17,6 +17,8 @@ import {
   PhoneCall
 } from 'lucide-react';
 
+export const DEFAULT_HERO_BADGE_TEXT = '0% Brokerage • 100% Direct Owner Homes • Chhatrapati Sambhajinagar';
+
 interface HeroVideoSectionProps {
   onOpenEMIModal?: () => void;
 }
@@ -30,6 +32,9 @@ export const HeroVideoSection: React.FC<HeroVideoSectionProps> = ({ onOpenEMIMod
     localitiesList,
     settings 
   } = useApp();
+
+  const heroBadgeParts = String(settings?.heroBadgeText ?? DEFAULT_HERO_BADGE_TEXT)
+    .split('•').map(p => p.trim()).filter(Boolean);
 
   const [activeTab, setActiveTab] = useState<'buy' | 'rent' | 'commercial' | 'plots' | 'pg'>('buy');
   const [selectedLocality, setSelectedLocality] = useState(searchParams.locality || '');
@@ -86,14 +91,17 @@ export const HeroVideoSection: React.FC<HeroVideoSectionProps> = ({ onOpenEMIMod
         {/* Top Trust Pill & Tagline */}
         <div className="text-center space-y-2 max-w-3xl mx-auto">
           
+          {heroBadgeParts.length > 0 && (
           <div className="inline-flex items-center space-x-1.5 sm:space-x-2 bg-white/95 backdrop-blur-md px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full border border-amber-300/80 shadow-xs text-[11px] sm:text-xs">
             <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#F2621E] animate-pulse shrink-0"></span>
-            <span className="font-black text-[#F2621E]">0% Brokerage</span>
-            <span className="text-slate-300">•</span>
-            <span className="font-bold text-slate-800">100% Direct Owner Homes</span>
-            <span className="text-slate-300 hidden sm:inline">•</span>
-            <span className="font-semibold text-slate-600 hidden sm:inline">Chhatrapati Sambhajinagar</span>
+            {heroBadgeParts.map((part, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <span className={`text-slate-300${i > 1 ? ' hidden sm:inline' : ''}`}>•</span>}
+                <span className={i === 0 ? 'font-black text-[#F2621E]' : i === 1 ? 'font-bold text-slate-800' : 'font-semibold text-slate-600 hidden sm:inline'}>{part}</span>
+              </React.Fragment>
+            ))}
           </div>
+          )}
 
           {/* Main Hero Headline */}
           <h1 className="text-xl sm:text-3xl lg:text-5xl font-black text-[#1E4FA8] tracking-tight leading-[1.15]">

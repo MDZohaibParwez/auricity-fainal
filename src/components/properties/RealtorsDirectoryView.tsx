@@ -103,7 +103,7 @@ export const RealtorsDirectoryView: React.FC = () => {
           <div className="relative z-10 space-y-3 max-w-3xl">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs text-amber-300 text-xs font-black uppercase tracking-wider border border-white/20">
               <ShieldCheck className="w-4 h-4 text-[#F2621E]" />
-              <span>{hdr.badge || '100% RERA Registered & KYC Audited Agents'}</span>
+              <span>{hdr.badge || 'KYC Verified Realtors'}</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
               {hdr.heading || 'Meet Our Verified Realtors & Mandate Advisors'}
@@ -219,14 +219,6 @@ export const RealtorsDirectoryView: React.FC = () => {
                         )}
                       </div>
                     </div>
-
-                    {/* RERA and Experience Pill (only what the broker actually filled in) */}
-                    {String(realtor.reraNumber || '').trim() && (
-                      <div className="flex items-center justify-between text-[11px] bg-[var(--surface-secondary)] px-3 py-1.5 rounded-xl border border-[var(--border)]">
-                        <span className="text-[var(--text-secondary)] font-medium">MahaRERA:</span>
-                        <span className="font-mono font-bold text-[var(--text-primary)]">{realtor.reraNumber}</span>
-                      </div>
-                    )}
 
                     {/* Deals & Stats Grid */}
                     {(Number(realtor.experienceYears) > 0 || Number(realtor.totalDeals) > 0) && (
@@ -363,12 +355,6 @@ export const RealtorsDirectoryView: React.FC = () => {
                     <p className="text-xs font-bold text-[#1E4FA8]">
                       {contactModalRealtor.agencyName}
                     </p>
-                    {String(contactModalRealtor.reraNumber || '').trim() && (
-                      <div className="flex items-center space-x-1 text-[10px] text-emerald-700 font-bold mt-0.5">
-                        <ShieldCheck className="w-3 h-3" />
-                        <span>MahaRERA: {contactModalRealtor.reraNumber}</span>
-                      </div>
-                    )}
                   </div>
                 </div>
 
