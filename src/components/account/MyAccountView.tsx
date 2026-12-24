@@ -3,10 +3,12 @@ import { Building2, CalendarCheck, Eye, Home, KeyRound, LogOut, MessageSquare, P
 import { useApp } from '../../context/AppContext';
 import { postJson } from '../../utils/apiStore';
 import { passwordProblem, PASSWORD_HINT } from '../../utils/password';
+import { daysLeft, expiryLabel } from '../../utils/packages';
 
 const statusOf = (p: any): { label: string; cls: string } => {
   if (p.approvalStatus === 'rejected') return { label: 'Rejected', cls: 'bg-red-50 text-red-700 border-red-200' };
   if (p.approvalStatus === 'pending' || p.published === false) return { label: 'Pending Approval', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+  if ((daysLeft(p.expiresAt) ?? 1) < 0) return { label: 'Expired', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
   return { label: 'Live', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
 };
 
@@ -106,6 +108,11 @@ export const MyAccountView: React.FC = () => {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-black text-slate-900">{p.title}</p>
                         <p className="text-xs text-slate-500">{p.locality} • {p.priceDisplay}</p>
+                        {p.listingPackage && (
+                          <p className="text-[10px] font-bold text-[#214E9B]">
+                            {p.listingPackage === 'owner_premium' ? 'Premium' : 'Free'} listing{p.expiresAt && st.label !== 'Expired' ? ` • ${expiryLabel(p.expiresAt)}` : ''}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -121,7 +128,7 @@ export const MyAccountView: React.FC = () => {
               })}
             </div>
           )}
-          <p className="mt-3 text-[11px] text-slate-400">Nayi listing admin approve karne ke baad website par live hoti hai.</p>
+          <p className="mt-3 text-[11px] text-slate-400">Nayi listing admin approve karne ke baad website par live hoti hai. Expired listing website se hat jaati hai. <button onClick={() => setActiveView('packages')} className="font-black text-[#214E9B]">Packages dekhein</button></p>
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">

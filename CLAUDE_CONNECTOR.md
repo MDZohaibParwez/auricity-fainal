@@ -59,7 +59,7 @@ second server to pay for or keep alive.
    `Wrong or missing connector key` means the key in the link and in config.php differ.
 5. Give the owner that link privately (it works like a password) with the client guide.
 
-## Tools (29)
+## Tools (32)
 
 | Area | Tools |
 | --- | --- |
@@ -70,7 +70,24 @@ second server to pay for or keep alive.
 | Photos | `upload_photos_from_links`, `create_photo_upload_link` (48-hour private page for picking photos on the phone), `get_uploaded_photos` |
 | All other content | `list_sections`, `get_section`, `update_section` (home page, pages + their SEO title/description, menu and footer, contact page, site settings, services, knowledge hub, club cards, offers page, theme) |
 | Lists and inbox | `list_items`, `get_item`, `save_item`, `delete_item` (leads, bookings, contact messages, realtors, offers, banner ads, media library, broker/affiliate applications, referrals …) |
+| Packages | `list_packages`, `update_package` (price / limits / payment note), `set_broker_package`; property tools take `listing_package` + `valid_until`, project tools take `builder_package` + `package_valid_until` |
 | Safety | `get_activity_log`, `undo_change` |
+
+## Listing packages
+
+Owner (per listing), broker (per account) and builder (per project) packages
+from the client's price list live in `api/lib/packages.php` (`GET /api/packages`,
+page `/packages`). Saved values in `auricity_packages` override prices/limits.
+Online payment is off: paid plans show "Online payment abhi available nahi" with
+a WhatsApp button, and the admin gives packages (Broker Admin → package picker,
+property form → listing package, project form → builder package, or the connector).
+
+The server enforces: owner listings Free (5 photos, 30 days from approval; video
+removed), Premium only via admin; broker active-listing, photo and featured
+limits, listings follow the broker's package date; expired listings and projects
+are hidden from visitors but stay visible to their owner/broker and the admin.
+Listings from before packages have no package and never expire.
+Tests: `python3 scripts/packages-test.py http://127.0.0.1:8080 <PIN>` on a fresh DB.
 
 ## Website change that came with it
 

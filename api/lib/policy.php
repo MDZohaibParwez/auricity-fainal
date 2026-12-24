@@ -29,12 +29,15 @@ function policies(): array {
   if ($P !== null) return $P;
   $P = [];
   foreach ([
-    'auricity_projects', 'auricity_offers', 'auricity_offer_categories', 'auricity_offers_page_config',
+    'auricity_offers', 'auricity_offer_categories', 'auricity_offers_page_config',
     'auricity_realtors', 'auricity_club_cards', 'auricity_cms_pages', 'auricity_home_page_config',
     'auricity_media_library', 'auricity_banner_ads', 'auricity_cms_blogs', 'auricity_training_blogs',
     'auricity_knowledge_hub_config', 'auricity_nav_config', 'auricity_contact_page_config',
-    'auricity_custom_services', 'auricity_theme_config',
+    'auricity_custom_services', 'auricity_theme_config', 'auricity_packages',
   ] as $k) $P[$k] = ['kind' => 'content'];
+
+  // Projects whose builder package has run out are hidden from visitors.
+  $P['auricity_projects'] = ['kind' => 'content', 'publicFilter' => fn($v, $p) => !(get($v, 'builderPackage') && is_past(get($v, 'packageExpiry')))];
 
   // Blogs: drafts (published = false) and posts scheduled for later (publishAt in
   // the future) are only sent to the admin. Visitors get them once the time comes.
@@ -57,20 +60,30 @@ function policies(): array {
     'canInsert' => fn($p) => true,
     'requiresLogin' => 'always',
     'ownerOf' => 'property_owned_by',
+    // Package limits (see packages.php): active listings, photos per listing.
     'beforeInsert' => function ($item, array $existing, array $p, $settings) {
-      if (!$p['userId'] || $p['brokerId']) return null;
+      if ($p['brokerId']) {
+        $pkg = broker_package_for($p['brokerId']);
+        $mine = array_filter($existing, fn($v) => get($v, 'brokerId') === $p['brokerId'] && listing_active($v));
+        if (count($mine) >= $pkg['listings']) return "Aapke {$pkg['name']} package mein {$pkg['listings']} active listings tak lag sakti hain. Purani listing Sold/delete karein ya package upgrade ke liye Auricity team se WhatsApp par baat karein.";
+        if (count(images_of($item)) > $pkg['images']) return "Aapke {$pkg['name']} package mein ek property par {$pkg['images']} photos tak lag sakti hain.";
+        return null;
+      }
+      if (!$p['userId']) return null;
       $limit = (int)(get($settings, 'freeListingLimit') ?? 2);
-      $used = count(array_filter($existing, fn($v) => get($v, 'ownerUserId') === $p['userId']));
-      return $used >= $limit
-        ? "Aapki $limit free listings poori ho chuki hain. Aur property list karne ke liye Auricity team se WhatsApp par baat karein."
-        : null;
+      $used = count(array_filter($existing, fn($v) => get($v, 'ownerUserId') === $p['userId'] && listing_active($v)));
+      if ($used >= $limit) return "Aapki $limit free listings poori ho chuki hain. Aur property list karne ke liye Auricity team se WhatsApp par baat karein.";
+      $pkg = package_get('owner', 'owner_free');
+      if (count(images_of($item)) > $pkg['images']) return "Free listing mein {$pkg['images']} photos tak lag sakti hain.";
+      return null;
     },
+    // Expired package listings stay visible to their owner/broker only.
     'publicFilter' => fn($v, $p) => property_owned_by($v, $p)
-      || (get($v, 'published') !== false && (get($v, 'approvalStatus') ?? 'approved') === 'approved'),
+      || (get($v, 'published') !== false && (get($v, 'approvalStatus') ?? 'approved') === 'approved' && !is_past(get($v, 'expiresAt'))),
     'prepareInsert' => function ($v, $p) {
-      $base = with($v, ['createdAt' => get($v, 'createdAt') ?: now_iso()]);
-      if ($p['brokerId']) return with($base, ['brokerId' => $p['brokerId']]);
-      return with($base, ['ownerUserId' => $p['userId'], 'approvalStatus' => 'pending', 'published' => false, 'verified' => false, 'featured' => false, 'showOnHomepage' => false]);
+      $base = with($v, ['createdAt' => get($v, 'createdAt') ?: now_iso(), 'listingPackage' => null, 'expiresAt' => null, 'approvedAt' => null]);
+      if ($p['brokerId']) return broker_listing_prepare($base, $p['brokerId']);
+      return owner_listing_prepare(with($base, ['ownerUserId' => $p['userId'], 'approvalStatus' => 'pending', 'published' => false, 'verified' => false, 'featured' => false, 'showOnHomepage' => false]));
     },
     'prepareOwnerUpdate' => function ($existing, $incoming, $p) {
       $o = clone $incoming;
@@ -81,7 +94,7 @@ function policies(): array {
       $o->featured = get($existing, 'featured') ?? false;
       $o->approvalStatus = get($existing, 'approvalStatus') ?? get($incoming, 'approvalStatus');
       $o->updatedAt = now_iso();
-      return $o;
+      return listing_owner_update($existing, $o);
     },
   ];
 

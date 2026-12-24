@@ -49,6 +49,12 @@ Claude hamesha pehle aapse poochega).
 - "Home page par Testimonials section chhupa do."
 - "Website par 'Free Site Visit' wala text kahan-kahan hai?"
 
+**Packages**
+- "Ram broker ko Professional package de do, 1 saal ke liye." (paisa milne ke baad)
+- "CIDCO wali owner listing ko Premium kar do."
+- "Sky Towers project ko Gold builder package do."
+- "Broker Professional package ka price 3,499 kar do."
+
 **Leads aur messages**
 - "Is hafte kitni leads aayi? Sab dikhao."
 - "Ravi wali lead ko 'Site Visit' status do aur note likho: Sunday 11 baje."

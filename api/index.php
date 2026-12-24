@@ -7,6 +7,7 @@ require __DIR__ . '/lib/core.php';
 require __DIR__ . '/lib/storage.php';
 require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/policy.php';
+require __DIR__ . '/lib/packages.php';
 require __DIR__ . '/lib/store.php';
 require __DIR__ . '/lib/ai.php';
 
@@ -38,6 +39,9 @@ if ($route === 'GET /health') {
     'uploadLimit' => ini_get('post_max_size')]
     + ((($_GET['ai'] ?? '') === '1') ? ['aiCheck' => ai_live_check()] : []));
 }
+
+// ---- listing packages (public price list) ------------------------------------------
+if ($route === 'GET /packages') route_packages();
 
 // ---- store ------------------------------------------------------------------
 if (($seg[0] ?? '') === 'store' && isset($seg[1])) {

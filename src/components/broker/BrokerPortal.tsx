@@ -26,6 +26,7 @@ import {
 } from '../../utils/brokerStorage';
 import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
+import { usePackages, findPackage, brokerPackageId, expiryLabel, daysLeft, toDateInput, fromDateInput, formatRupees } from '../../utils/packages';
 import { RichText, plainText } from '../common/RichText';
 import confetti from 'canvas-confetti';
 
@@ -327,8 +328,8 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         email: updated.personal.email,
         phone: updated.personal.mobile,
         whatsapp: updated.personal.mobile,
-        reraNumber: updated.reraNumber || 'A515' + Math.floor(100000 + Math.random() * 900000),
-        experienceYears: parseInt(updated.professional.yearsExperience) || 3,
+        reraNumber: updated.reraNumber || '', // never invent a RERA number
+        experienceYears: parseInt(updated.professional.yearsExperience) || 0,
         areasCovered: updated.professional.areasServed ? updated.professional.areasServed.split(',').map(s => s.trim()) : ['CIDCO', 'Chhatrapati Sambhajinagar'],
         city: updated.personal.city || 'Chhatrapati Sambhajinagar',
         plan: 'Growth Pro',
@@ -340,9 +341,9 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
         bio: updated.professional.bio || 'Verified Auricity Partner Broker in Sambhajinagar.',
         activeListingsCount: parseInt(updated.business.activeProperties) || 0,
         listingsQuota: 50,
-        totalDeals: updated.dealsClosed || 15,
-        rating: updated.rating || 4.9,
-        reviewsCount: 18,
+        totalDeals: updated.dealsClosed || 0,
+        rating: updated.rating || 0,
+        reviewsCount: 0,
         slug: (updated.personal.fullName || 'broker').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         joinedDate: updated.submittedAt || new Date().toISOString(),
         websiteConfig: {
@@ -1264,6 +1265,7 @@ function AdminPortal({
   updateApplication, mobileMenu, setMobileMenu, go 
 }: any) {
   const { setActiveRole, setCurrentUser } = useApp();
+  const packages = usePackages();
 
   const handleTestLoginAsBroker = (broker: BrokerAccount) => {
     setCurrentBroker(broker);
@@ -1496,6 +1498,41 @@ function AdminPortal({
                     />
                   </div>
 
+                  {/* Package (online payment not live yet: the admin gives it here) */}
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Broker Package</label>
+                      <select
+                        value={brokerPackageId(selected)}
+                        onChange={e => {
+                          const p = packages?.broker.find(x => x.id === e.target.value);
+                          if (!p) return;
+                          updateApplication(selected, {
+                            package: p.id,
+                            packageExpiry: p.id === 'broker_free' ? undefined : new Date(Date.now() + p.days * 86400000).toISOString(),
+                          } as any);
+                        }}
+                        className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white focus:outline-none focus:border-[#214E9B]"
+                      >
+                        {(packages?.broker || []).map(p => <option key={p.id} value={p.id}>{p.name} ({formatRupees(p.price)}) • {p.listings} listings</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">Package valid till</label>
+                      <input
+                        type="date"
+                        disabled={brokerPackageId(selected) === 'broker_free'}
+                        value={toDateInput((selected as any).packageExpiry)}
+                        onChange={e => e.target.value && updateApplication(selected, { packageExpiry: fromDateInput(e.target.value) } as any)}
+                        className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white disabled:bg-slate-100 focus:outline-none focus:border-[#214E9B]"
+                      />
+                      {(selected as any).packageExpiry && brokerPackageId(selected) !== 'broker_free' && (
+                        <p className="text-[10px] text-slate-500 mt-1">{expiryLabel((selected as any).packageExpiry)}</p>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-500">Online payment abhi available nahi: paisa milne ke baad package yahan se dijiye. Broker ki listings is package ki limit aur date par chalengi.</p>
+
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button 
                       onClick={() => updateApplication(selected, { status: 'approved', reviewerNotes: note || 'Approved by Admin' })} 
@@ -1577,10 +1614,7 @@ function BrokerDashboard({
   const [newBathrooms, setNewBathrooms] = useState('2');
   const [newFurnishing, setNewFurnishing] = useState('Semi-Furnished');
   const [newDescription, setNewDescription] = useState('Prime location spacious 3 BHK apartment with all modern amenities, 24x7 water supply, power backup, and dedicated covered car parking.');
-  const [newImages, setNewImages] = useState<string[]>([
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=1000&auto=format&fit=crop&q=80'
-  ]);
+  const [newImages, setNewImages] = useState<string[]>([]); // only the broker's own photos
   const [uploading, setUploading] = useState(false);
 
   // Match properties posted by or assigned to this broker
@@ -1593,6 +1627,20 @@ function BrokerDashboard({
       p.ownerContact?.phone === app.personal.mobile
     );
   }, [allProperties, app]);
+
+  // Package: active listings, photos and featured listings allowed (the server checks the same).
+  const packages = usePackages();
+  const pkg = findPackage(packages?.broker, brokerPackageId(app));
+  const activeListings = brokerProperties.filter((p: any) => p.status !== 'Sold' && !((daysLeft(p.expiresAt) ?? 1) < 0));
+  const featuredUsed = activeListings.filter((p: any) => p.featured).length;
+  const listingLimitReached = !!pkg && activeListings.length >= pkg.listings;
+  const openUpload = () => {
+    if (listingLimitReached && pkg) {
+      showToast(`Aapke ${pkg.name} package mein ${pkg.listings} active listings tak lag sakti hain. Upgrade ke liye Auricity team se baat karein.`, 'error');
+      return;
+    }
+    setShowUploadModal(true);
+  };
 
   const filteredProperties = useMemo(() => {
     if (statusFilter === 'all') return brokerProperties;
@@ -1613,6 +1661,11 @@ function BrokerDashboard({
       showToast('Please enter a property title.', 'error');
       return;
     }
+    if (newImages.length === 0) {
+      showToast('Kam se kam 1 photo upload karein.', 'error');
+      return;
+    }
+    if (listingLimitReached) { openUpload(); return; }
 
     setUploading(true);
 
@@ -1642,10 +1695,8 @@ function BrokerDashboard({
       reraApproved: true,
       verified: true,
       zeroBrokerage: false,
-      featured: true,
-      images: newImages.length > 0 ? newImages : [
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&auto=format&fit=crop&q=80'
-      ],
+      featured: !!pkg && featuredUsed < pkg.featured,
+      images: newImages.slice(0, pkg?.images ?? 5),
       amenities: ['Power Backup', 'Covered Parking', 'Lift', '24x7 Water Supply', 'Security / CCTV'],
       postedBy: 'Broker',
       brokerId: app?.id,
@@ -1747,7 +1798,7 @@ function BrokerDashboard({
 
             <div className="flex items-center gap-2">
               <button 
-                onClick={() => setShowUploadModal(true)} 
+                onClick={openUpload} 
                 className="bg-[#F2621E] hover:bg-[#d95214] text-white font-black px-5 py-3 rounded-2xl text-xs sm:text-sm flex items-center space-x-2 transition shadow-lg cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -1781,14 +1832,19 @@ function BrokerDashboard({
             <div className="bg-white/5 backdrop-blur rounded-2xl p-3 border border-white/10">
               <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Buyer Enquiries</p>
               <p className="text-2xl font-black text-white mt-1">
-                {brokerLeads.length || 6}
+                {brokerLeads.length}
               </p>
             </div>
             <div className="bg-white/5 backdrop-blur rounded-2xl p-3 border border-white/10">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Broker Rating</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Package: {pkg?.name || 'Free'}</p>
               <p className="text-2xl font-black text-[#D9B45B] mt-1">
-                4.9 ★
+                {activeListings.length}/{pkg?.listings ?? 2}
               </p>
+              <p className="text-[10px] text-blue-100">
+                listings • {pkg?.images ?? 5} photos each{pkg && pkg.featured > 0 ? ` • featured ${featuredUsed}/${pkg.featured}` : ''}
+                {(app as any)?.packageExpiry && brokerPackageId(app) !== 'broker_free' ? ` • ${expiryLabel((app as any).packageExpiry)}` : ''}
+              </p>
+              <button type="button" onClick={() => setActiveView('packages')} className="text-[10px] font-black text-white underline cursor-pointer">Upgrade / packages</button>
             </div>
           </div>
 
@@ -1829,7 +1885,7 @@ function BrokerDashboard({
             </div>
 
             <button 
-              onClick={() => setShowUploadModal(true)} 
+              onClick={openUpload} 
               className="bg-[#214E9B] hover:bg-blue-700 text-white text-xs font-black px-4 py-2 rounded-xl flex items-center space-x-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -1868,7 +1924,7 @@ function BrokerDashboard({
                     <p className="text-xs text-slate-500 mt-1">Start showcasing your Sambhajinagar properties to verified buyers.</p>
                   </div>
                   <button 
-                    onClick={() => setShowUploadModal(true)} 
+                    onClick={openUpload} 
                     className="bg-[#102B59] hover:bg-[#214E9B] text-white text-xs font-black px-6 py-2.5 rounded-xl cursor-pointer"
                   >
                     + Post First Property
@@ -2221,8 +2277,8 @@ function BrokerDashboard({
                 <Label>Property Photos (Upload or Presets)</Label>
                 <PropertyPhotoUploader 
                   images={newImages} 
-                  onChange={setNewImages} 
-                  maxPhotos={6} 
+                  onChange={imgs => setNewImages(imgs.slice(0, pkg?.images ?? 5))} 
+                  maxPhotos={pkg?.images ?? 5} 
                 />
               </div>
 
