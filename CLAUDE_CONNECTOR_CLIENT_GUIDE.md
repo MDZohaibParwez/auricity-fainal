@@ -1,0 +1,70 @@
+# Auricity website ko Claude se chalayein
+
+Ab aap Claude se baat karke hi website ka kaam kar sakte hain: property daalna,
+photos lagana, blog likhna, footer ya phone number badalna, leads dekhna. Admin
+panel kholne ki zaroorat nahi.
+
+## 1. Ek baar ka setup (5 minute)
+
+Aapko ek **connector link** milega jo `https://auricity.com/api/mcp/...` se shuru hota hai.
+Ye link password jaisa hai: kisi ko mat bhejiye.
+
+1. Computer ya phone ke browser mein **claude.ai** kholiye aur apne Claude account se login kijiye
+   (Pro plan best rahega).
+2. **Settings → Connectors** mein jaiye.
+3. **Add custom connector** dabaiye.
+4. Name likhiye: `Auricity Website`
+5. URL wale box mein apna connector link paste kijiye.
+6. **Add** dabaiye. Bas, ho gaya.
+
+Phone ke Claude app mein bhi ye connector apne aap aa jayega.
+
+Naye chat mein neeche **+** ya tools wale button mein dekh lijiye ki "Auricity Website" chalu hai.
+Pehli baar Claude kisi kaam ki permission maange to **Allow** dabaiye
+(roz ke kaam ke liye "Always allow" bhi chun sakte hain; delete wale kaam par
+Claude hamesha pehle aapse poochega).
+
+## 2. Kya-kya bol sakte hain (examples)
+
+**Property**
+- "CIDCO N-7 mein 2 BHK flat sale ke liye daalo, 65 lakh, 950 sq.ft, 3rd floor, lift aur parking hai."
+- "Jalna Road wali shop ka price 48 lakh kar do."
+- "Garkheda wali property website se hata do (hide)."
+- "Pending listings dikhao jo owners ne daali hain, aur pehli wali approve kar do."
+
+**Photos**
+- "Is property ke liye photos lagani hain." → Claude ek link dega. Link phone par kholiye,
+  **Photos chuniye** dabaiye, gallery se photos select kijiye. Upload hone ke baad Claude ko
+  likhiye "photos ho gayi". Claude photos property par laga dega.
+- Google Drive ya kisi website ka photo link ho to seedha chat mein bhej dijiye.
+
+**Blog**
+- "Sambhajinagar mein home loan lene ke 7 tips par ek blog likho aur publish kar do."
+- "Ye blog kal subah 9 baje publish karna." (schedule)
+- "Is blog ka SEO title aur description theek kar do."
+
+**Website ka koi bhi hissa**
+- "Footer mein phone number 80105 06030 ki jagah 98xxx xxxxx kar do."
+- "About Us page ki heading badlo."
+- "Home page par Testimonials section chhupa do."
+- "Website par 'Free Site Visit' wala text kahan-kahan hai?"
+
+**Leads aur messages**
+- "Is hafte kitni leads aayi? Sab dikhao."
+- "Ravi wali lead ko 'Site Visit' status do aur note likho: Sunday 11 baje."
+
+## 3. Galti ho jaye to
+
+- Claude har badlav ka record rakhta hai. Bolein: "Aaj Claude ne kya-kya badla?"
+- Kuch galat ho gaya ho to: "Pichhla badlav wapas kar do." Claude pehle batayega kya wapas
+  hoga, aapke "haan" ke baad hi karega.
+- Kuch bhi delete karne se pehle Claude aapse poochega.
+
+## 4. Dhyan rakhein
+
+- Connector link kisi ko mat bhejiye. Link galat haath mein chala jaye to Zohaib ko bataiye,
+  naya link 2 minute mein ban jayega aur purana band ho jayega.
+- Blog roz 1-2 achhe, original aur local (Sambhajinagar) topics par rakhiye. Ek din mein
+  bahut saare blog daalne se Google website ko spam samajh sakta hai.
+- Agar Claude bole ki koi section "built-in default" par hai, to wo hissa ek baar admin panel
+  mein kholkar save kar dijiye; uske baad Claude use badal payega.

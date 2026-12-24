@@ -105,5 +105,24 @@ check "home-editor admin only" "$(curl -s -XPOST $B/ai/home-editor -H "$J" -d '{
 for i in 1 2 3 4 5 6 7 8 9; do R=$(curl -s -o /dev/null -w "%{http_code}" -XPOST $B/auth/admin/login -H "$J" -d '{"pin":"1"}'); done
 check "pin lockout" "$R" '429'
 
+# Claude connector (MCP). Runs when the server's config has mcp_api_key = $MCP_KEY.
+if [ -n "${MCP_KEY:-}" ]; then
+  M="$B/mcp/$MCP_KEY"
+  mcp(){ curl -s -XPOST "$M" -H "$J" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"; }
+  check "mcp wrong key" "$(curl -s -XPOST $B/mcp/nope -H "$J" -d '{}')" 'Wrong or missing connector key'
+  check "mcp init" "$(curl -s -XPOST "$M" -H "$J" -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}')" '"protocolVersion":"2025-06-18"'
+  check "mcp bearer" "$(curl -s -XPOST $B/mcp -H "$J" -H "Authorization: Bearer $MCP_KEY" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')" '"create_property"'
+  R=$(mcp create_property '{"title":"MCP Test Flat","listing_type":"sale","property_type":"Apartment","price":6500000,"locality":"CIDCO"}')
+  check "mcp create property" "$R" 'Property added'
+  PID=$(printf '%s' "$R" | python3 -c 'import sys,json,re;print(re.search(r"prop-[0-9-]+",json.load(sys.stdin)["result"]["content"][0]["text"]).group(0))')
+  check "mcp property public" "$(curl -s $B/store/auricity_properties)" 'MCP Test Flat'
+  check "mcp delete needs confirm" "$(mcp delete_property "{\"id\":\"$PID\"}")" 'Nothing deleted yet'
+  check "mcp delete" "$(mcp delete_property "{\"id\":\"$PID\",\"confirm\":true}")" 'Property deleted'
+  mcp create_blog '{"title":"Draft MCP","content":"text","status":"draft"}' >/dev/null
+  P=$(curl -s $B/store/auricity_cms_blogs)
+  [[ "$P" == *"Draft MCP"* ]] && { failn=$((failn+1)); echo "FAIL: draft blog visible to visitors"; } || pass=$((pass+1))
+  check "mcp activity log" "$(mcp get_activity_log '{"limit":5}')" 'delete_property'
+fi
+
 echo "passed: $pass  failed: $failn"
 [ $failn -eq 0 ]

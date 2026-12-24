@@ -6,6 +6,9 @@ RewriteEngine On
 # Pass the login header through to PHP (some servers drop custom headers).
 RewriteCond %{HTTP:X-Auricity-Auth} .
 RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
+# ...and the Authorization header (Claude connector key sent as "Bearer").
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # API: everything under /api goes to api/index.php
 RewriteRule ^api(/.*)?$ api/index.php [L,QSA]

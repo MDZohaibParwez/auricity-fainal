@@ -79,6 +79,7 @@ function read_for(string $key, array $policy, array $p) {
     if ($doc === MISSING) return $policy['kind'] === 'content' ? MISSING : [];
     if ($p['admin']) return $key === 'auricity_settings' ? strip_private_settings($doc) : $doc;
     if ($policy['kind'] !== 'content') return is_array($doc) ? [] : null;
+    if (is_array($doc) && isset($policy['publicFilter'])) $doc = array_values(array_filter($doc, fn($v) => $policy['publicFilter']($v, $p)));
     return isset($policy['publicView']) ? $policy['publicView']($doc) : $doc;
   }
   $records = records_list($key);

@@ -77,6 +77,18 @@ if ($route === 'POST /admin/restore') route_restore();
 if ($route === 'POST /admin/reset-content') route_reset_content();
 if ($route === 'POST /media') route_media_upload();
 
+// ---- Claude connector (MCP server) -------------------------------------------------
+// /api/mcp/<connector-key>  or  /api/mcp + "Authorization: Bearer <connector-key>"
+if (($seg[0] ?? '') === 'mcp' && count($seg) <= 2) {
+  require_once __DIR__ . '/lib/mcp.php';
+  route_mcp($method, $seg[1] ?? null);
+}
+// Private photo upload page for the owner's phone (link made by the connector).
+if ($route === 'GET /mcp-upload' || $route === 'POST /mcp-upload') {
+  require_once __DIR__ . '/lib/mcp.php';
+  route_mcp_upload($method);
+}
+
 // ---- AI -----------------------------------------------------------------------------
 if ($route === 'POST /ai/valuation') route_ai_valuation();
 if ($route === 'POST /ai/enhance-listing') route_ai_enhance_listing();

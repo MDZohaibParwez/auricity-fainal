@@ -36,6 +36,10 @@ function policies(): array {
     'auricity_custom_services', 'auricity_theme_config',
   ] as $k) $P[$k] = ['kind' => 'content'];
 
+  // Blogs: drafts (published = false) and posts scheduled for later (publishAt in
+  // the future) are only sent to the admin. Visitors get them once the time comes.
+  foreach (['auricity_cms_blogs', 'auricity_training_blogs'] as $k) $P[$k] = ['kind' => 'content', 'publicFilter' => fn($v, $p) => blog_visible($v)];
+
   $P['auricity_settings'] = ['kind' => 'content', 'publicView' => function ($v) {
     if (!is_object($v)) return $v;
     $c = clone $v;
@@ -151,6 +155,13 @@ function policies(): array {
   $P['auricity_affiliate_applications_v1'] = ['kind' => 'accounts', 'insertPerHour' => 5, 'maxItemBytes' => 2 * 1024 * 1024];
   $P['auricity_account_registry'] = ['kind' => 'accounts', 'canInsert' => fn($p) => false];
   return $P;
+}
+
+function blog_visible($v): bool {
+  if (get($v, 'published') === false) return false;
+  $at = get($v, 'publishAt');
+  if (is_string($at) && $at !== '' && ($t = strtotime($at)) && $t > time()) return false;
+  return true;
 }
 
 function policy_for(string $key): ?array {

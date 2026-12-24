@@ -24,4 +24,15 @@ return [
   // Optional: max admin upload size in MB (banner videos). The hosting's PHP
   // upload/post limits also apply.
   'max_upload_mb' => 60,
+
+  // Claude connector (MCP server). Leave empty to keep it switched off.
+  // Make a long random key on the server terminal with:
+  //   php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+  // and paste it here. The connector link is then:
+  //   https://auricity.com/api/mcp/<this key>
+  // Anyone with that link can edit the website, so share it only with the owner.
+  // To lock out an old link, put a new key here.
+  'mcp_api_key' => '',
+  // Optional: website address used in links the connector gives (default: the domain it is called on).
+  'site_url' => 'https://auricity.com',
 ];
