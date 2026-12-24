@@ -119,9 +119,20 @@ export const SuperAdminHub: React.FC = () => {
     offers,
     realtors,
     contactMessages,
-    logoutAdmin
+    logoutAdmin,
+    reloadInbox
   } = useApp();
   const [pinModalOpen, setPinModalOpen] = useState(false);
+  // New enquiries come from visitors' phones, so the Leads / Bookings tabs
+  // read the latest list from the server when opened and every 45 seconds.
+  const [inboxRefreshing, setInboxRefreshing] = useState(false);
+  const refreshInbox = async (silent = false) => {
+    setInboxRefreshing(true);
+    const ok = await reloadInbox();
+    setInboxRefreshing(false);
+    if (!silent) showToast(ok ? 'Leads aur bookings refresh ho gaye.' : 'Server se list nahi aa payi. Internet check karke dobara try karein.', ok ? 'success' : 'error');
+  };
+
   const [pinForm, setPinForm] = useState({ current: '', next: '', confirm: '' });
   const [pinSaving, setPinSaving] = useState(false);
   const submitPinChange = async (e: React.FormEvent) => {
@@ -138,6 +149,13 @@ export const SuperAdminHub: React.FC = () => {
   };
 
   const [activeTab, setActiveTabState] = useState<AdminTab>('overview');
+  useEffect(() => {
+    if (activeTab !== 'leads' && activeTab !== 'bookings') return;
+    void refreshInbox(true);
+    const timer = setInterval(() => { void refreshInbox(true); }, 45000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickAddMenuOpen, setQuickAddMenuOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
@@ -552,12 +570,22 @@ export const SuperAdminHub: React.FC = () => {
                   </h3>
                   <p className="text-xs text-slate-500">Connect instantly with interested buyers via direct WhatsApp or phone call.</p>
                 </div>
+                <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => refreshInbox()}
+                  disabled={inboxRefreshing}
+                  className="px-3 py-2.5 text-xs font-black text-[#1E4FA8] bg-blue-50 hover:bg-blue-100 rounded-xl flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                >
+                  {inboxRefreshing ? 'Refresh ho raha hai…' : 'Refresh'}
+                </button>
                 <button
                   onClick={() => setLeadForm('new')}
                   className="px-4 py-2.5 text-xs font-black text-white bg-[#1E4FA8] hover:bg-[#163c80] rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
                 >
                   <Plus className="w-4 h-4" /> Add Lead
                 </button>
+                </div>
               </div>
               {leads.length === 0 && (
                 <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center">Abhi koi lead nahi hai. "Add Lead" se phone ya walk-in inquiry jod sakte hain.</p>
@@ -638,12 +666,22 @@ export const SuperAdminHub: React.FC = () => {
                 <h3 className="font-black text-lg text-slate-900">
                   Doorstep Service Orders ({serviceBookings.length})
                 </h3>
+                <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => refreshInbox()}
+                  disabled={inboxRefreshing}
+                  className="px-3 py-2.5 text-xs font-black text-[#1E4FA8] bg-blue-50 hover:bg-blue-100 rounded-xl flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                >
+                  {inboxRefreshing ? 'Refresh ho raha hai…' : 'Refresh'}
+                </button>
                 <button
                   onClick={() => setBookingForm('new')}
                   className="px-4 py-2.5 text-xs font-black text-white bg-[#1E4FA8] hover:bg-[#163c80] rounded-xl shadow-md flex items-center gap-1.5 shrink-0"
                 >
                   <Plus className="w-4 h-4" /> Add Booking
                 </button>
+                </div>
               </div>
               {serviceBookings.length === 0 && (
                 <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-2xl p-6 text-center">Abhi koi booking nahi hai. "Add Booking" se phone ya walk-in order jod sakte hain.</p>

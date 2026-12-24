@@ -313,7 +313,7 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
           desc: 'Manage portal inventory, CRM leads, doorstep bookings & system rules',
           icon: ShieldCheck,
           color: 'amber',
-          tag: 'PIN 9999',
+          tag: 'Admin',
           action: () => handleRoleSelect('admin')
         },
         {
@@ -388,12 +388,12 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
     if (activeTab !== 'all' && group.id !== activeTab && activeTab !== 'localities') {
       return null;
     }
-    const matchingItems = group.items.filter(item => 
+    const matchingItems = group.items.filter(item => (item.id !== 'admin-hub' || activeRole === 'admin') && (
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
       group.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.tag && item.tag.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    ));
 
     if (matchingItems.length === 0) return null;
     return { ...group, items: matchingItems };
@@ -455,7 +455,7 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className={`grid ${activeRole === 'admin' ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
             {/* 1. Public Portal */}
             <button
               onClick={() => handleRoleSelect('public')}
@@ -498,7 +498,8 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
               </div>
             </button>
 
-            {/* 3. Super Admin */}
+            {/* 3. Super Admin: only shown once the admin has signed in (login page stays at its private link) */}
+            {activeRole === 'admin' && (
             <button
               onClick={() => handleRoleSelect('admin')}
               className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
@@ -516,10 +517,11 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
                   Super Admin
                 </p>
                 <p className={`text-[10px] truncate hidden xs:block ${activeRole === 'admin' ? 'text-blue-200' : 'text-slate-500'}`}>
-                  PIN 9999 Access
+                  Signed in
                 </p>
               </div>
             </button>
+            )}
           </div>
         </div>
 
@@ -777,13 +779,17 @@ export const FeaturesQuickMenuModal: React.FC<FeaturesQuickMenuModalProps> = ({
             >
               Icon System
             </button>
-            <span>•</span>
-            <button
-              onClick={() => handleRoleSelect('admin')}
-              className="text-[#F2621E] hover:underline cursor-pointer"
-            >
-              Admin Hub (PIN 9999)
-            </button>
+            {activeRole === 'admin' && (
+              <>
+                <span>•</span>
+                <button
+                  onClick={() => handleRoleSelect('admin')}
+                  className="text-[#F2621E] hover:underline cursor-pointer"
+                >
+                  Admin Hub
+                </button>
+              </>
+            )}
           </div>
         </div>
 

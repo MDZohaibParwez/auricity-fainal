@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
+import { getCurrentBroker } from '../../utils/brokerStorage';
 import { 
   BookOpen, 
   Lock, 
@@ -59,26 +60,17 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
     }
   };
 
+  // Broker blogs are read inside the broker dashboard, only after broker registration / login.
   const handleCard1Click = () => {
-    if (!currentUser && !isBroker) {
-      setActiveRole('broker');
-      setActiveView('broker-hub');
-      showToast('Please sign in or register as an Auricity Broker to access private masterclasses.', 'info');
+    if (getCurrentBroker() || isBroker || isAdmin) {
+      try { sessionStorage.setItem('auricity_broker_tab', 'learning'); } catch {}
+      setActiveView('broker-dashboard');
       return;
     }
-
-    if (isApproved) {
-      setActiveView('broker-knowledge-hub');
-      return;
-    }
-
-    if (isPending) {
-      showToast('Your broker access request is currently under Super Admin review. You will receive an instant unlock once verified.', 'info');
-      return;
-    }
-
-    setShowBrokerRequestModal(true);
+    setActiveView('broker-landing');
+    showToast('Broker registration aur login ke baad ye blogs aapke Broker Dashboard mein khulenge.', 'info');
   };
+
 
   const handleSubmitRequest = (e: React.FormEvent) => {
     e.preventDefault();
@@ -345,7 +337,7 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
               {/* Action */}
               <div className="pt-1.5 sm:pt-2 border-t border-[var(--border)]">
                 <button
-                  onClick={() => setActiveView('knowledge-hub')}
+                  onClick={() => setActiveView('buyers-guide')}
                   className="w-full bg-[var(--surface-secondary)] hover:bg-[#1E4FA8] text-[var(--text-primary)] hover:text-white text-[10px] sm:text-xs font-black py-1.5 sm:py-2 px-2.5 rounded-lg sm:rounded-xl border border-[var(--border)] hover:border-[#1E4FA8] transition-all flex items-center justify-center space-x-1 cursor-pointer"
                 >
                   <span>Read Guide</span>
@@ -397,7 +389,7 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubSectionProps> = () => {
               {/* Action */}
               <div className="pt-1.5 sm:pt-2 border-t border-[var(--border)]">
                 <button
-                  onClick={() => setActiveView('knowledge-hub')}
+                  onClick={() => setActiveView('trends-news')}
                   className="w-full bg-[var(--surface-secondary)] hover:bg-[#1E4FA8] text-[var(--text-primary)] hover:text-white text-[10px] sm:text-xs font-black py-1.5 sm:py-2 px-2.5 rounded-lg sm:rounded-xl border border-[var(--border)] hover:border-[#1E4FA8] transition-all flex items-center justify-center space-x-1 cursor-pointer"
                 >
                   <span>Read News</span>

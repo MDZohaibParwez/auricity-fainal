@@ -9,13 +9,16 @@ interface AmenitiesPickerProps {
   onChange: (next: string[]) => void;
   /** 'project' = green two-column list, 'property' = blue four-column chips (matches each form's old look). */
   variant?: 'project' | 'property';
+  /** Heading over the "add your own" box. */
+  addTitle?: string;
+  addPlaceholder?: string;
 }
 
 /**
  * Amenity checklist with an "add your own" box, so the admin is not limited
  * to the fixed list. Custom amenities are saved in the same `amenities` array.
  */
-export const AmenitiesPicker: React.FC<AmenitiesPickerProps> = ({ presets, value, onChange, variant = 'project' }) => {
+export const AmenitiesPicker: React.FC<AmenitiesPickerProps> = ({ presets, value, onChange, variant = 'project', addTitle = 'Add Your Own Amenity', addPlaceholder = 'e.g. Temple, Lift, 24 Hrs Water Supply (comma se kai ek saath)' }) => {
   const selected = Array.isArray(value) ? value : [];
   const [draft, setDraft] = useState('');
   const presetKeys = new Set(presets.map(p => p.toLowerCase()));
@@ -102,7 +105,7 @@ export const AmenitiesPicker: React.FC<AmenitiesPickerProps> = ({ presets, value
 
       <div>
         <label className="block text-xs font-black text-slate-700 mb-1">
-          Add Your Own Amenity
+          {addTitle}
         </label>
         <div className="flex gap-2">
           <input
@@ -112,7 +115,7 @@ export const AmenitiesPicker: React.FC<AmenitiesPickerProps> = ({ presets, value
             onKeyDown={e => {
               if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
             }}
-            placeholder="e.g. Temple, Lift, 24 Hrs Water Supply (comma se kai ek saath)"
+            placeholder={addPlaceholder}
             className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
           />
           <button

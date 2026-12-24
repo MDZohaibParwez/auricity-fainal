@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { GalleryImageField, GalleryAddButton, IMAGE_ASPECT } from '../common/GalleryImageField';
+import { FloorPlansEditor, VideoField, RowsEditor, cleanRows, readFloorPlans } from '../common/ListingExtrasEditors';
 import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { SelectWithCustom } from '../common/SelectWithCustom';
 import { useApp } from '../../../context/AppContext';
@@ -112,10 +113,10 @@ export const ProjectsManager: React.FC = () => {
       builderName: '',
       locality: localitiesList[0] || 'CIDCO',
       city: 'Chhatrapati Sambhajinagar',
-      priceRange: '₹ 50.0 L - ₹ 1.25 Cr',
-      minPrice: 5000000,
-      maxPrice: 12500000,
-      configurations: ['2 BHK', '3 BHK'],
+      priceRange: '',
+      minPrice: 0,
+      maxPrice: 0,
+      configurations: [],
       images: [], // no demo photo: only what the admin uploads
       // New projects start empty: nothing shows on the website unless the admin fills it in.
       description: '',
@@ -130,7 +131,15 @@ export const ProjectsManager: React.FC = () => {
       carpetAreaRange: '',
       furnishing: '',
       facing: '',
-      parking: ''
+      parking: '',
+      totalArea: '',
+      floors: '',
+      unitPlans: [],
+      customSpecs: [],
+      nearbyPlaces: [],
+      floorPlans: [],
+      videoUrl: '',
+      shortsUrl: ''
     });
     setActiveFormTab('basics');
     setIsModalOpen(true);
@@ -138,7 +147,7 @@ export const ProjectsManager: React.FC = () => {
 
   const handleOpenEdit = (proj: Project) => {
     setEditingProjectId(proj.id);
-    setForm({ ...proj });
+    setForm({ ...proj, floorPlans: readFloorPlans(proj) });
     setActiveFormTab('basics');
     setIsModalOpen(true);
   };
@@ -176,9 +185,7 @@ export const ProjectsManager: React.FC = () => {
       priceRange: form.priceRange || 'Price On Request',
       minPrice: Number(form.minPrice) || 0,
       maxPrice: Number(form.maxPrice) || 0,
-      configurations: Array.isArray(form.configurations) && form.configurations.length > 0 
-        ? form.configurations 
-        : ['2 BHK', '3 BHK'],
+      configurations: Array.isArray(form.configurations) ? form.configurations.filter(Boolean) : [],
       images: Array.isArray(form.images) ? form.images.filter(Boolean) : [],
       description: form.description || '',
       amenities: Array.isArray(form.amenities) ? form.amenities : [],
@@ -187,15 +194,25 @@ export const ProjectsManager: React.FC = () => {
       reraNumber: form.reraNumber?.trim() || undefined,
       possessionDate: form.possessionDate?.trim() || undefined,
       exclusiveOffer: form.exclusiveOffer?.trim() || undefined,
-      floorPlanUrl: form.floorPlanUrl?.trim() || undefined,
+      floorPlans: readFloorPlans({ floorPlans: form.floorPlans }),
+      floorPlanUrl: readFloorPlans({ floorPlans: form.floorPlans })[0]?.url || undefined,
       videoUrl: form.videoUrl?.trim() || undefined,
+      shortsUrl: form.shortsUrl?.trim() || undefined,
+      totalArea: form.totalArea?.trim() || undefined,
+      totalUnits: Number(form.totalUnits) > 0 ? Number(form.totalUnits) : undefined,
+      floors: form.floors?.trim() || undefined,
+      unitPlans: cleanRows(form.unitPlans, ['type']),
+      customSpecs: cleanRows(form.customSpecs, ['label', 'value']),
+      nearbyPlaces: cleanRows(form.nearbyPlaces, ['place']),
       brochureUrl: form.brochureUrl?.trim() || undefined,
       address: form.address?.trim() || undefined,
       mapLink: form.mapLink?.trim() || undefined,
       carpetAreaRange: form.carpetAreaRange?.trim() || undefined,
       furnishing: form.furnishing?.trim() || undefined,
       facing: form.facing?.trim() || undefined,
-      parking: form.parking?.trim() || undefined
+      parking: form.parking?.trim() || undefined,
+      displayPhone: form.displayPhone?.trim() || undefined,
+      displayWhatsapp: form.displayWhatsapp?.trim() || undefined
     };
 
     if (editingProjectId) {
@@ -526,7 +543,7 @@ export const ProjectsManager: React.FC = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                2. Pricing & BHKs
+                2. Price, Area & Sizes
               </button>
               <button
                 type="button"
@@ -608,15 +625,13 @@ export const ProjectsManager: React.FC = () => {
                       <label className="block text-xs font-black text-slate-700 mb-1">
                         Construction Status
                       </label>
-                      <select
+<SelectWithCustom
                         value={form.status || 'Under Construction'}
-                        onChange={e => setForm({ ...form, status: e.target.value as any })}
+                        options={['Under Construction', 'Ready to Move', 'Newly Launched']}
+                        onChange={v => setForm({ ...form, status: v as any })}
+                        placeholder="Apna status likhein, jaise Possession Soon"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8] bg-white"
-                      >
-                        <option value="Under Construction">Under Construction</option>
-                        <option value="Ready to Move">Ready to Move</option>
-                        <option value="Newly Launched">Newly Launched</option>
-                      </select>
+                      />
                     </div>
 
                     <div>
@@ -706,6 +721,30 @@ export const ProjectsManager: React.FC = () => {
                       <p className="text-[10px] text-slate-500 mt-1">Isse map ka pin aur "Get Directions" sahi jagah par aayenge. Khaali chhodoge to map address se dhoondhega.</p>
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">Is project ka Call number</label>
+                      <input
+                        type="tel"
+                        placeholder="e.g. 98XXXXXXXX (khaali = website ka number)"
+                        value={form.displayPhone || ''}
+                        onChange={e => setForm({ ...form, displayPhone: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-slate-700 mb-1">WhatsApp number (alag ho to)</label>
+                      <input
+                        type="tel"
+                        placeholder="Khaali = upar wala number"
+                        value={form.displayWhatsapp || ''}
+                        onChange={e => setForm({ ...form, displayWhatsapp: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                      />
+                    </div>
+                    <p className="sm:col-span-2 text-[10px] text-slate-500 -mt-2">Project page ke Call aur WhatsApp button isi number par jayenge.</p>
+                  </div>
                 </div>
               )}
 
@@ -758,26 +797,14 @@ export const ProjectsManager: React.FC = () => {
                     <label className="block text-xs font-black text-slate-700 mb-2">
                       Available Unit Configurations (Select all that apply)
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {CONFIG_OPTIONS.map(cfg => {
-                        const isSelected = form.configurations?.includes(cfg);
-                        return (
-                          <button
-                            type="button"
-                            key={cfg}
-                            onClick={() => handleToggleConfig(cfg)}
-                            className={`px-3 py-2 rounded-xl text-xs font-bold text-left transition-all border cursor-pointer flex items-center justify-between ${
-                              isSelected 
-                                ? 'bg-blue-50 border-[#1E4FA8] text-[#1E4FA8]' 
-                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                            }`}
-                          >
-                            <span>{cfg}</span>
-                            {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#1E4FA8]" />}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <AmenitiesPicker
+                      variant="property"
+                      presets={CONFIG_OPTIONS}
+                      value={form.configurations}
+                      onChange={next => setForm({ ...form, configurations: next })}
+                      addTitle="Apna configuration likhein"
+                      addPlaceholder="e.g. 1 BHK + Study, Shop, Office (comma se kai ek saath)"
+                    />
                   </div>
 
                   <div className="border-t border-slate-100 pt-4">
@@ -852,6 +879,88 @@ export const ProjectsManager: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  <div className="border-t border-slate-100 pt-4 space-y-3">
+                    <label className="block text-xs font-black text-slate-700">
+                      Unit Sizes & Prices (har BHK ka area aur price)
+                    </label>
+                    <p className="text-[10px] text-slate-500">Website par project page mein ek table banega. Jaise: 1 BHK | 450 Sq.Ft | ₹22 L</p>
+                    <RowsEditor
+                      rows={form.unitPlans as any}
+                      columns={[
+                        { key: 'type', placeholder: 'Type, jaise 1 BHK', className: 'w-1/3' },
+                        { key: 'area', placeholder: 'Area, jaise 450 Sq.Ft', className: 'w-1/3' },
+                        { key: 'price', placeholder: 'Price, jaise ₹22 L', className: 'w-1/3' },
+                      ]}
+                      onChange={next => setForm({ ...form, unitPlans: next as any })}
+                      addLabel="Unit size add karein"
+                    />
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4 space-y-3">
+                    <label className="block text-xs font-black text-slate-700">Project Size</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Total Project Area / Land</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 0.25 Acres"
+                          value={form.totalArea || ''}
+                          onChange={e => setForm({ ...form, totalArea: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Total Units / Flats</label>
+                        <input
+                          type="number"
+                          min={0}
+                          placeholder="e.g. 38"
+                          value={form.totalUnits || ''}
+                          onChange={e => setForm({ ...form, totalUnits: e.target.value === '' ? undefined : Number(e.target.value) })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-black text-slate-700 mb-1">Floors / Towers</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. G + 7, 2 Towers"
+                          value={form.floors || ''}
+                          onChange={e => setForm({ ...form, floors: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4 space-y-3">
+                    <label className="block text-xs font-black text-slate-700">Apni Specification add karein</label>
+                    <p className="text-[10px] text-slate-500">Jo upar nahi hai wo yahan likho. Jaise: Lift | 2 Nos, Water | 24 Hrs Borewell</p>
+                    <RowsEditor
+                      rows={form.customSpecs as any}
+                      columns={[
+                        { key: 'label', placeholder: 'Naam, jaise Lift', className: 'w-1/2' },
+                        { key: 'value', placeholder: 'Detail, jaise 2 Nos', className: 'w-1/2' },
+                      ]}
+                      onChange={next => setForm({ ...form, customSpecs: next as any })}
+                      addLabel="Specification add karein"
+                    />
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4 space-y-3">
+                    <label className="block text-xs font-black text-slate-700">Nearby Places (paas ki jagah aur doori)</label>
+                    <p className="text-[10px] text-slate-500">Khaali chhodoge to ye section website par nahi dikhega.</p>
+                    <RowsEditor
+                      rows={form.nearbyPlaces as any}
+                      columns={[
+                        { key: 'place', placeholder: 'Jagah, jaise Prozone Mall', className: 'w-2/3' },
+                        { key: 'distance', placeholder: 'Doori, jaise 1.8 km', className: 'w-1/3' },
+                      ]}
+                      onChange={next => setForm({ ...form, nearbyPlaces: next as any })}
+                      addLabel="Nearby place add karein"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -862,7 +971,7 @@ export const ProjectsManager: React.FC = () => {
                     <GalleryImageField
                       label="Cover Photo (Primary Image)"
                       aspect={IMAGE_ASPECT.project}
-                      hint="Photo apne aap website ke project card ke size (16:10) mein fit ho jaati hai."
+                      hint="Pehli photo cover photo banegi. Photo apni asli shape mein save hoti hai."
                       value={form.images?.[0] || ''}
                       previewClassName="w-full max-w-sm h-44"
                       onChange={url => {
@@ -899,37 +1008,56 @@ export const ProjectsManager: React.FC = () => {
                               Cover
                             </span>
                           )}
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setForm(f => {
+                                const imgs = Array.isArray(f.images) ? [...f.images] : [];
+                                const [picked] = imgs.splice(idx, 1);
+                                return { ...f, images: [picked, ...imgs] };
+                              })}
+                              className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-white/90 text-slate-800 text-[9px] font-black cursor-pointer hover:bg-white"
+                            >
+                              Cover banayein
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-4">
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 mb-1">
-                        Video Walkthrough / Tour URL
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://youtube.com/watch?v=..."
-                        value={form.videoUrl || ''}
-                        onChange={e => setForm({ ...form, videoUrl: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
-                      />
-                    </div>
+                  <div className="border-t border-slate-100 pt-4 space-y-2">
+                    <label className="block text-xs font-black text-slate-700">Floor Plans</label>
+                    <FloorPlansEditor value={form.floorPlans} onChange={next => setForm({ ...form, floorPlans: next })} />
+                  </div>
 
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 mb-1">
-                        Brochure PDF / Floor Plan URL
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://.../brochure.pdf"
-                        value={form.brochureUrl || ''}
-                        onChange={e => setForm({ ...form, brochureUrl: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
-                      />
-                    </div>
+                  <div className="border-t border-slate-100 pt-4 space-y-4">
+                    <VideoField
+                      label="Video Tour (lambi video)"
+                      hint="YouTube link paste karein ya 60 MB tak ki video seedha upload karein."
+                      value={form.videoUrl}
+                      onChange={v => setForm({ ...form, videoUrl: v })}
+                    />
+                    <VideoField
+                      label="Shorts / Reel (khadi video)"
+                      hint="YouTube Shorts ya Instagram reel ka link, ya phone ki video upload karein."
+                      value={form.shortsUrl}
+                      onChange={v => setForm({ ...form, shortsUrl: v })}
+                      vertical
+                    />
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-4">
+                    <label className="block text-xs font-black text-slate-700 mb-1">
+                      Brochure PDF Link (optional)
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="Google Drive ya kisi bhi PDF ka link"
+                      value={form.brochureUrl || ''}
+                      onChange={e => setForm({ ...form, brochureUrl: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-[#1E4FA8]"
+                    />
                   </div>
                 </div>
               )}

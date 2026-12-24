@@ -1,4 +1,4 @@
-import { siteWa, sitePhone } from '../../utils/siteContact';
+import { listingContact } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { Property } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -29,6 +29,9 @@ import {
   FileCheck
 } from 'lucide-react';
 import { formatPriceINR, normalizeListingType } from '../../utils/propertyUtils';
+import { RichText } from '../common/RichText';
+import { toVideoSource } from '../../utils/videoEmbed';
+import { readFloorPlans } from '../admin/common/ListingExtrasEditors';
 
 interface PropertyDetailModalProps {
   property: Property | null;
@@ -95,7 +98,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
 
   const handleWhatsApp = () => {
     const text = encodeURIComponent(`Namaste! I am interested in "${property.title}" (ID: ${property.id}) priced at ${formatPriceINR(property.price)} in ${property.locality}, Chhatrapati Sambhajinagar. Please share full brochure and schedule visit.`);
-    window.open(`https://wa.me/${siteWa()}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${listingContact(property as any).wa}?text=${text}`, '_blank');
   };
 
   const handleShare = () => {
@@ -295,7 +298,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
                       className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Chat on WhatsApp ({sitePhone()})</span>
+                      <span>Chat on WhatsApp ({listingContact(property as any).phone})</span>
                     </button>
                   </form>
                 )}
@@ -344,12 +347,16 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               <span>Property Overview & Details</span>
             </h3>
             <div className="text-xs text-[#64748B] leading-relaxed bg-[#F7F8FA] p-4 rounded-2xl border border-[#E2E8F0] space-y-2">
-              <p>{property.description}</p>
+              {String(property.description || '').trim() && <RichText text={property.description} className="text-sm text-slate-700" />}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0] text-xs">
                 <div><strong>Locality:</strong> {property.locality}, Chhatrapati Sambhajinagar</div>
-                <div><strong>Floor:</strong> {property.floor ? `${property.floor} of ${property.totalFloors || 5}` : 'Ground / Multi-level'}</div>
-                <div><strong>Property Age:</strong> {(property as any).age || 'Brand New Construction'}</div>
-                <div><strong>Water Supply:</strong> {(property as any).waterSupply || '24/7 Municipal + Borewell'}</div>
+                {Number((property as any).floorNumber || property.floor) > 0 && (
+                  <div><strong>Floor:</strong> {(property as any).floorNumber || property.floor}{Number(property.totalFloors) > 0 ? ` of ${property.totalFloors}` : ''}</div>
+                )}
+                {String((property as any).possessionDate || '').trim() && <div><strong>Possession:</strong> {(property as any).possessionDate}</div>}
+                {Array.isArray((property as any).customSpecs) && (property as any).customSpecs
+                  .filter((r: any) => r && String(r.label || '').trim() && String(r.value || '').trim())
+                  .map((r: any, i: number) => <div key={`${r.label}-${i}`}><strong>{r.label}:</strong> {r.value}</div>)}
               </div>
             </div>
           </div>
@@ -364,16 +371,46 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({ proper
               {property.amenities.map((amenity, idx) => (
                 <div 
                   key={idx}
-                  className="flex items-center space-x-2 p-2.5 bg-white rounded-xl border border-[#E2E8F0] text-xs font-bold text-[#0F172A]"
+                  className="flex items-start space-x-2 p-2.5 bg-white rounded-xl border border-[#E2E8F0] text-xs font-bold text-[#0F172A]"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-                  <span className="truncate">{amenity}</span>
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-px" />
+                  <span className="leading-snug break-words min-w-0">{amenity}</span>
                 </div>
               ))}
             </div>
           </div>
           )}
 
+
+          {(() => {
+            const video = toVideoSource((property as any).videoUrl);
+            const shorts = toVideoSource((property as any).shortsUrl);
+            const plans = readFloorPlans(property as any);
+            if (!video && !shorts && !plans.length) return null;
+            const player = (src: NonNullable<ReturnType<typeof toVideoSource>>, title: string) =>
+              src.kind === 'file'
+                ? <video src={src.src} controls playsInline preload="metadata" className="w-full h-full object-contain" />
+                : <iframe src={src.src} title={title} className="w-full h-full" allow="encrypted-media; picture-in-picture" allowFullScreen />;
+            return (
+              <div className="space-y-3">
+                <h3 className="text-sm font-black uppercase tracking-wider text-[#0F172A]">Video & Floor Plan</h3>
+                <div className="flex flex-wrap gap-3 items-start">
+                  {video && <div className="w-full sm:w-[420px] aspect-video rounded-2xl overflow-hidden bg-slate-900">{player(video, 'Property Video')}</div>}
+                  {shorts && <div className="w-[240px] max-w-full aspect-[9/16] rounded-2xl overflow-hidden bg-slate-900">{player(shorts, 'Property Reel')}</div>}
+                </div>
+                {plans.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {plans.map((plan, i) => (
+                      <a key={`${plan.url}-${i}`} href={plan.url} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-[#E2E8F0] overflow-hidden bg-white">
+                        <img loading="lazy" decoding="async" src={plan.url} alt={plan.label || `Floor plan ${i + 1}`} className="w-full aspect-4/3 object-contain" />
+                        <span className="block px-2 py-1.5 text-[11px] font-bold text-slate-700">{plan.label || `Floor Plan ${i + 1}`}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Interactive EMI Calculator Section */}
           <div className="p-6 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 rounded-3xl border border-[#E2E8F0] space-y-4">

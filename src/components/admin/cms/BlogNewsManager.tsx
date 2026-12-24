@@ -65,21 +65,18 @@ export const BlogNewsManager: React.FC = () => {
   // Image replacer modal inside blog editor
   const [replacerOpen, setReplacerOpen] = useState<boolean>(false);
 
-  const categories = [
-    'Market Trends',
-    'Buyer Guide',
-    'Legal & RERA',
-    'Broker Academy',
-    'AURIC & Infrastructure',
-    'Home Decor & Vastu',
-    'Investment Advisory'
-  ];
+  // Knowledge Hub has three main categories. Broker blogs are read only
+  // inside the broker dashboard; the other two have their own public pages.
+  const MAIN_PUBLIC = ["Real Estate Buyer's Guide", 'Real Estate Trends & News'];
+  const MAIN_BROKER = 'Auricity Brokers Career & Development';
+  const baseCategories = formIsBrokerTraining ? [MAIN_BROKER] : MAIN_PUBLIC;
+  const categories = formCategory && !baseCategories.includes(formCategory) ? [...baseCategories, formCategory] : baseCategories;
 
   const handleOpenAddModal = (forBrokerAcademy = false) => {
     setEditingBlogId(null);
     setFormTitle('');
     setFormSlug('');
-    setFormCategory(forBrokerAcademy ? 'Broker Academy' : 'Market Trends');
+    setFormCategory(forBrokerAcademy || activeTab === 'broker_academy' ? 'Auricity Brokers Career & Development' : "Real Estate Buyer's Guide");
     setFormExcerpt('');
     setFormContent(`### Overview\nWrite your informative article content here using markdown headers, bullet points, and practical advice.\n\n### Key Takeaways:\n- Important legal and financial checkpoints\n- Step-by-step guidance for Sambhajinagar residents.`);
     setFormCoverImage('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80');
@@ -461,14 +458,14 @@ export const BlogNewsManager: React.FC = () => {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setFormIsBrokerTraining(false)}
+                    onClick={() => { setFormIsBrokerTraining(false); setFormCategory("Real Estate Buyer's Guide"); }}
                     className={`px-3 py-1 text-xs font-bold rounded-lg ${!formIsBrokerTraining ? 'bg-[#1E4FA8] text-white' : 'bg-white text-slate-600 border'}`}
                   >
                     Public Web
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFormIsBrokerTraining(true)}
+                    onClick={() => { setFormIsBrokerTraining(true); setFormCategory('Auricity Brokers Career & Development'); }}
                     className={`px-3 py-1 text-xs font-bold rounded-lg ${formIsBrokerTraining ? 'bg-purple-700 text-white' : 'bg-white text-slate-600 border'}`}
                   >
                     Broker Training
