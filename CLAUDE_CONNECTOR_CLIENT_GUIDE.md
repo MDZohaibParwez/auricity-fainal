@@ -56,6 +56,21 @@ Claude hamesha pehle aapse poochega).
 - "Sky Towers project ko Gold builder package do."
 - "Broker Professional package ka price 3,499 kar do."
 
+**Screenshot bhejkar theek karwana**
+- Website par kuch galat dikhe to screenshot lijiye, chat mein bhejiye aur likhiye: "Ye theek karo".
+  Claude dekhega ki dikkat kahan hai (property chhupi hui, photo gayab, galat number, purana text) aur
+  wahin theek karke page ka link dega.
+- Agar dikkat website ke design ya button ki ho, to Claude saaf bata dega ki iske liye website update
+  chahiye, aur developer ke liye note likh dega.
+
+**Social videos (Facebook, Instagram, YouTube, Google)**
+- "Satara Parisar wale bungalow ka video banao." → Claude phone ka link dega. Link kholkar kachchi clips
+  chuniye aur "Ho gaya, video bana do" dabaiye. Editing aur posting apne aap hogi.
+- "Is property ki photos se hi video bana do."
+- "Kaun kaun se video post ho gaye? Links do."
+- "Kal wala video roko." / "Isko abhi post kar do."
+- Achhi clip: phone khada, har jagah 5-8 second, dheere chaliye, bahar se shuru karke andar jaiye.
+
 **Leads aur messages**
 - "Is hafte kitni leads aayi? Sab dikhao."
 - "Ravi wali lead ko 'Site Visit' status do aur note likho: Sunday 11 baje."

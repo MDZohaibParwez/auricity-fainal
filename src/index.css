@@ -52,6 +52,8 @@ html {
 }
 
 @layer base {
+  /* Icons in buttons keep their size when a row gets tight on a phone. */
+  button > svg, a > svg { flex-shrink: 0; }
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     color: var(--text-primary);

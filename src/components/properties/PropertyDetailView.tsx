@@ -7,6 +7,7 @@ import { Property, Project } from '../../types';
 import { formatPriceINR } from '../../utils/propertyUtils';
 import { hasValue, coordsFromMapLink, safeMapLink } from '../../utils/listingDetails';
 import { toVideoSource } from '../../utils/videoEmbed';
+import { findListing, listingPath, listingUrl } from '../../utils/listingUrl';
 import { RichText } from '../common/RichText';
 import { readFloorPlans } from '../admin/common/ListingExtrasEditors';
 import { 
@@ -84,13 +85,29 @@ export const PropertyDetailView: React.FC = () => {
     requireLoginForEnquiry,
   } = useApp();
 
-  // Find either property or project
-  const currentProperty = useApp().allProperties.find(p => p.id === selectedPropertyId);
-  const currentProject = useApp().projects.find(p => p.id === (selectedProjectId || selectedPropertyId));
+  // The address bar says which listing this is. Never show a different one instead.
+  const currentProperty = findListing(allProperties, selectedPropertyId);
+  const currentProject = currentProperty ? undefined : (findListing(projects, selectedProjectId || selectedPropertyId));
 
   // Determine active item type & normalize
   const isProject = !currentProperty && !!currentProject;
-  const item = currentProperty || currentProject || allProperties[0];
+  const item = currentProperty || currentProject;
+
+  // Listings come from the server a moment after the page opens.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    setWaited(false);
+    const t = setTimeout(() => setWaited(true), 7000);
+    return () => clearTimeout(t);
+  }, [selectedPropertyId, selectedProjectId]);
+
+  // Old links get the full address, and the browser tab shows the listing's name.
+  useEffect(() => {
+    if (!item) return;
+    const path = listingPath(item, isProject ? 'project' : 'property');
+    if (window.location.pathname !== path) { try { window.history.replaceState(window.history.state, '', path); } catch {} }
+    document.title = `${(item as any).title || (item as any).name} | Auricity`;
+  }, [item, isProject]);
 
   // Photo Gallery State (uses listing-owned media; never fabricates property photos)
   const fullGallery = useMemo(() => {
@@ -267,8 +284,14 @@ export const PropertyDetailView: React.FC = () => {
   // Data still loading (first visit straight to a project/property link): show a light placeholder instead of crashing.
   if (!item) {
     return (
-      <div className="bg-[var(--surface-secondary)] min-h-screen flex items-center justify-center text-sm font-bold text-slate-500">
-        Loading…
+      <div className="bg-[var(--surface-secondary)] min-h-[60vh] flex items-center justify-center p-6 text-center">
+        {!waited ? <span className="text-sm font-bold text-slate-500">Loading…</span> : (
+          <div className="max-w-sm space-y-4">
+            <h1 className="text-xl font-black text-slate-900">Ye property ab available nahi hai</h1>
+            <p className="text-sm text-slate-600">Ho sakta hai ye bik gayi ho ya link adhura ho.</p>
+            <button onClick={() => setActiveView('properties')} className="rounded-2xl bg-[#1E4FA8] px-5 py-3 text-sm font-black text-white cursor-pointer">Baaki properties dekhein</button>
+          </div>
+        )}
       </div>
     );
   }
@@ -298,9 +321,9 @@ export const PropertyDetailView: React.FC = () => {
             <button
               onClick={() => {
                 if (navigator.share) {
-                  navigator.share({ title, url: window.location.href });
+                  navigator.share({ title, url: listingUrl(item, isProject ? 'project' : 'property') });
                 } else {
-                  navigator.clipboard.writeText(window.location.href);
+                  navigator.clipboard.writeText(listingUrl(item, isProject ? 'project' : 'property'));
                   showToast('Direct listing link copied to clipboard!', 'info');
                 }
               }}

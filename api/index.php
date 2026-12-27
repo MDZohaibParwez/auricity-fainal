@@ -10,6 +10,8 @@ require __DIR__ . '/lib/policy.php';
 require __DIR__ . '/lib/packages.php';
 require __DIR__ . '/lib/store.php';
 require __DIR__ . '/lib/ai.php';
+require __DIR__ . '/lib/share.php';
+require __DIR__ . '/lib/social.php';
 
 set_exception_handler(function (Throwable $e) {
   error_log('[auricity] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -92,6 +94,10 @@ if ($route === 'GET /mcp-upload' || $route === 'POST /mcp-upload') {
   require_once __DIR__ . '/lib/mcp.php';
   route_mcp_upload($method);
 }
+
+// ---- social videos (raw clips -> edited reel -> all platforms) ----------------------
+if (($seg[0] ?? '') === 'social') route_social($method, $seg);
+if ($route === 'GET /video-upload' || $route === 'POST /video-upload') route_social_upload($method);
 
 // ---- AI -----------------------------------------------------------------------------
 if ($route === 'POST /ai/valuation') route_ai_valuation();

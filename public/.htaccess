@@ -10,6 +10,9 @@ RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# Property / project pages: same website, with their own link preview
+RewriteRule ^(properties|projects)/[^/]+/?$ api/page.php [L]
+
 # API: everything under /api goes to api/index.php
 RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 

@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:api": "php -S 127.0.0.1:8080 scripts/php-dev-router.php",
     "build": "vite build && node scripts/copy-api.mjs",
-    "lint": "tsc --noEmit && for f in api/index.php api/lib/*.php; do php -l $f >/dev/null || exit 1; done",
+    "lint": "tsc --noEmit && for f in api/index.php api/page.php api/lib/*.php; do php -l $f >/dev/null || exit 1; done",
     "test:api": "bash scripts/api-test.sh",
     "clean": "rm -rf dist"
   },

@@ -1,0 +1,32 @@
+[
+ {
+  "file": "unity.opus",
+  "mood": "bright",
+  "start": 0,
+  "credit": "Music: \"Unity\" Kevin MacLeod (incompetech.com), CC BY 4.0"
+ },
+ {
+  "file": "carefree.opus",
+  "mood": "bright",
+  "start": 0,
+  "credit": "Music: \"Carefree\" Kevin MacLeod (incompetech.com), CC BY 4.0"
+ },
+ {
+  "file": "pyro.opus",
+  "mood": "bright",
+  "start": 0,
+  "credit": "Music: \"Pyro Flow\" Kevin MacLeod (incompetech.com), CC BY 4.0"
+ },
+ {
+  "file": "windswept.opus",
+  "mood": "calm",
+  "start": 0,
+  "credit": "Music: \"Windswept\" Kevin MacLeod (incompetech.com), CC BY 4.0"
+ },
+ {
+  "file": "constance.opus",
+  "mood": "calm",
+  "start": 0,
+  "credit": "Music: \"Constance\" Kevin MacLeod (incompetech.com), CC BY 4.0"
+ }
+]

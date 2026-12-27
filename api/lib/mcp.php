@@ -18,7 +18,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/mcp_tools.php';
 
 const MCP_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const MCP_SERVER_VERSION = '1.0.0';
+const MCP_SERVER_VERSION = '1.1.0';
 const MCP_MAX_PHOTO_BYTES = 15 * 1024 * 1024;   // per downloaded / uploaded photo (before resizing)
 const MCP_PHOTO_MAX_SIDE = 2000;                 // photos are resized to this many pixels on the long side
 
@@ -153,6 +153,8 @@ function mcp_instructions(): string {
     '- To find where a text on the website is kept, use find_text. The small pill at the top of the homepage ("0% Brokerage • 100% Direct Owner Homes • Chhatrapati Sambhajinagar") is the heroBadgeText field in site_settings: parts are split by •, and an empty text hides the pill.',
     '- Prices are in Indian Rupees as plain numbers (65 lakh = 6500000, 1.2 crore = 12000000).',
     '- Do not change the theme (colours, fonts) unless the owner asks for it.',
+    '- SCREENSHOTS: when the owner sends a screenshot, look at it closely (page, title, text, what is missing or wrong). Then call check_website with the title or words you can read, or find_text for a wrong text. Repair it at once when a tool can do it, read the item again to be sure, and give the page link. If it is a layout or button fault that no tool changes, call report_code_problem and say honestly that it needs a website update. Never say something is repaired when it is not.',
+    '- SOCIAL VIDEOS: create_social_video gives a phone link for raw clips; editing and posting then run by themselves. list_social_videos shows where each one stands. Post at once only after the owner\'s yes.',
     '- Every change is logged. If something went wrong, get_activity_log shows recent changes and undo_change puts one back.',
     '- After a change, give the owner the page link from the tool result so they can check it on the website.',
   ]);

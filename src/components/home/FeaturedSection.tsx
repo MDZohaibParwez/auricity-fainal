@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PropertyCard } from '../properties/PropertyCard';
-import { PropertyDetailModal } from '../properties/PropertyDetailModal';
 import { Property } from '../../types';
 import { normalizeListingType } from '../../utils/propertyUtils';
 import { 
@@ -14,8 +13,7 @@ import {
 } from 'lucide-react';
 
 export const FeaturedSection: React.FC = () => {
-  const { allProperties, setActiveView, cmsPages } = useApp();
-  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const { allProperties, setActiveView, cmsPages, navigateToPropertyDetail } = useApp();
   const [filterTab, setFilterTab] = useState<'all' | 'sale' | 'rent' | 'pg'>('all');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -127,7 +125,7 @@ export const FeaturedSection: React.FC = () => {
             >
               <PropertyCard
                 property={prop}
-                onSelect={(p) => setSelectedProperty(p)}
+                onSelect={(p) => navigateToPropertyDetail(p.id)}
               />
             </div>
           ))}
@@ -151,13 +149,6 @@ export const FeaturedSection: React.FC = () => {
 
       </div>
 
-      {/* Property Modal */}
-      {selectedProperty && (
-        <PropertyDetailModal
-          property={selectedProperty}
-          onClose={() => setSelectedProperty(null)}
-        />
-      )}
     </section>
   );
 };

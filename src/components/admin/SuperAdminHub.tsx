@@ -17,6 +17,7 @@ import { AIWebsiteEditor } from './AIWebsiteEditor';
 import { AdminAnalyticsCards } from './AdminAnalyticsCards';
 import { PropertiesInventoryManager } from './cms/PropertiesInventoryManager';
 import { BackupRestoreManager } from './cms/BackupRestoreManager';
+import { SocialVideosManager } from './cms/SocialVideosManager';
 import { OffersManager } from './cms/OffersManager';
 import { ContactManager } from './ContactManager';
 import { BrokerPortal } from '../broker/BrokerPortal';
@@ -25,6 +26,7 @@ import { AffiliateManagementAdminTab } from './cms/AffiliateManagementAdminTab';
 import { LeadFormModal, BookingFormModal, LEAD_STATUS_OPTIONS, BOOKING_STATUS_OPTIONS } from './cms/LeadBookingEditors';
 import { 
   Building2, 
+  Clapperboard,
   Home,
   Users, 
   PhoneCall, 
@@ -70,6 +72,7 @@ export type AdminTab =
   | 'projects'
   | 'services'
   | 'offers'
+  | 'social_videos'
   | 'leads'
   | 'bookings'
   | 'affiliates_admin'
@@ -207,6 +210,7 @@ export const SuperAdminHub: React.FC = () => {
         { id: 'properties', label: 'Properties (Ghar / Flat / Plot)', hint: 'Individual Sale & Rent listings', icon: Home, badge: pendingListings > 0 ? `${pendingListings} Pending` : totalListings, badgeColor: pendingListings > 0 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-emerald-600 text-white' },
         { id: 'projects', label: 'Mega Projects (Townships / Mandates)', hint: 'RERA developer high-rises & townships', icon: Building2, badge: projects.length, badgeColor: 'bg-blue-600 text-white' },
         { id: 'services', label: 'Doorstep Home Services', hint: 'Painting, cleaning, packers', icon: Wrench },
+        { id: 'social_videos', label: 'Social Videos', hint: 'Clips se reel, sab platforms par post', icon: Clapperboard },
         { id: 'offers', label: 'Offers & Campaigns', hint: 'Discounts & festive vouchers', icon: Tag, badge: offers.length }
       ]
     },
@@ -267,7 +271,8 @@ export const SuperAdminHub: React.FC = () => {
           <div className="flex items-center gap-3">
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white"
+              aria-label="Admin menu"
+              className="lg:hidden shrink-0 p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -277,7 +282,7 @@ export const SuperAdminHub: React.FC = () => {
             >
               <AuricityLogo variant="full" size="sm" className="h-10 w-40 rounded-xl bg-white px-2" />
               <div>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-bold border border-blue-500/30">ADMIN</span>
+                <span className="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-bold border border-blue-500/30">ADMIN</span>
                 <p className="text-[10px] text-slate-400 mt-1 hidden sm:block">Full Website Management Hub</p>
               </div>
             </div>
@@ -312,7 +317,7 @@ export const SuperAdminHub: React.FC = () => {
             <button
               id="top-bar-add-property-btn"
               onClick={() => setActiveTab('properties')}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-black flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-black hidden sm:flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all cursor-pointer"
               title="Add a new Property listing"
             >
               <Home className="w-3.5 h-3.5" />
@@ -323,7 +328,7 @@ export const SuperAdminHub: React.FC = () => {
             <button
               id="top-bar-add-project-btn"
               onClick={() => setActiveTab('projects')}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#1E4FA8] hover:bg-[#163c80] text-white text-[11px] sm:text-xs font-black flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#1E4FA8] hover:bg-[#163c80] text-white text-[11px] sm:text-xs font-black hidden sm:flex items-center gap-1 sm:gap-1.5 shadow-sm transition-all cursor-pointer"
               title="Add a new Mega Builder Project"
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -556,6 +561,7 @@ export const SuperAdminHub: React.FC = () => {
           )}
 
           {/* TAB 6: OFFERS */}
+          {activeTab === 'social_videos' && <SocialVideosManager />}
           {activeTab === 'offers' && (
             <OffersManager />
           )}

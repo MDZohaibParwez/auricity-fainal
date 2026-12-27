@@ -311,6 +311,28 @@ function mcp_tools(): array {
       'description' => 'Delete an item from a list section for good. Call without confirm first, ask the owner, then confirm=true.',
       'schema' => schema(['section' => s_str('Section name'), 'id' => s_str('Item id'), 'confirm' => s_bool('true only after the owner said yes')], ['section', 'id']), 'run' => 'tool_delete_item'],
 
+    // Check the website (owner sent a screenshot or says "this does not show")
+    'check_website' => ['title' => 'Find what is wrong on the website', 'readOnly' => true,
+      'description' => 'First tool to call when the owner sends a screenshot or says that something does not show, is missing or looks wrong. Checks every property, project and blog post: is it visible to visitors and if not exactly why (hidden, waiting for approval, package over, scheduled), its page link, missing photos / price / area, photo files that no longer exist, empty contact numbers. Each problem comes with the tool that repairs it.',
+      'schema' => schema(['search' => s_str('Optional: only items with these words (e.g. the title seen in the screenshot)')]), 'run' => 'tool_check_website'],
+    'report_code_problem' => ['title' => 'Note a problem that needs the developer',
+      'description' => 'For faults that cannot be repaired with the other tools (a button cut off, a page that breaks, a layout fault). Saves a clear note with page, what was seen and what it should be, so that the developer repairs it in the code. Tell the owner honestly that this one needs a website update.',
+      'schema' => schema(['page' => s_str('Page or screen, e.g. "property page on a phone"'), 'seen' => s_str('What the screenshot shows, precisely'), 'wanted' => s_str('How it should be'), 'device' => s_str('Phone / computer, browser')], ['page', 'seen', 'wanted']), 'run' => 'tool_report_code_problem'],
+
+    // Social videos
+    'list_social_videos' => ['title' => 'Social videos', 'readOnly' => true,
+      'description' => 'All social videos with status (collecting, queued, editing, ready, scheduled, posting, posted, post_failed, failed), posting time, links on Facebook / Instagram / YouTube / Google, plus the settings and whether editor and platforms are connected.',
+      'schema' => schema(['limit' => s_int('Default 25'), 'offset' => s_int('Skip')]), 'run' => 'tool_list_social_videos'],
+    'create_social_video' => ['title' => 'Make a social video',
+      'description' => 'Start a new reel. Give property_id or project_id for a listing video. Returns a private phone link where the owner uploads raw clips; with use_listing_photos=true it can be made from the listing\'s photos at once (start=true). Best results: about 5 planned videos a week, 30-40 seconds, a topic that buyers really ask about, and a hook that names a mistake, a doubt or a number together with the strongest picture. Use only facts from the listing: never invent a price, distance or offer. Hook in simple Hinglish, max 8 words.',
+      'schema' => schema(['property_id' => s_str('Property id'), 'project_id' => s_str('Project id'), 'hook' => s_str('On-screen line of the first 3 seconds, max 8 words'), 'title' => s_str('Title (YouTube), max 100 characters'),
+        'caption' => s_str('Caption for the posts'), 'hashtags' => s_list('3-6 hashtags'), 'note' => s_str('What the video is about'), 'platforms' => s_list('facebook, instagram, youtube, google (default all)'),
+        'use_listing_photos' => s_bool('Use the listing\'s photos too'), 'seconds' => s_int('Length, default 34'), 'start' => s_bool('Start editing now (only when clips are not needed)')]), 'run' => 'tool_create_social_video'],
+    'update_social_video' => ['title' => 'Change or steer a social video',
+      'description' => 'Change hook, title, caption, hashtags or platforms, and/or do an action: edit (make or remake the film; needed after changing the hook), schedule (post_at or the next free slot), post_now (ask the owner first), hold (do not post).',
+      'schema' => schema(['id' => s_str('Video id'), 'hook' => s_str('Hook'), 'title' => s_str('Title'), 'caption' => s_str('Caption'), 'hashtags' => s_list('Hashtags'), 'platforms' => s_list('Platforms'),
+        'action' => s_str('edit, schedule, post_now or hold', ['enum' => ['edit', 'schedule', 'post_now', 'hold']]), 'post_at' => s_str('India time, e.g. "2027-01-05 18:30"'), 'confirm' => s_bool('For post_now: true only after the owner said yes')], ['id']), 'run' => 'tool_update_social_video'],
+
     // Safety
     'get_activity_log' => ['title' => 'Recent changes', 'readOnly' => true,
       'description' => 'Recent actions done through Claude: time, tool, result and whether it changed something (with activity id for undo_change).',
@@ -407,6 +429,10 @@ function apply_extra(object $rec, object $a): object {
 }
 
 function link_for(string $type, string $id): string {
+  if ($type === 'property' || $type === 'project') {
+    $v = mcp_item_get($type === 'property' ? 'auricity_properties' : 'auricity_projects', $id);
+    if (is_object($v)) return site_base_url() . listing_path($v, $type);
+  }
   return site_base_url() . ($type === 'property' ? '/properties/' : ($type === 'project' ? '/projects/' : '/')) . rawurlencode($id);
 }
 
@@ -1206,4 +1232,106 @@ function tool_set_broker_package(object $a) {
   return ['message' => "$name is now on {$pkg['name']}" . ($pk !== 'broker_free' ? ' until ' . ist((string)$item->packageExpiry) : ''),
     'limits' => ['active_listings' => $pkg['listings'], 'photos_per_property' => $pkg['images'], 'featured_listings' => $pkg['featured'], 'video' => $pkg['video']],
     'listings_updated' => $n];
+}
+
+// ---------------------------------------------------------------------------
+// Website check + social videos
+// ---------------------------------------------------------------------------
+function tool_check_website(object $a) {
+  $q = str_arg($a, 'search', 200) ?? '';
+  $problems = []; $fine = 0; $list = [];
+  $photoGone = function ($u): bool { return is_string($u) && preg_match('#^/uploads/([A-Za-z0-9._-]+)$#', $u, $m) && !is_file(upload_dir() . '/' . $m[1]); };
+  foreach ([['auricity_properties', 'property'], ['auricity_projects', 'project']] as [$key, $kind]) {
+    [$items] = mcp_list_get($key);
+    foreach ($items as $v) {
+      if (!text_match($v, $q)) continue;
+      $id = id_of($v); $fix = "update_$kind"; $why = [];
+      if ($kind === 'property') {
+        if ((get($v, 'approvalStatus') ?? 'approved') !== 'approved') $why[] = ['not visible: waiting for approval or rejected', "$fix approval_status=approved, published=true"];
+        elseif (get($v, 'published') === false) $why[] = ['not visible: hidden', "$fix published=true"];
+        if (is_past(get($v, 'expiresAt'))) $why[] = ['not visible: listing time is over (' . get($v, 'expiresAt') . ')', "$fix valid_until or listing_package"];
+        if (!(float)get($v, 'price')) $why[] = ['no price: shows "Price on Request"', "$fix price"];
+        if (!(float)(get($v, 'carpetArea') ?: get($v, 'builtupArea'))) $why[] = ['no area', "$fix carpet_area"];
+      } else {
+        if (get($v, 'published') === false) $why[] = ['marked as hidden', "$fix published=true"];
+        if (get($v, 'builderPackage') && is_past(get($v, 'packageExpiry'))) $why[] = ['not visible: builder package is over', "$fix package_valid_until"];
+      }
+      if (trim((string)get($v, 'locality')) === '') $why[] = ['no locality: missing in the area filter', "$fix locality"];
+      $im = images_of($v);
+      if (!$im) $why[] = ['no photos', "$fix photo_urls (or create_photo_upload_link)"];
+      $gone = array_values(array_filter($im, $photoGone));
+      if ($gone) $why[] = [count($gone) . ' photo file(s) no longer exist: ' . implode(', ', array_slice($gone, 0, 5)), "$fix remove_photos, then add new ones"];
+      $row = ['kind' => $kind, 'id' => $id, 'title' => get($v, 'title') ?: get($v, 'name'), 'link' => link_for($kind, $id)];
+      if ($why) $problems[] = $row + ['problems' => array_map(fn($w) => ['what' => $w[0], 'repair_with' => $w[1]], $why)]; else { $fine++; if ($q !== '') $list[] = $row; }
+    }
+  }
+  [$blogs] = mcp_list_get('auricity_cms_blogs');
+  foreach ($blogs as $b) {
+    if (!text_match($b, $q)) continue;
+    $why = [];
+    if (blog_status($b) !== 'published') $why[] = ['what' => 'not visible: ' . blog_status($b), 'repair_with' => 'update_blog status=published'];
+    $cover = get($b, 'coverImage') ?: get($b, 'image');
+    if (!$cover || $photoGone($cover)) $why[] = ['what' => 'cover photo missing', 'repair_with' => 'update_blog cover_photo_url'];
+    if ($why) $problems[] = ['kind' => 'blog', 'id' => id_of($b), 'title' => get($b, 'title'), 'problems' => $why]; else $fine++;
+  }
+  $site = [];
+  $set = doc_get('auricity_settings');
+  if (is_object($set)) foreach (['supportPhone' => 'phone', 'whatsappNumber' => 'WhatsApp'] as $f => $n) if (property_exists($set, $f) && trim((string)$set->$f) === '') $site[] = ["what" => "website $n number is empty", 'repair_with' => 'update_section site_settings'];
+  $notes = doc_get('_code_notes');
+  return ['items_without_problems' => $fine, 'matching_items_that_are_fine' => $list, 'problems' => $problems, 'website' => $site,
+    'open_code_notes' => is_array($notes) ? array_slice($notes, -10) : [],
+    'next' => 'Compare with the screenshot. Content problems: repair them with the named tool, then give the owner the page link. A layout or button fault that no tool can change: report_code_problem.'];
+}
+function tool_report_code_problem(object $a) {
+  $list = doc_get('_code_notes'); $list = is_array($list) ? $list : [];
+  $list[] = (object)['at' => now_iso(), 'page' => str_arg($a, 'page', 200), 'seen' => str_arg($a, 'seen', 1500), 'wanted' => str_arg($a, 'wanted', 1000), 'device' => str_arg($a, 'device', 200) ?? ''];
+  doc_set('_code_notes', array_slice($list, -100));
+  return ['message' => 'Noted for the developer (note ' . count($list) . '). This part needs a website update; it is not repaired yet.'];
+}
+
+function social_row(object $j): array {
+  $links = [];
+  foreach (get_object_vars($j->results ?? new stdClass()) as $p => $r) $links[$p] = !empty($r->ok) ? ($r->url ?: 'posted') : 'failed: ' . ($r->error ?? '');
+  return ['id' => $j->id, 'title' => $j->title, 'hook' => $j->hook, 'status' => $j->status, 'clips' => count($j->clips), 'post_at' => !empty($j->postAt) ? ist($j->postAt) : null,
+    'film' => !empty($j->videoUrl) ? site_base_url() . $j->videoUrl : null, 'seconds' => $j->duration ?? null, 'platforms' => $j->platforms, 'posted' => $links ?: null, 'error' => $j->error ?? null];
+}
+function tool_list_social_videos(object $a) {
+  $s = social_settings_public();
+  return ['settings' => $s, 'editor' => $s['workerOnline'] ? 'running' : ($s['workerKeySet'] ? 'not seen in the last 3 hours' : 'not connected yet'),
+    'platforms_connection' => $s['webhookSet'] ? 'connected through Zapier' : 'not connected yet: finished videos wait'] + page_slice(array_map('social_row', social_jobs()), $a);
+}
+function social_args(object $a): array {
+  return array_filter(['hook' => str_arg($a, 'hook', 120), 'title' => str_arg($a, 'title', 100), 'caption' => str_arg($a, 'caption', 2000), 'note' => str_arg($a, 'note', 1000),
+    'hashtags' => list_arg($a, 'hashtags', 10), 'platforms' => list_arg($a, 'platforms', 4)], fn($v) => $v !== null);
+}
+function tool_create_social_video(object $a) {
+  $in = social_args($a);
+  foreach (['property_id' => ['propertyId', 'auricity_properties', 'property'], 'project_id' => ['projectId', 'auricity_projects', 'project']] as $k => [$f, $key, $what])
+    if ($id = str_arg($a, $k, 120)) { find_or_fail($key, $id, $what); $in[$f] = $id; }
+  if (($s = num_arg($a, 'seconds')) !== null) $in['seconds'] = (int)$s;
+  $in['useListingPhotos'] = bool_arg($a, 'use_listing_photos') === true;
+  $j = social_create($in);
+  mcp_record_change(SOCIAL_KEY, $j->id, null, $j);
+  $msg = null;
+  if (bool_arg($a, 'start')) { $r = social_action($j->id, 'edit'); if (is_string($r)) $msg = $r; else $j = $r; }
+  return ['video' => social_row($j), 'start_problem' => $msg, 'clip_upload_link' => social_upload_link($j->id), 'link_valid_for' => '72 hours',
+    'tell_the_owner' => 'Ye link phone par kholiye, kachchi clips chuniye (har jagah 5-8 second, phone khada), phir "Ho gaya, video bana do" dabaiye. Baaki apne aap hoga.'];
+}
+function tool_update_social_video(object $a) {
+  $id = (string)str_arg($a, 'id', 120);
+  $j = social_job($id); if (!$j) throw new McpError('No social video with this id. Use list_social_videos.');
+  $in = social_args($a);
+  if ($in) {
+    if (in_array($j->status, ['posting', 'posted'], true)) throw new McpError('Already posted: change it on the platform itself.');
+    $before = clone $j; $j = social_save(social_apply($j, $in)); mcp_record_change(SOCIAL_KEY, $id, $before, $j);
+  }
+  $act = str_arg($a, 'action', 20);
+  if ($act) {
+    if ($act === 'post_now' && bool_arg($a, 'confirm') !== true) return ['video' => social_row($j), 'message' => 'Not posted. This publishes at once on: ' . implode(', ', $j->platforms) . '. Ask the owner, then call again with confirm=true.'];
+    $at = str_arg($a, 'post_at', 40);
+    $r = social_action($id, $act, $at ? (preg_match('/([+-]\d\d:?\d\d|Z)$/', $at) ? $at : $at . ' +05:30') : null);
+    if (is_string($r)) throw new McpError($r);
+    $j = $r;
+  }
+  return ['video' => social_row($j), 'message' => 'Saved'];
 }

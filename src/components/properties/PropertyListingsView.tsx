@@ -2,7 +2,6 @@ import { useCmsSection } from '../../utils/useCmsSection';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PropertyCard } from './PropertyCard';
-import { PropertyDetailModal } from './PropertyDetailModal';
 import { Property } from '../../types';
 import { 
 
@@ -29,6 +28,9 @@ interface PropertyListingsViewProps {
   titleOverride?: string;
 }
 
+// Slider at the far right = no budget filter. (A fixed 1.5 Cr default used to hide costlier homes.)
+const NO_LIMIT = 50000000;
+
 export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({ 
   typeFilter,
   categoryFilter,
@@ -36,13 +38,12 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
   titleOverride 
 }) => {
   const { allProperties, searchParams, setSearchParams, localitiesList, navigateToPropertyDetail } = useApp();
-  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
 
   // Local filter states
   const [selectedLocality, setSelectedLocality] = useState(searchParams.locality || '');
   const [selectedBhk, setSelectedBhk] = useState(searchParams.bhk || '');
   const [selectedPropType, setSelectedPropType] = useState(searchParams.propertyType || '');
-  const [maxBudget, setMaxBudget] = useState<number>(15000000);
+  const [maxBudget, setMaxBudget] = useState<number>(NO_LIMIT);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'recommended' | 'price-asc' | 'price-desc' | 'newest'>('recommended');
   const [searchTerm, setSearchTerm] = useState(searchParams.query || '');
@@ -74,7 +75,7 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
       if (selectedPropType && normalizePropertyType(property.propertyType) !== normalizePropertyType(selectedPropType)) return false;
 
       // Budget check
-      if (property.price > maxBudget) {
+      if (maxBudget < NO_LIMIT && property.price > maxBudget) {
         return false;
       }
 
@@ -109,7 +110,7 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
     setSelectedLocality('');
     setSelectedBhk('');
     setSelectedPropType('');
-    setMaxBudget(15000000);
+    setMaxBudget(NO_LIMIT);
     setVerifiedOnly(false);
     setSearchTerm('');
     setSortBy('recommended');
@@ -230,12 +231,12 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
             {/* Max Budget Slider */}
             <div>
               <label className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block mb-1">
-                Max Budget: {formatPriceINR(maxBudget)}
+                Max Budget: {maxBudget >= NO_LIMIT ? 'No limit' : formatPriceINR(maxBudget)}
               </label>
               <input
                 type="range"
                 min={500000}
-                max={25000000}
+                max={NO_LIMIT}
                 step={500000}
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(Number(e.target.value))}
@@ -304,11 +305,6 @@ export const PropertyListingsView: React.FC<PropertyListingsViewProps> = ({
 
       </div>
 
-      {/* Property Details Modal */}
-      <PropertyDetailModal
-        property={selectedProperty}
-        onClose={() => setSelectedProperty(null)}
-      />
     </div>
   );
 };

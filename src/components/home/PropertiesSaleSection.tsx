@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useHomeCopy } from './homeEditorUtils';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { PropertyDetailModal } from '../properties/PropertyDetailModal';
 import { Property } from '../../types';
 import { 
   Building2, 
@@ -23,7 +22,6 @@ type PropertyTabType = 'Residential' | 'Commercial' | 'Industrial' | 'Plots' | '
 export const PropertiesSaleSection: React.FC = () => {
   const { heading: homeHeading, subheading: homeSubheading } = useHomeCopy('saleProperties', 'Properties on Sale', 'Verified direct-owner properties across residential, commercial, industrial, plots and land.');
   const { allProperties, setActiveView, cmsPages, navigateToPropertyDetail } = useApp();
-  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [activeTab, setActiveTab] = useState<PropertyTabType>('Residential');
 
   // Custom CMS section config fallback
@@ -305,11 +303,6 @@ export const PropertiesSaleSection: React.FC = () => {
 
         </div>
 
-      {/* Interactive Property Detail Modal */}
-      <PropertyDetailModal
-        property={selectedProperty}
-        onClose={() => setSelectedProperty(null)}
-      />
     </section>
   );
 };

@@ -1,3 +1,4 @@
+import { listingUrl } from '../../utils/listingUrl';
 import { listingContact } from '../../utils/siteContact';
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
@@ -39,10 +40,10 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }
       navigator.share({
         title: property.title,
         text: `Check out ${property.title} in ${property.locality}, Chhatrapati Sambhajinagar on Auricity (0% Brokerage)`,
-        url: window.location.href
+        url: listingUrl(property)
       }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(listingUrl(property));
       showToast('Property link copied to clipboard!', 'success');
     }
   };

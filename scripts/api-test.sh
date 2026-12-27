@@ -92,10 +92,10 @@ check "media served" "$(curl -s ${B%/api}$U)" 'fakevideo'
 
 # backup / reset / restore / pin
 curl -s -XPUT $B/store/auricity_projects -H "$J" -H "x-auricity-auth: $AT" -d '{"value":[{"id":"pj1","name":"Tower A"}]}' >/dev/null
-curl -s $B/admin/backup -H "x-auricity-auth: $AT" > /tmp/claude-0/-home-user-auricity-fainal/3ace6ea8-8114-5a76-b371-ebbbc3c0238a/scratchpad/bk.json
+curl -s $B/admin/backup -H "x-auricity-auth: $AT" > /tmp/bk.json
 check "reset" "$(curl -s -XPOST $B/admin/reset-content -H "x-auricity-auth: $AT")" 'auricity_projects'
 check "after reset" "$(curl -s $B/store/auricity_projects)" '"value":null'
-check "restore" "$(curl -s -XPOST $B/admin/restore -H "$J" -H "x-auricity-auth: $AT" --data-binary @/tmp/claude-0/-home-user-auricity-fainal/3ace6ea8-8114-5a76-b371-ebbbc3c0238a/scratchpad/bk.json)" 'auricity_projects'
+check "restore" "$(curl -s -XPOST $B/admin/restore -H "$J" -H "x-auricity-auth: $AT" --data-binary @/tmp/bk.json)" 'auricity_projects'
 check "after restore" "$(curl -s $B/store/auricity_projects)" 'Tower A'
 check "change pin" "$(curl -s -XPOST $B/auth/admin/change-pin -H "$J" -H "x-auricity-auth: $AT" -d "{\"currentPin\":\"$PIN\",\"newPin\":\"777888\"}")" '"ok":true'
 check "new pin works" "$(curl -s -XPOST $B/auth/admin/login -H "$J" -d '{"pin":"777888"}')" 'token'

@@ -3,7 +3,6 @@ import { useHomeCopy } from './homeEditorUtils';
 import { useApp } from '../../context/AppContext';
 import { normalizeListingType } from '../../utils/propertyUtils';
 import { PropertyCard } from '../properties/PropertyCard';
-import { PropertyDetailModal } from '../properties/PropertyDetailModal';
 import { Property } from '../../types';
 import { 
   KeyRound, 
@@ -13,7 +12,6 @@ import {
 export const PropertiesRentSection: React.FC = () => {
   const { heading: homeHeading, subheading: homeSubheading } = useHomeCopy('rentProperties', 'Properties on Rent', 'Find verified rental homes, commercial spaces and flexible living options.');
   const { allProperties, setActiveView, navigateToPropertyDetail } = useApp();
-  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [activeTab, setActiveTab] = useState<'all' | 'residential' | 'commercial' | 'pg'>('all');
 
   // Filter rent properties
@@ -119,11 +117,6 @@ export const PropertiesRentSection: React.FC = () => {
 
       </div>
 
-      {/* Property Modal */}
-      <PropertyDetailModal
-        property={selectedProperty}
-        onClose={() => setSelectedProperty(null)}
-      />
     </section>
   );
 };

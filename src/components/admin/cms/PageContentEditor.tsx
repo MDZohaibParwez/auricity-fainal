@@ -39,7 +39,6 @@ export const PageContentEditor: React.FC = () => {
 
   // Image replacer state
   const [replacerOpen, setReplacerOpen] = useState<boolean>(false);
-  useModalBackHandler(replacerOpen, () => setReplacerOpen(false));
   const [replacerTarget, setReplacerTarget] = useState<{ sectionId: string; fieldName: string; currentUrl: string } | null>(null);
 
   const savedPage: CmsPageData = cmsPages[selectedPageId] || INITIAL_CMS_PAGES[selectedPageId] || INITIAL_CMS_PAGES.home;

@@ -88,6 +88,7 @@ const AppContent: React.FC = () => {
 
   // Page <title> and meta description come from Admin → Pages Content (SEO fields).
   useEffect(() => {
+    if (activeView === 'property-detail' || activeView === 'project-detail') return; // the listing sets its own title
     const alias: Record<string, string> = {
       rentals: 'properties', pgs: 'properties', commercial: 'properties', plots: 'properties',
       'knowledge-hub': 'blogs',

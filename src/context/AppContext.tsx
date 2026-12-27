@@ -1,3 +1,4 @@
+import { findListing, listingPath } from '../utils/listingUrl';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { fetchStore, pushStore, deletePropertyFromStore, authHeaders, getAuthToken, setAuthToken, isAdminSignedIn, postJson, resetStoreMemory, lastStoreError } from '../utils/apiStore';
 import { 
@@ -1398,16 +1399,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Navigation to Dedicated Detail Pages (Real separate pages with URL synchronization)
   const navigateToPropertyDetail = (id: string) => {
+    const item = findListing(allProperties, id);
     setSelectedPropertyId(id);
+    setSelectedProjectId(null);
     setActiveViewState('property-detail');
-    try { window.history.pushState({ type: 'property', id }, '', `/properties/${id}`); } catch {}
+    try { window.history.pushState({ type: 'property', id }, '', item ? listingPath(item) : `/properties/${encodeURIComponent(id)}`); } catch {}
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
 
   const navigateToProjectDetail = (id: string) => {
+    const item = findListing(projects, id);
     setSelectedProjectId(id);
+    setSelectedPropertyId(null);
     setActiveViewState('project-detail');
-    try { window.history.pushState({ type: 'project', id }, '', `/projects/${id}`); } catch {}
+    try { window.history.pushState({ type: 'project', id }, '', item ? listingPath(item, 'project') : `/projects/${encodeURIComponent(id)}`); } catch {}
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
 
@@ -1485,10 +1490,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (path.startsWith('/properties/')) {
         const id = path.slice('/properties/'.length);
         setSelectedPropertyId(id || null);
+        setSelectedProjectId(null);
         setActiveViewState(id ? 'property-detail' : 'properties');
       } else if (path.startsWith('/projects/')) {
         const id = path.slice('/projects/'.length);
         setSelectedProjectId(id || null);
+        setSelectedPropertyId(null);
         setActiveViewState(id ? 'project-detail' : 'projects');
       } else if (path.startsWith('/services/')) {
         const id = path.slice('/services/'.length);

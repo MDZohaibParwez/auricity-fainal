@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBackHandler } from '../../../utils/useModalBackHandler';
 import { useApp } from '../../../context/AppContext';
 import { uploadImageFile } from '../common/GalleryImageField';
 import { ImagePlus, Loader2, X } from 'lucide-react';
@@ -26,6 +28,8 @@ export const CmsImageReplacerModal: React.FC<CmsImageReplacerModalProps> = ({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
+  useModalBackHandler(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const pick = async (file?: File | null) => {
@@ -45,8 +49,9 @@ export const CmsImageReplacerModal: React.FC<CmsImageReplacerModalProps> = ({
     }
   };
 
-  return (
-    <div id="cms-image-replacer-modal" className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+  // Straight under <body>, so it always lies above the editor that opened it.
+  return createPortal(
+    <div id="cms-image-replacer-modal" className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/80">
           <h3 className="text-sm font-black text-slate-900">{imageTitle}</h3>
@@ -81,6 +86,7 @@ export const CmsImageReplacerModal: React.FC<CmsImageReplacerModalProps> = ({
           <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -115,3 +115,25 @@ curl -s -XPOST http://127.0.0.1:8080/api/mcp/<key> -H 'content-type: application
 ```
 Or connect the MCP Inspector (`npx @modelcontextprotocol/inspector`) to the URL
 with transport "Streamable HTTP".
+
+## Screenshots and social videos (27 Dec 2026)
+
+New tools: `check_website` (why something does not show, with the tool that repairs it),
+`report_code_problem` (note for the developer; list in `check_website` → `open_code_notes`),
+`list_social_videos`, `create_social_video`, `update_social_video`.
+
+Social videos, the parts:
+
+| Part | Where |
+|---|---|
+| Jobs, phone upload page, posting times, results | `api/lib/social.php`, admin → Social Videos |
+| Editor (ffmpeg, no paid AI) | `scripts/video-worker/`, run by `.github/workflows/video-editor.yml` every 20 minutes |
+| Posting to the four platforms | `integrations/zapier-social-publish.ts` (Zapier workflow with a Catch Hook) |
+
+Connect once:
+1. Admin → Social Videos → Settings → "Editor ki key banao"; save it as the GitHub Actions secret `AURICITY_WORKER_KEY`.
+2. In Zapier connect Auricity's own Facebook Page, Instagram (business), YouTube and Google Business Profile, bind them to the workflow and publish it.
+3. Put the webhook link and the three IDs into Admin → Social Videos → Settings.
+
+Until step 3 finished videos only move on to the next free day; nothing is posted.
+The editor also runs on any computer: `AURICITY_SITE=… AURICITY_WORKER_KEY=… python3 scripts/video-worker/worker.py --loop 300`.

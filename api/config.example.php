@@ -25,6 +25,10 @@ return [
   // upload/post limits also apply.
   'max_upload_mb' => 60,
 
+  // Optional: largest raw clip for social videos in MB (sent in small pieces, so the
+  // hosting's upload limit does not matter).
+  'max_clip_mb' => 700,
+
   // Claude connector (MCP server). Leave empty to keep it switched off.
   // Make a long random key on the server terminal with:
   //   php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
