@@ -79,6 +79,16 @@ kabhi mat daalna.
 
 ## Aage update kaise karna hai
 
+**Sabse aasaan (MyMPanel → Terminal → Connect), ek command:**
+
+```
+curl -fsSL https://raw.githubusercontent.com/MDZohaibParwez/auricity-fainal/main/scripts/update-milesweb.sh | bash
+```
+
+Ye backup leta hai, sirf auricity.com ka folder badalta hai aur kuch galat ho to purani website wapas laga deta hai.
+
+Haath se:
+
 1. Code `main` mein merge hone ke baad GitHub **Actions** green hone do.
 2. `production` branch ka ZIP download karke `auricity.in/` mein upload aur
    extract karo, purani files replace karte hue.

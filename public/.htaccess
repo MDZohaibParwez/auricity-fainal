@@ -14,6 +14,8 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteRule ^(properties|projects)/[^/]+/?$ api/page.php [L]
 
 # API: everything under /api goes to api/index.php
+# (api/page.php is reached again after the rule above and must stay as it is)
+RewriteCond %{REQUEST_URI} !/api/page\.php$
 RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 
 # Real files (assets, images, uploads) are served directly
