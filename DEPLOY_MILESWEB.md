@@ -95,6 +95,11 @@ Haath se:
 3. **`api/config.php` aur `uploads/` folder ko delete mat karna.** Inme aapki
    settings aur uploaded videos hain.
 
+## Online payment chalu karna
+
+[`PAYMENTS_NOTE.md`](./PAYMENTS_NOTE.md) dekho: ek command se Razorpay keys lagti
+hain, phir Razorpay mein webhook, phir admin mein GST rate, SAC code aur "Chalu karein".
+
 ## Problem aaye to
 
 | Dikkat | Kya karein |

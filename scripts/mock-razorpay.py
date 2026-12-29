@@ -1,6 +1,6 @@
 # A stand-in for Razorpay's API, only for local tests (scripts/payments-test.sh).
 # POST /_pay {"order_id", "status", "amount"?, "method"?} plays the customer paying in the checkout window.
-import json, sys, threading, hmac, hashlib, itertools
+import json, sys, threading, hmac, hashlib, itertools, base64
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 orders, payments, n, lock = {}, {}, itertools.count(1), threading.Lock()
 state = {'down': False}
@@ -11,6 +11,9 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(d).encode(); self.send_response(code); self.send_header('content-type', 'application/json')
         self.send_header('access-control-allow-origin', '*'); self.send_header('access-control-allow-headers', '*'); self.send_header('content-length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def body(self): return json.loads(self.rfile.read(int(self.headers.get('content-length') or 0)) or b'{}')
+    def key_ok(self):
+        a = (self.headers.get('authorization') or '').split(' ')
+        return a[0] == 'Basic' and base64.b64decode(a[-1]).decode().split(':', 1)[1:] == [SECRET]
     def do_OPTIONS(self): self.out(200, {})
     def do_POST(self):
         d = self.body(); p = self.path.split('/')[1:]
@@ -21,7 +24,7 @@ class H(BaseHTTPRequestHandler):
               'method': d.get('method', 'upi'), 'amount_refunded': 0, 'error_description': 'Payment failed' if d.get('status') == 'failed' else None}
             return self.out(200, {'payment': payments[pid], 'signature': hmac.new(SECRET.encode(), (d['order_id'] + '|' + pid).encode(), hashlib.sha256).hexdigest()})
         if state['down']: return self.out(503, {'error': {'description': 'down'}})
-        if 'Basic' not in (self.headers.get('authorization') or ''): return self.out(401, {'error': {'description': 'Authentication failed'}})
+        if not self.key_ok(): return self.out(401, {'error': {'description': 'Authentication failed'}})
         if p == ['orders']:
             oid = 'order_M%012d' % next(n); orders[oid] = {'id': oid, 'entity': 'order', 'status': 'created', **d}; return self.out(200, orders[oid])
         if len(p) == 3 and p[0] == 'payments' and p[2] == 'capture':
@@ -33,6 +36,8 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split('/')[1:]
         if state['down']: return self.out(503, {'error': {'description': 'down'}})
+        if not self.key_ok(): return self.out(401, {'error': {'description': 'Authentication failed'}})
+        if p == ['orders?count=1']: return self.out(200, {'entity': 'collection', 'items': []})
         if len(p) == 3 and p[0] == 'orders': return self.out(200, {'entity': 'collection', 'items': [x for x in payments.values() if x['order_id'] == p[1]]})
         if len(p) == 2 and p[0] == 'payments': return self.out(200, payments[p[1]])
         self.out(404, {})
