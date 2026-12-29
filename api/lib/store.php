@@ -9,7 +9,7 @@ const ACCOUNT_KEYS = [
   'user' => 'auricity_account_registry',
 ];
 const PASSWORD_FIELDS = ['password', 'confirmPassword', 'passwordHash'];
-const PROTECTED_PROFILE_FIELDS = ['id', 'status', 'package', 'packageExpiry', 'packageSetAt', 'reviewedAt', 'reviewerNotes', 'adminNotes', 'applicationId', 'affiliateId', 'referralCode', 'rating', 'dealsClosed', 'rewards', 'clicks', 'referrals'];
+const PROTECTED_PROFILE_FIELDS = ['id', 'status', 'package', 'packageExpiry', 'packageSetAt', 'packageRef', 'reviewedAt', 'reviewerNotes', 'adminNotes', 'applicationId', 'affiliateId', 'referralCode', 'rating', 'dealsClosed', 'rewards', 'clicks', 'referrals'];
 
 function id_of($v): string {
   $id = get($v, 'id');
@@ -157,7 +157,7 @@ function route_store_put(string $key): void {
           $next = strip_secrets($item);
         }
         if (is_object($next)) {
-          $next = clone $next;
+          $next = pay_keep_package($key, $prev, clone $next);
           if ($key === 'auricity_properties') $next = property_admin_hook($prev, $next);
           if ($accountKind === 'broker' && broker_admin_hook($prev, $next)) $brokerSync[] = $id;
         }
@@ -420,7 +420,7 @@ function route_backup(): void {
     $out->$key = $v === MISSING ? null : $v;
   }
   header('Content-Disposition: attachment; filename="auricity-backup-' . gmdate('Y-m-d') . '.json"');
-  respond(200, ['exportedAt' => now_iso(), 'data' => $out]);
+  respond(200, ['exportedAt' => now_iso(), 'data' => $out, 'onlinePayments' => pay_backup()]);
 }
 
 const LEGACY_BACKUP_NAMES = [

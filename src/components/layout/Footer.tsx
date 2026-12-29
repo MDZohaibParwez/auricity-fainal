@@ -2,6 +2,7 @@ import { siteTel, sitePhone } from '../../utils/siteContact';
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { AuricityLogo } from '../common/AuricityLogo';
+import { POLICIES, POLICY_KEYS, policyView } from '../../data/policies';
 import {
   MapPin,
   PhoneCall,
@@ -147,6 +148,13 @@ export const Footer: React.FC<FooterProps> = () => {
         {/* Legal footer */}
         <div className="mt-3 border-t border-slate-800/80 pt-3 text-xs leading-relaxed text-slate-400">
           <p>{navigationConfig?.disclaimerText || 'Disclaimer: Auricity Developers is an authorized direct real estate facilitation and property technology platform. Property and project specifications, plans, prices, and amenities are compiled from verified owners and MahaRERA-registered developers.'}</p>
+          <nav aria-label="Policies" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {POLICY_KEYS.map(k => (
+              <a key={k} href={POLICIES[k].path} onClick={e => { e.preventDefault(); handleLinkClick(policyView(k)); }} className="font-semibold text-slate-300 underline-offset-2 hover:text-white hover:underline">
+                {POLICIES[k].title}
+              </a>
+            ))}
+          </nav>
           <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <span>{navigationConfig?.copyrightText || `© ${new Date().getFullYear()} Auricity. All Rights Reserved.`}</span>
             <span>Chhatrapati Sambhajinagar, MH • 0% Brokerage Direct Deals</span>

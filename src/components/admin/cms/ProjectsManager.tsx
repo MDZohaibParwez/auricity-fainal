@@ -688,7 +688,7 @@ export const ProjectsManager: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Builder package (online payment not live yet: the admin gives it here) */}
+                  {/* Builder package: comes from an online payment (Payments & GST Bills) or is given here */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-black text-slate-700 mb-1">Builder Package</label>

@@ -5,9 +5,10 @@
 // connector, section "packages") may save auricity_packages with the same
 // shape; saved values override these field by field.
 //
-// Online payment is not available yet: a paid package is given by the admin
-// (broker → broker record "package"/"packageExpiry", owner listing → listing
-// "listingPackage", builder → project "builderPackage"/"packageExpiry").
+// A paid package is given by an online payment (payments.php, off until the admin
+// switches it on) or by the admin by hand (broker → broker record "package"/
+// "packageExpiry", owner listing → listing "listingPackage", builder → project
+// "builderPackage"/"packageExpiry").
 declare(strict_types=1);
 
 const PACKAGE_DEFAULTS = [
@@ -47,7 +48,7 @@ function packages_all(): array {
   $all = PACKAGE_DEFAULTS;
   try { $saved = doc_get('auricity_packages'); } catch (Throwable $e) { $saved = MISSING; }
   if (is_object($saved)) {
-    foreach (['paymentsEnabled', 'paymentNote'] as $k) if (property_exists($saved, $k) && is_scalar($saved->$k)) $all[$k] = $saved->$k;
+    if (is_scalar($saved->paymentNote ?? null)) $all['paymentNote'] = $saved->paymentNote;   // paymentsEnabled is decided in payments.php
     foreach (['owner', 'broker', 'builder'] as $group) {
       $over = [];
       foreach ((is_array($saved->$group ?? null) ? $saved->$group : []) as $p) if (is_object($p) && isset($p->id)) $over[(string)$p->id] = $p;
@@ -141,7 +142,7 @@ function owner_listing_prepare(object $o): object {
 
 /** Owner/broker edits their own listing: package fields stay, photo and video limits apply. */
 function listing_owner_update($existing, object $o): object {
-  foreach (['listingPackage', 'expiresAt', 'approvedAt'] as $f) {
+  foreach (['listingPackage', 'expiresAt', 'approvedAt', 'packageRef'] as $f) {
     if (is_object($existing) && property_exists($existing, $f)) $o->$f = $existing->$f; else unset($o->$f);
   }
   $pk = (string)(get($o, 'listingPackage') ?? '');
@@ -205,5 +206,6 @@ function broker_package_sync(string $brokerId): int {
 
 /** GET /api/packages — public price list for the Packages page. */
 function route_packages(): void {
-  respond(200, ['value' => packages_all()]);
+  $open = payments_open();
+  respond(200, ['value' => ['paymentsEnabled' => $open, 'paymentTest' => $open && pay_mode() !== 'live'] + packages_all()]);
 }

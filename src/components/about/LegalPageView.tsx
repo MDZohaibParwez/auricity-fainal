@@ -1,7 +1,8 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { INITIAL_CMS_PAGES } from '../../data/cmsInitialData';
-import { Scale, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Scale, ShieldCheck } from 'lucide-react';
+import { isPolicyKey, POLICIES, POLICY_KEYS, policyView } from '../../data/policies';
 
 /**
  * Legal / Refund & Privacy Policy page. Everything shown here comes from
@@ -9,13 +10,14 @@ import { Scale, ShieldCheck } from 'lucide-react';
  * (Before this, the /legal link wrongly showed the About Us page.)
  */
 export const LegalPageView: React.FC = () => {
-  const { cmsPages } = useApp();
+  const { cmsPages, setActiveView } = useApp();
   const page: any = cmsPages?.legal || INITIAL_CMS_PAGES.legal;
   // Saved sections win; new default sections (Privacy, Refund, Terms) are added if missing.
   const sections: Record<string, any> = { ...(INITIAL_CMS_PAGES.legal?.sections || {}), ...(page?.sections || {}) };
   const header = sections.header || {};
-  // A section shows only once it has text, so empty policies never appear half-done.
-  const rest = Object.values(sections).filter((s: any) => s && s.id !== 'header'
+  // Privacy, Terms and Refund have pages of their own: here they are links. A section
+  // of the admin's own shows only once it has text.
+  const rest = Object.values(sections).filter((s: any) => s && s.id !== 'header' && !isPolicyKey(s.id)
     && (String(s.bodyText || '').trim() || (Array.isArray(s.items) && s.items.length)));
 
   return (
@@ -34,6 +36,17 @@ export const LegalPageView: React.FC = () => {
             <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">{header.subheading}</p>
           )}
         </header>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {POLICY_KEYS.map(k => (
+            <a key={k} href={POLICIES[k].path} onClick={e => { e.preventDefault(); setActiveView(policyView(k)); }}
+              className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 space-y-2 hover:border-[#1E4FA8]">
+              <h2 className="text-lg font-black">{POLICIES[k].title}</h2>
+              <p className="text-sm text-slate-600">{POLICIES[k].subtitle}</p>
+              <span className="inline-flex items-center gap-1 text-sm font-black text-[#1E4FA8]">Read <ArrowRight className="w-4 h-4" /></span>
+            </a>
+          ))}
+        </div>
 
         <div className="space-y-5">
           {rest.map((sec: any) => (

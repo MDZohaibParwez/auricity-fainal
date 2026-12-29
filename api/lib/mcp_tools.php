@@ -268,7 +268,7 @@ function mcp_tools(): array {
 
     // Packages
     'list_packages' => ['title' => 'Listing packages and prices', 'readOnly' => true,
-      'description' => 'Owner, broker and builder packages with price, validity and limits (photos, listings, featured …), plus whether online payment is on. Online payment is not available yet: packages are given by the admin.',
+      'description' => 'Owner, broker and builder packages with price, validity and limits (photos, listings, featured …), plus whether online payment is on. While it is off, packages are given by the admin.',
       'schema' => schema([]), 'run' => 'tool_list_packages'],
     'update_package' => ['title' => 'Change a package\'s price or limits',
       'description' => 'Change one package (e.g. Broker Professional price, Owner Free photos). Only send what changes. Can also switch the "online payment abhi available nahi" note.',
@@ -278,12 +278,16 @@ function mcp_tools(): array {
         'payment_note' => s_str('Text shown on paid packages while online payment is off'),
       ]), 'run' => 'tool_update_package'],
     'set_broker_package' => ['title' => 'Give a broker a package',
-      'description' => 'Set a broker\'s package after they paid (online payment is not live). Their listings follow the new package and end date.',
+      'description' => 'Set a broker\'s package by hand (e.g. after a cash or bank payment). Packages paid online start by themselves. Their listings follow the new package and end date.',
       'schema' => schema([
         'broker_id' => s_str('Broker id (list_items section broker_applications)'),
         'package' => s_str('broker_free, broker_professional or broker_enterprise', ['enum' => ['broker_free', 'broker_professional', 'broker_enterprise']]),
         'valid_until' => s_str('End date, e.g. "2027-12-31" (default: package validity from today)'),
       ], ['broker_id', 'package']), 'run' => 'tool_set_broker_package'],
+
+    'list_payments' => ['title' => 'Online payments and GST bills', 'readOnly' => true,
+      'description' => 'Package payments made on the website (Razorpay): who paid, package, amount, status, GST bill number and bill link, refunds, and anything that needs the owner (e.g. a builder payment that must be linked to a project). Read only: money, refunds and payment settings are handled in the admin panel and in Razorpay.',
+      'schema' => schema(['search' => s_str('Name, phone, package, bill number …'), 'status' => s_str('Filter', ['enum' => ['paid', 'refunded', 'part_refunded', 'review', 'created']]), 'limit' => s_int('Default 25, max 100'), 'offset' => s_int('Skip')]), 'run' => 'tool_list_payments'],
 
     // Everything else
     'list_sections' => ['title' => 'List editable sections', 'readOnly' => true,
@@ -1165,8 +1169,24 @@ function tool_list_packages(object $a) {
     'owner' => 'Per listing. New owner listings start on owner_free; validity starts when the admin approves. Give Premium with update_property listing_package=owner_premium.',
     'broker' => 'Per broker account. Limits: active listings, photos per property, featured listings. Give a package with set_broker_package.',
     'builder' => 'Per project (admin adds projects). Set with update_project builder_package; the project hides after its date.',
-    'payments' => $all['paymentsEnabled'] ? 'Online payment is on.' : 'Online payment is off: paid plans show "' . $all['paymentNote'] . '"',
+    'payments' => pay_admin_state()['on'] ? 'Online payment is on (' . pay_mode() . ' mode). See list_payments.' : 'Online payment is off: paid plans show "' . $all['paymentNote'] . '"',
   ]];
+}
+
+function tool_list_payments(object $a) {
+  $want = str_arg($a, 'status', 20); $q = mb_strtolower(str_arg($a, 'search', 200) ?? '');
+  $rows = [];
+  foreach (pay_rows('1 = 1', [], 500) as $r) {
+    if ($want ? $r['status'] !== $want : $r['status'] === 'created') continue;   // unpaid attempts only when asked for
+    $p = pay_public($r, true); $act = $p['activation'];
+    $row = ['date' => ist_ms($p['paidAt'] ?? $p['createdAt']), 'status' => $p['status'], 'test_payment' => $p['test'], 'customer' => $p['customer']->name, 'phone' => $p['customer']->phone,
+      'package' => ucfirst($p['group']) . ' ' . $p['packageName'], 'for' => $p['for'], 'amount_rupees' => $p['amount'], 'refunded_rupees' => $p['refunded'],
+      'bill' => $p['invoice']['number'] ?? null, 'bill_link' => $p['invoice'] ? site_base_url() . $p['invoice']['url'] : null, 'valid_until' => !empty($act->until) ? ist($act->until) : null,
+      'needs_owner' => $p['problem'] ?: ($p['extraPayments'] ? 'Paid twice: refund the extra payment in Razorpay.' : ($p['status'] === 'paid' && in_array($act->state ?? '', ['needs_project', 'needs_admin'], true) ? $act->message : null))];
+    if ($q === '' || mb_strpos(mb_strtolower(enc($row)), $q) !== false) $rows[] = $row;
+  }
+  $s = pay_admin_state();
+  return ['online_payment' => $s['on'] ? "on ({$s['mode']} mode)" : 'off', 'still_missing' => $s['on'] ? [] : $s['problems'], 'received_rupees_total' => $s['received']] + page_slice($rows, $a);
 }
 
 function tool_update_package(object $a) {

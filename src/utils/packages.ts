@@ -2,6 +2,7 @@
 // server (api/lib/packages.php, GET /api/packages) so the website, the admin
 // panel and the server limits always agree.
 import { useEffect, useState } from 'react';
+import { authFetch } from './apiStore';
 
 export interface OwnerPackage { id: string; name: string; price: number; days: number; images: number; video: boolean; premiumBadge: boolean; whatsappEnquiry: boolean }
 export interface BrokerPackage {
@@ -13,7 +14,9 @@ export interface BuilderPackage {
   projectPage: boolean; featured: boolean; homepageBannerDays: number; socialPostsPerMonth: number; enquiryDashboard: boolean;
 }
 export interface PackageList {
+  /** Can this visitor pay online right now? (With Razorpay test keys only the admin can.) */
   paymentsEnabled: boolean;
+  paymentTest?: boolean;
   paymentNote: string;
   owner: OwnerPackage[];
   broker: BrokerPackage[];
@@ -26,7 +29,7 @@ let pending: Promise<PackageList | null> | null = null;
 export function loadPackages(): Promise<PackageList | null> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
-    pending = fetch('/api/packages', { cache: 'no-store' })
+    pending = authFetch('/api/packages', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
       .then(d => (cache = (d && d.value) || null))
       .catch(() => null)
@@ -41,7 +44,11 @@ export function usePackages(): PackageList | null {
   useEffect(() => {
     let alive = true;
     if (!cache) loadPackages().then(l => { if (alive) setList(l); });
-    return () => { alive = false; };
+    // Admin signed in or out: whether payment is open may have changed.
+    const again = () => { cache = null; loadPackages().then(l => { if (alive && l) setList(l); }); };
+    const events = ['auricity-auth-changed', 'auricity-packages-changed'];
+    events.forEach(e => window.addEventListener(e, again));
+    return () => { alive = false; events.forEach(e => window.removeEventListener(e, again)); };
   }, []);
   return list;
 }

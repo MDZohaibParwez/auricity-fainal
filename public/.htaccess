@@ -10,8 +10,14 @@ RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# ...and the signature on Razorpay's payment messages.
+RewriteCond %{HTTP:X-Razorpay-Signature} .
+RewriteRule .* - [E=HTTP_X_RAZORPAY_SIGNATURE:%{HTTP:X-Razorpay-Signature}]
+
 # Property / project pages: same website, with their own link preview
 RewriteRule ^(properties|projects)/[^/]+/?$ api/page.php [L]
+# Policy pages: same website, with the policy text readable without JavaScript
+RewriteRule ^(privacy-policy|terms-and-conditions|refund-policy)/?$ api/page.php [L]
 
 # API: everything under /api goes to api/index.php
 # (api/page.php is reached again after the rule above and must stay as it is)

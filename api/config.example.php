@@ -37,6 +37,15 @@ return [
   // Anyone with that link can edit the website, so share it only with the owner.
   // To lock out an old link, put a new key here.
   'mcp_api_key' => '',
+  // Online payment for packages (Razorpay). All three empty = online payment stays off.
+  // Razorpay Dashboard → Account & Settings → API Keys:
+  'razorpay_key_id' => '',          // rzp_live_...  (rzp_test_... only for trying it out)
+  'razorpay_key_secret' => '',
+  // Razorpay Dashboard → Webhooks → Add: https://auricity.com/api/payments/webhook
+  // Make a long password of your own, type the same one there ("Secret") and here:
+  'razorpay_webhook_secret' => '',
+  // After that: Admin → Payments & GST Bills → fill GST rate + SAC code → switch on.
+
   // Optional: website address used in links the connector gives (default: the domain it is called on).
   'site_url' => 'https://auricity.com',
 ];

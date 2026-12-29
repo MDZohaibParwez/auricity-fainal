@@ -40,6 +40,7 @@ const AboutUsView = lazy(() => import('./components/about/AboutUsView').then(m =
 const PropertyDetailView = lazy(() => import('./components/properties/PropertyDetailView').then(m => ({ default: m.PropertyDetailView })));
 const ServiceDetailView = lazy(() => import('./components/services/ServiceDetailView').then(m => ({ default: m.ServiceDetailView })));
 const CmsPageView = lazy(() => import('./components/common/CmsPageView').then(m => ({ default: m.CmsPageView })));
+const PolicyPageView = lazy(() => import('./components/about/PolicyPageView').then(m => ({ default: m.PolicyPageView })));
 const ContactPage = lazy(() => import('./components/contact/ContactPage').then(m => ({ default: m.ContactPage })));
 const MyAccountView = lazy(() => import('./components/account/MyAccountView').then(m => ({ default: m.MyAccountView })));
 const AccountAuthPortal = lazy(() => import('./components/auth/AccountAuthPortal').then(m => ({ default: m.AccountAuthPortal })));
@@ -52,6 +53,7 @@ import { FeaturesQuickMenuModal } from './components/common/FeaturesQuickMenuMod
 import { EMICalculatorModal } from './components/common/EMICalculatorModal';
 import { AffiliateModal } from './components/common/AffiliateModal';
 import { AdvertiseModal } from './components/common/AdvertiseModal';
+import { POLICIES, policyOfView } from './data/policies';
 
 const PageLoadingSkeleton: React.FC = () => (
   <div className="min-h-[45vh] bg-[var(--background)] px-4 py-10" role="status" aria-live="polite" aria-label="Loading page">
@@ -96,7 +98,8 @@ const AppContent: React.FC = () => {
       'trends-news': 'blogs',
     };
     const page = cmsPages?.[alias[activeView] || activeView];
-    const fallbackTitle = 'Auricity — 0% Brokerage | 100% Trust Real Estate Sambhajinagar';
+    const policy = policyOfView(activeView);
+    const fallbackTitle = policy ? `${POLICIES[policy].title} | Auricity` : 'Auricity — 0% Brokerage | 100% Trust Real Estate Sambhajinagar';
     document.title = page?.metaTitle?.trim() || fallbackTitle;
     const desc = page?.metaDescription?.trim();
     const meta = document.querySelector('meta[name="description"]');
@@ -222,6 +225,7 @@ const AppContent: React.FC = () => {
         {activeView === 'legal' && (
           <LegalPageView />
         )}
+        {policyOfView(activeView) && <PolicyPageView policy={policyOfView(activeView)!} />}
 
         {activeView === 'valuator' && (
           <AIValuatorView />

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Check, X, MessageSquare, Crown, Building2, UserRound, Briefcase } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { usePackages, formatRupees, validityText } from '../../utils/packages';
 import { siteWa } from '../../utils/siteContact';
+import { CheckoutTarget, PackageCheckout } from './PackageCheckout';
 
 const Yes = () => <Check className="w-4 h-4 text-emerald-600 mx-auto" />;
 const No = () => <X className="w-4 h-4 text-slate-300 mx-auto" />;
@@ -13,25 +14,32 @@ const cell = (v: boolean | string | number) =>
 export const PackagesView: React.FC = () => {
   const { setActiveView } = useApp();
   const list = usePackages();
+  const [buying, setBuying] = useState<CheckoutTarget | null>(null);
 
   const enquire = (group: string, name: string, price: number) => {
     const text = `Namaste Auricity! Mujhe ${group} "${name}" package (${formatRupees(price)}) lena hai.`;
     window.open(`https://wa.me/${siteWa()}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const PriceButton = ({ group, name, price }: { group: string; name: string; price: number }) =>
-    price > 0 && !list?.paymentsEnabled ? (
+  const priceButton = (group: CheckoutTarget['group'], p: CheckoutTarget['pkg']) => {
+    const name = p.name, price = p.price, label = group[0].toUpperCase() + group.slice(1);
+    return price > 0 && !list?.paymentsEnabled ? (
       <div className="space-y-1.5">
         <button type="button" disabled className="w-full rounded-xl bg-slate-200 text-slate-500 text-[11px] font-black py-2 cursor-not-allowed">
           Online payment abhi available nahi
         </button>
-        <button type="button" onClick={() => enquire(group, name, price)} className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-2 inline-flex items-center justify-center gap-1 cursor-pointer">
+        <button type="button" onClick={() => enquire(label, name, price)} className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black py-2 inline-flex items-center justify-center gap-1 cursor-pointer">
           <MessageSquare className="w-3.5 h-3.5" /> WhatsApp par baat karein
         </button>
       </div>
+    ) : price > 0 ? (
+      <button type="button" onClick={() => setBuying({ group, pkg: p })} className="w-full rounded-xl bg-[#F2621E] hover:bg-[#d95214] text-white text-[11px] font-black py-2 cursor-pointer">
+        {formatRupees(price)} mein lein
+      </button>
     ) : (
-      <div className="rounded-xl bg-blue-50 text-[#1E4FA8] text-[11px] font-black py-2 text-center">{price > 0 ? 'Available' : 'Free'}</div>
+      <div className="rounded-xl bg-blue-50 text-[#1E4FA8] text-[11px] font-black py-2 text-center">Free</div>
     );
+  };
 
   return (
     <div className="min-h-screen bg-[var(--surface-secondary)] pb-20">
@@ -50,6 +58,9 @@ export const PackagesView: React.FC = () => {
 
         {list && !list.paymentsEnabled && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3">{list.paymentNote}</div>
+        )}
+        {list?.paymentsEnabled && list.paymentTest && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm font-bold px-4 py-3">TEST MODE: payment ke button abhi sirf admin ko dikhte hain, asli paisa nahi katega.</div>
         )}
 
         {/* Owners */}
@@ -71,7 +82,7 @@ export const PackagesView: React.FC = () => {
                     <li className="flex justify-between items-center"><span>WhatsApp enquiry</span>{p.whatsappEnquiry ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                   </ul>
                   {p.price > 0
-                    ? <PriceButton group="Owner" name={p.name} price={p.price} />
+                    ? priceButton('owner', p)
                     : <button type="button" onClick={() => setActiveView('post-property')} className="w-full rounded-xl bg-[#1E4FA8] text-white text-[11px] font-black py-2 cursor-pointer">Free property post karein</button>}
                 </div>
               ))}
@@ -117,7 +128,7 @@ export const PackagesView: React.FC = () => {
                   ))}
                   <tr>
                     <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Fee (GST ke saath)</td>
-                    {list.builder.map(p => <td key={p.id} className="p-3 min-w-[120px]"><PriceButton group="Builder" name={p.name} price={p.price} /></td>)}
+                    {list.builder.map(p => <td key={p.id} className="p-3 min-w-[120px]">{priceButton('builder', p)}</td>)}
                   </tr>
                 </tbody>
               </table>
@@ -147,7 +158,7 @@ export const PackagesView: React.FC = () => {
                     {(p.leadHistory || p.performanceReport) && <li className="flex justify-between"><span>Lead history, performance report</span><Check className="w-4 h-4 text-emerald-600" /></li>}
                   </ul>
                   {p.price > 0
-                    ? <PriceButton group="Broker" name={p.name} price={p.price} />
+                    ? priceButton('broker', p)
                     : <button type="button" onClick={() => setActiveView('broker-register')} className="w-full rounded-xl bg-[#1E4FA8] text-white text-[11px] font-black py-2 cursor-pointer">Free broker register karein</button>}
                 </div>
               ))}
@@ -155,6 +166,7 @@ export const PackagesView: React.FC = () => {
           </section>
         )}
       </div>
+      {buying && <PackageCheckout target={buying} onClose={() => setBuying(null)} />}
     </div>
   );
 };

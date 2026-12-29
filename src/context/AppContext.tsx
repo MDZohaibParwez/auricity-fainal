@@ -338,11 +338,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       '/': 'home', '/home': 'home', '/properties': 'properties', '/projects': 'projects',
       '/commercial': 'commercial', '/plots': 'plots', '/rentals': 'rentals', '/pgs': 'pgs',
       '/about': 'about', '/contact': 'contact', '/services': 'services', '/offers': 'offers',
-      '/blogs': 'blogs', '/packages': 'packages', '/legal': 'legal', '/valuator': 'valuator', '/post-property': 'post-property',
+      '/blogs': 'blogs', '/packages': 'packages', '/legal': 'legal', '/privacy-policy': 'privacy-policy', '/terms-and-conditions': 'terms-and-conditions', '/refund-policy': 'refund-policy', '/valuator': 'valuator', '/post-property': 'post-property',
       '/realtors': 'realtors', '/knowledge-hub': 'knowledge-hub', '/knowledge-hub/buyers-guide': 'buyers-guide', '/knowledge-hub/trends-news': 'trends-news', '/broker-knowledge-hub': 'broker-knowledge-hub',
       '/admin': 'admin-hub', '/admin-hub': 'admin-hub', '/broker': 'broker-hub', '/broker-hub': 'broker-hub', '/broker-login': 'broker-login', '/brokers': 'broker-landing', '/broker-register': 'broker-register', '/broker-status': 'broker-status', '/broker-dashboard': 'broker-dashboard', '/admin/brokers': 'broker-admin', '/affiliate': 'affiliate-landing', '/affiliate-register': 'affiliate-register', '/service-providers': 'service-provider', '/service-provider': 'service-provider', '/service-provider-register': 'service-provider-register', '/service-provider-status': 'service-provider-status', '/admin/service-providers': 'service-provider-admin', '/affiliate-status': 'affiliate-status', '/affiliate-dashboard': 'affiliate-dashboard', '/admin/affiliates': 'affiliate-admin', '/my-account': 'my-account', '/register': 'register', '/signin': 'signin'
     };
-    return known[path] || 'home';
+    return known[path] || known[path.replace(/\/+$/, '')] || 'home';
   };
 
   const pathForView = (view: string): string => {

@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_CMS_PAGES } from '../../../data/cmsInitialData';
 import { AboutUsPageEditor } from './AboutUsPageEditor';
+import { isPolicyKey, POLICIES } from '../../../data/policies';
 
 export const PageContentEditor: React.FC = () => {
   const { cmsPages, updateCmsPage, updateCmsSection, setActiveView, showToast } = useApp();
@@ -337,9 +338,12 @@ export const PageContentEditor: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Full Description / Paragraph Content
                   </label>
+                  {selectedPageId === 'legal' && isPolicyKey(activeSectionId) && (
+                    <p className="mb-1.5 text-[11px] text-slate-500">Ye text {POLICIES[activeSectionId].path} page par dikhta hai. "## " se heading, "- " se point banta hai. Sab mita denge to 29 Dec wali original policy wapas aa jayegi.</p>
+                  )}
                   <textarea
-                    rows={4}
-                    value={currentSection.bodyText || ''}
+                    rows={selectedPageId === 'legal' && isPolicyKey(activeSectionId) ? 18 : 4}
+                    value={currentSection.bodyText || (selectedPageId === 'legal' && isPolicyKey(activeSectionId) ? POLICIES[activeSectionId].body : '')}
                     onChange={(e) => updateCmsSection(selectedPageId, activeSectionId, { bodyText: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#F2621E]/20 focus:border-[#F2621E]"
                   />

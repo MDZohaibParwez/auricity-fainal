@@ -3,7 +3,9 @@ import { Building2, CalendarCheck, Eye, Home, KeyRound, LogOut, MessageSquare, P
 import { useApp } from '../../context/AppContext';
 import { postJson } from '../../utils/apiStore';
 import { passwordProblem, PASSWORD_HINT } from '../../utils/password';
-import { daysLeft, expiryLabel } from '../../utils/packages';
+import { daysLeft, expiryLabel, usePackages } from '../../utils/packages';
+import { CheckoutTarget, PackageCheckout } from '../packages/PackageCheckout';
+import { MyPayments } from '../packages/MyPayments';
 
 const statusOf = (p: any): { label: string; cls: string } => {
   if (p.approvalStatus === 'rejected') return { label: 'Rejected', cls: 'bg-red-50 text-red-700 border-red-200' };
@@ -20,6 +22,9 @@ export const MyAccountView: React.FC = () => {
   } = useApp();
   const [pw, setPw] = useState({ current: '', next: '' });
   const [pwBusy, setPwBusy] = useState(false);
+  const packages = usePackages();
+  const premium = packages?.paymentsEnabled ? packages.owner.find(p => p.price > 0) : undefined;
+  const [buying, setBuying] = useState<CheckoutTarget | null>(null);
 
   if (accountKind !== 'user' || !currentUser) {
     // Brokers and affiliates have their own dashboards.
@@ -117,6 +122,11 @@ export const MyAccountView: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black ${st.cls}`}>{st.label}</span>
+                      {premium && st.label !== 'Rejected' && p.status !== 'Sold' && (
+                        <button onClick={() => setBuying({ group: 'owner', pkg: premium, listingId: p.id })} className="rounded-lg bg-[#F2621E] px-3 py-2 text-[11px] font-black text-white">
+                          {p.listingPackage === premium.id ? 'Renew karein' : 'Premium lein'}
+                        </button>
+                      )}
                       {st.label === 'Live' && <button onClick={() => navigateToPropertyDetail(p.id)} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600" title="View"><Eye className="h-4 w-4" /></button>}
                       <button
                         onClick={() => { if (window.confirm(`"${p.title}" delete karein?`)) deleteProperty(p.id); }}
@@ -130,6 +140,8 @@ export const MyAccountView: React.FC = () => {
           )}
           <p className="mt-3 text-[11px] text-slate-400">Nayi listing admin approve karne ke baad website par live hoti hai. Expired listing website se hat jaati hai. <button onClick={() => setActiveView('packages')} className="font-black text-[#214E9B]">Packages dekhein</button></p>
         </section>
+
+        <MyPayments className={card} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={card}>
@@ -155,6 +167,7 @@ export const MyAccountView: React.FC = () => {
           </section>
         </div>
       </div>
+      {buying && <PackageCheckout target={buying} onClose={() => setBuying(null)} />}
     </div>
   );
 };

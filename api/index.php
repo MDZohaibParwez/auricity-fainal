@@ -12,6 +12,7 @@ require __DIR__ . '/lib/store.php';
 require __DIR__ . '/lib/ai.php';
 require __DIR__ . '/lib/share.php';
 require __DIR__ . '/lib/social.php';
+require __DIR__ . '/lib/payments.php';
 
 set_exception_handler(function (Throwable $e) {
   error_log('[auricity] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
@@ -44,6 +45,9 @@ if ($route === 'GET /health') {
 
 // ---- listing packages (public price list) ------------------------------------------
 if ($route === 'GET /packages') route_packages();
+
+// ---- online payment + GST invoices --------------------------------------------------
+if (($seg[0] ?? '') === 'payments') route_payments($method, $seg);
 
 // ---- store ------------------------------------------------------------------
 if (($seg[0] ?? '') === 'store' && isset($seg[1])) {

@@ -1000,10 +1000,10 @@ export const PostPropertyView: React.FC = () => {
               </span>
             </div>
 
-            {/* Package note: Free = photos + validity; Premium only through the Auricity team for now */}
+            {/* Package note: Free = photos + validity; Premium is bought after posting (My Account) */}
             <div className="rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-[#1E4FA8] font-semibold leading-relaxed">
               Free listing: {maxPhotos} photos, {validityText(freePkg?.days ?? 30)} (approval ke baad).
-              {premiumPkg && <> Premium {formatRupees(premiumPkg.price)}: {premiumPkg.images} photos, video, premium badge, {validityText(premiumPkg.days)}. Online payment abhi available nahi, Premium ke liye Auricity team se baat karein.</>}{' '}
+              {premiumPkg && <> Premium {formatRupees(premiumPkg.price)}: {premiumPkg.images} photos, video, premium badge, {validityText(premiumPkg.days)}. {packages?.paymentsEnabled ? 'Listing post karne ke baad My Account se Premium le sakte hain.' : 'Online payment abhi available nahi, Premium ke liye Auricity team se baat karein.'}</>}{' '}
               <button type="button" onClick={() => setActiveView('packages')} className="underline font-black cursor-pointer">Saare packages dekhein</button>
             </div>
 
