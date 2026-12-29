@@ -13,7 +13,7 @@ export const PolicyPageView: React.FC<{ policy: PolicyKey }> = ({ policy }) => {
     <div className="min-h-screen bg-[#FAF6EF] text-slate-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-8">
         <header className="text-center space-y-3">
-          <p className="text-xs font-black uppercase tracking-wider text-[#1E4FA8]">Auricity Developers</p>
+          <p className="text-xs font-black uppercase tracking-wider text-[#1E4FA8]">AURICITY DEVELOPERS</p>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight font-display">{p.title}</h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">{p.subtitle}</p>
           <p className="text-sm font-bold text-slate-500">Effective date: {p.effectiveDate}</p>

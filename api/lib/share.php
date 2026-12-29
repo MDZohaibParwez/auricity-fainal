@@ -56,7 +56,7 @@ function policy_pages(): array {
 /** Same marks as the website's RichText: "## " headings, "- " points, **bold**. */
 function policy_html(array $p): string {
   $in = fn(string $s) => preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-  $out = '<main style="max-width:56rem;margin:2rem auto;padding:0 1rem"><h1>' . $in($p['title']) . '</h1><p>' . $in($p['subtitle']) . '</p><p>Effective date: ' . $in($p['effectiveDate']) . '</p>';
+  $out = '<main style="max-width:56rem;margin:2rem auto;padding:0 1rem"><p>AURICITY DEVELOPERS</p><h1>' . $in($p['title']) . '</h1><p>' . $in($p['subtitle']) . '</p><p>Effective date: ' . $in($p['effectiveDate']) . '</p><p>Website: https://www.auricity.com</p>';
   foreach (preg_split('/\n{2,}/', str_replace("\r", '', $p['body'])) as $block) {
     $ul = false;
     foreach (explode("\n", trim($block)) as $l) {

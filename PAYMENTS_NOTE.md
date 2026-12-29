@@ -54,9 +54,11 @@ of the backup download).
 
 ## Policy pages
 
-`/privacy-policy`, `/terms-and-conditions`, `/refund-policy`. The client's text
-of 29 Dec 2026 is in `api/content/policies.json`; text saved in Admin → Pages
-Content → Legal replaces it. They do not depend on online payment being on.
+`/privacy-policy`, `/terms-and-conditions`, `/refund-policy`. The client's three
+documents of 29 Dec 2026 are in `api/content/policies.json`, word for word.
+**Client's rule: do not change, shorten or reorder them.** Only text he sends or
+saves himself (Admin → Pages Content → Legal) replaces them. The pages do not
+depend on online payment being on.
 
 ## Tests
 
