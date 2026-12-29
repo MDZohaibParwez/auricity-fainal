@@ -44,5 +44,7 @@ want=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' "$new/index.html" | head -1)
 curl -fsSL "$SITE/?t=$RANDOM" | grep -q "$want" || { ok=0; echo "Nayi website nahi dikhi"; }
 curl -fsS "$SITE/api/health?t=$RANDOM" | grep -q '"db":"ok"' || { ok=0; echo "Database check fail"; }
 curl -fsS "$SITE/properties/test-$RANDOM" | grep -q '<div id="root"' || { ok=0; echo "Property page check fail"; }
+curl -fsS "$SITE/sitemap.xml?t=$RANDOM" | grep -q '<urlset' || { ok=0; echo "Google sitemap check fail"; }
+curl -fsS "$SITE/robots.txt?t=$RANDOM" | grep -q '^Sitemap:' || { ok=0; echo "robots.txt check fail"; }
 if [ $ok = 1 ]; then echo "HO GAYA: nayi website live hai ($want)"; else
   tar -xzf "$bak" -C "$dir" && echo "Purani website wapas laga di. Is screen ka screenshot bhejo."; exit 1; fi

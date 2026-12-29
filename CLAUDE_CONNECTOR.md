@@ -139,3 +139,11 @@ Connect once:
 
 Until step 3 finished videos only move on to the next free day; nothing is posted.
 The editor also runs on any computer: `AURICITY_SITE=… AURICITY_WORKER_KEY=… python3 scripts/video-worker/worker.py --loop 300`.
+
+## Google (SEO)
+
+- Every page gets its own title, description, address and facts from the server: `api/lib/share.php`; default texts: `api/lib/page_seo.json`.
+- `/sitemap.xml` and `/robots.txt` are made from the live listings and articles. Empty category pages are left out.
+- A listing may have its own `seoTitle` and `metaDescription` (update_property / update_project, field `extra`). Without them the title says what it is, where and the price.
+- Articles live at `/blogs/<slug>`. Text marks: `### heading`, `- point`, `**bold**`, `[words](/properties/...)`.
+- Search Console: put the code of the "HTML tag" method into the section `site_settings`, field `googleSiteVerification`.

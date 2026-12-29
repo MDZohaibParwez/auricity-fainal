@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/layout/Navbar';
@@ -32,6 +32,7 @@ const AffiliateLogin = lazy(() => import('./components/affiliate/AffiliateLogin'
 const AffiliateDashboardView = lazy(() => import('./components/affiliate/AffiliateDashboardView').then(m => ({ default: m.AffiliateDashboardView })));
 const AIValuatorView = lazy(() => import('./components/ai/AIValuatorView').then(m => ({ default: m.AIValuatorView })));
 const BrokerKnowledgeHubView = lazy(() => import('./components/broker/BrokerKnowledgeHubView').then(m => ({ default: m.BrokerKnowledgeHubView })));
+import { PAGE_SEO, setPageHead } from './utils/pageHead';
 const KnowledgeHubView = lazy(() => import('./components/knowledge/KnowledgeHubView').then(m => ({ default: m.KnowledgeHubView })));
 const RealtorsDirectoryView = lazy(() => import('./components/properties/RealtorsDirectoryView').then(m => ({ default: m.RealtorsDirectoryView })));
 const LegalPageView = lazy(() => import('./components/about/LegalPageView').then(m => ({ default: m.LegalPageView })));
@@ -53,7 +54,7 @@ import { FeaturesQuickMenuModal } from './components/common/FeaturesQuickMenuMod
 import { EMICalculatorModal } from './components/common/EMICalculatorModal';
 import { AffiliateModal } from './components/common/AffiliateModal';
 import { AdvertiseModal } from './components/common/AdvertiseModal';
-import { POLICIES, policyOfView } from './data/policies';
+import { policyOfView } from './data/policies';
 
 const PageLoadingSkeleton: React.FC = () => (
   <div className="min-h-[45vh] bg-[var(--background)] px-4 py-10" role="status" aria-live="polite" aria-label="Loading page">
@@ -88,23 +89,20 @@ const AdminGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const AppContent: React.FC = () => {
   const { activeView, setActiveView, cmsPages, selectedPropertyId, selectedProjectId, selectedServiceId } = useApp();
 
-  // Page <title> and meta description come from Admin → Pages Content (SEO fields).
+  // The server writes title, description and canonical into every page (api/lib/share.php, api/lib/page_seo.json).
+  // On the first page they are already right; when somebody moves on inside the website they follow here.
+  const firstView = useRef(activeView);
   useEffect(() => {
-    if (activeView === 'property-detail' || activeView === 'project-detail') return; // the listing sets its own title
-    const alias: Record<string, string> = {
-      rentals: 'properties', pgs: 'properties', commercial: 'properties', plots: 'properties',
-      'knowledge-hub': 'blogs',
-      'buyers-guide': 'blogs',
-      'trends-news': 'blogs',
-    };
-    const page = cmsPages?.[alias[activeView] || activeView];
-    const policy = policyOfView(activeView);
-    const fallbackTitle = policy ? `${POLICIES[policy].title} | Auricity` : 'Auricity — 0% Brokerage | 100% Trust Real Estate Sambhajinagar';
-    document.title = page?.metaTitle?.trim() || fallbackTitle;
-    const desc = page?.metaDescription?.trim();
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta && desc) meta.setAttribute('content', desc);
-  }, [activeView, cmsPages]);
+    const served = !!document.head.querySelector('link[rel="canonical"]');
+    if (firstView.current === activeView && served) return;
+    firstView.current = '';
+    if (['property-detail', 'project-detail', 'realtor-profile'].includes(activeView)) return; // these set their own
+    if (/^\/blogs\/[^/]+/.test(window.location.pathname)) return;
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const row = PAGE_SEO[path === '/blogs' ? '/knowledge-hub' : path];
+    if (row) setPageHead(row[1], row[2], path === '/blogs' ? '/knowledge-hub' : path);
+    else document.title = 'Auricity';
+  }, [activeView]);
   const [iconModalOpen, setIconModalOpen] = useState(false);
   const [featuresMenuOpen, setFeaturesMenuOpen] = useState(false);
   const [emiModalOpen, setEmiModalOpen] = useState(false);

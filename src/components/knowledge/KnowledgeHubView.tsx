@@ -1,5 +1,5 @@
 import { useCmsSection } from '../../utils/useCmsSection';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   BookOpen, 
@@ -20,6 +20,8 @@ import {
   X
 } from 'lucide-react';
 import { BlogPost } from '../../types';
+import { RichText } from '../common/RichText';
+import { setPageHead } from '../../utils/pageHead';
 
 const BUYERS = "Real Estate Buyer's Guide";
 const TRENDS = 'Real Estate Trends & News';
@@ -37,7 +39,31 @@ export const KnowledgeHubView: React.FC<{ category?: 'buyers' | 'trends' }> = ({
   const selectedCategory = category === 'buyers' ? BUYERS : category === 'trends' ? TRENDS : 'All';
   const setSelectedCategory = (cat: string) => setActiveView(cat === BUYERS ? 'buyers-guide' : cat === TRENDS ? 'trends-news' : 'knowledge-hub');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [readingArticle, setReadingArticle] = useState<BlogPost | null>(null);
+  // Every article has its own address (/blogs/<slug>), so it can be shared and found on Google.
+  const slugFromUrl = () => { const m = window.location.pathname.match(/^\/blogs\/([^/]+)\/?$/); try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; } };
+  const [readingSlug, setReadingSlug] = useState<string | null>(slugFromUrl);
+  const openedHere = useRef(false);
+  const slugOf = (b: BlogPost) => b.slug || b.id;
+  const blogUrl = (b: BlogPost) => `/blogs/${encodeURIComponent(slugOf(b))}`;
+  const readingArticle = readingSlug ? cmsBlogs.find(b => slugOf(b) === readingSlug || b.id === readingSlug) || null : null;
+  const setReadingArticle = (b: BlogPost | null) => {
+    if (b) {
+      openedHere.current = true;
+      window.history.pushState({ type: 'view', view: 'blogs' }, '', blogUrl(b));
+      setReadingSlug(slugOf(b));
+    } else if (openedHere.current) { openedHere.current = false; window.history.back(); }
+    else { setReadingSlug(null); setActiveView('knowledge-hub'); }
+  };
+  useEffect(() => {
+    const sync = () => setReadingSlug(slugFromUrl());
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  useEffect(() => {
+    if (!readingArticle) return;
+    const b = readingArticle as any;
+    return setPageHead(b.seoTitle?.trim() || `${b.title} | Auricity`, b.metaDescription?.trim() || b.excerpt, blogUrl(b));
+  }, [readingArticle]);
 
   const categories = ['All', BUYERS, TRENDS];
   const openBrokerBlogs = () => {
@@ -228,7 +254,7 @@ export const KnowledgeHubView: React.FC<{ category?: 'buyers' | 'trends' }> = ({
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-2">
                     <h3 className="font-black text-base text-[var(--text-primary)] group-hover:text-[#1E4FA8] transition-colors leading-snug line-clamp-2">
-                      {article.title}
+                      <a href={blogUrl(article)} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setReadingArticle(article); }}>{article.title}</a>
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] line-clamp-3 leading-relaxed">
                       {article.excerpt}
@@ -303,9 +329,7 @@ export const KnowledgeHubView: React.FC<{ category?: 'buyers' | 'trends' }> = ({
                 {readingArticle.excerpt}
               </div>
 
-              <div className="prose max-w-none text-[var(--text-primary)] text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line font-normal">
-                {readingArticle.content}
-              </div>
+              <RichText text={readingArticle.content} className="text-[var(--text-primary)] text-sm sm:text-base leading-relaxed font-normal" />
 
               {readingArticle.tags && readingArticle.tags.length > 0 && (
                 <div className="pt-4 flex flex-wrap items-center gap-2">

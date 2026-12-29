@@ -5,8 +5,14 @@ import React from 'react';
 // any language (Marathi, Hindi, English). No HTML from the text is ever run.
 
 const renderInline = (text: string, keyBase: string): React.ReactNode[] => {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]\n]+\]\((?:https?:\/\/|\/)[^\s)]+\))/g);
   return parts.map((part, i) => {
+    // [words](https://… or /page): only web addresses, never scripts.
+    const l = part.match(/^\[([^\]\n]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)$/);
+    if (l) {
+      const inside = l[2].startsWith('/') || l[2].startsWith(window.location.origin);
+      return <a key={`${keyBase}-${i}`} href={l[2]} {...(inside ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="text-[#1E4FA8] font-semibold underline underline-offset-2">{l[1]}</a>;
+    }
     const m = part.match(/^\*\*([^*]+)\*\*$/);
     return m ? <strong key={`${keyBase}-${i}`} className="font-black text-slate-900">{m[1]}</strong> : <React.Fragment key={`${keyBase}-${i}`}>{part}</React.Fragment>;
   });
