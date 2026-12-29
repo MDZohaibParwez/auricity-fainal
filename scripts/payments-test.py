@@ -45,6 +45,12 @@ check('packages page: open', req('GET', '/packages')['value']['paymentsEnabled']
 req('PUT', '/store/auricity_packages', {'value': {'paymentsEnabled': True}}, AT)
 check('test keys: closed for visitors, open for the admin', req('GET', '/packages', base=TEST)['value']['paymentsEnabled'] is False and req('GET', '/packages', tok=AT, base=TEST)['value']['paymentTest'] is True)
 
+# --- broker rates are the ones in the client's Terms and Refund policy ----------
+br = {x['id']: x for x in req('GET', '/packages')['value']['broker']}; docs = json.load(open('api/content/policies.json'))
+check('site and policies say the same', [(br[k]['price'], br[k]['days'], br[k]['listings']) for k in ('broker_professional', 'broker_enterprise')] == [(2999, 180, 10), (5999, 365, 25)]
+      and all('a six-month package with up to 10 listings for ₹2,999 and a twelve-month package with up to 25 listings for ₹5,999' in docs[k]['body'] for k in ('terms', 'refund')), br)
+check('the old Enterprise price is refused', order(B1, 'broker_enterprise', 4999)['HTTP'] == 409)
+
 # --- broker: success, amount from the server, signature --------------------------
 check('needs sign-in', order(None, 'broker_professional', 2999)['HTTP'] == 401)
 check('changed amount from the browser refused', order(B1, 'broker_professional', 1)['HTTP'] == 409)
@@ -57,14 +63,14 @@ p = pay(o); r = verify(B1, o, p, 'f' * 64)
 check('wrong signature refused, no package', r['HTTP'] == 400 and 'package' not in items(BR)['brk1'], r)
 check('someone else cannot use the payment', verify(broker('brk2'), o, p)['HTTP'] == 404)
 r = verify(B1, o, p); v = r.get('payment', {}); acc = items(BR)['brk1']
-check('success: paid + package for 1 year', v.get('status') == 'paid' and acc['package'] == 'broker_professional' and days(acc['packageExpiry']) == 365, (r, acc))
-check('listings follow the package', days(items(PR)['bp1']['expiresAt']) == 365 and items(PR)['bp1']['listingPackage'] == 'broker_professional')
+check('success: paid + package for 6 months', v.get('status') == 'paid' and acc['package'] == 'broker_professional' and days(acc['packageExpiry']) == 180, (r, acc))
+check('listings follow the package', days(items(PR)['bp1']['expiresAt']) == 180 and items(PR)['bp1']['listingPackage'] == 'broker_professional')
 fy = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=330); y = fy.year if fy.month > 3 else fy.year - 1; FY = '%02d-%02d' % (y % 100, (y + 1) % 100)
 check('first bill number', v['invoice']['number'] == f'AUR/{FY}/00001', v)
 a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]
 check('CGST 9% + SGST 9% inside 2999', a['tax'] == {'taxable': 254152, 'cgst': 22874, 'sgst': 22874, 'igst': 0}, a['tax'])
 h = req('GET', v['invoice']['url'][4:])['text']
-check('bill has every field', all(t in h for t in ['TAX INVOICE', '27BPYPS4772R2ZA', 'Auricity Developers', 'Vinod A. Sonawane', 'Oasis Insignia', 'Ram Patil', 'CIDCO N-7', '998365', 'CGST 9%', 'SGST 9%', '₹2,541.52', '₹228.74', '₹2,999.00', '27-Maharashtra', 'Reverse charge', p['payment']['id'], 'Two Thousand Nine Hundred Ninety Nine']), h[-1800:])
+check('bill has every field', all(t in h for t in ['TAX INVOICE', '27BPYPS4772R2ZA', 'Auricity Developers', 'Vinod A. Sonawane', 'Oasis Insignia', 'Ram Patil', 'CIDCO N-7', '998365', 'CGST 9%', 'SGST 9%', '₹2,541.52', '₹228.74', '₹2,999.00', '27-Maharashtra', 'Reverse charge', 'Broker Professional, 6 months (180 days)', p['payment']['id'], 'Two Thousand Nine Hundred Ninety Nine']), h[-1800:])
 
 # --- repeats ---------------------------------------------------------------------
 exp = acc['packageExpiry']
@@ -74,13 +80,13 @@ check('webhook with a wrong signature refused', hook('payment.captured', p['paym
 check('webhook of an unknown order ignored', hook('payment.captured', {'id': 'pay_x', 'order_id': 'order_x', 'amount': 1, 'status': 'captured', 'currency': 'INR'})[0] == 200)
 
 # --- renewal ------------------------------------------------------------------------
-o = order(B1, 'broker_professional', 2999); verify(B1, o, pay(o)); check('renewal while running adds a year at the end', days(items(BR)['brk1']['packageExpiry']) == 730, items(BR)['brk1'])
+o = order(B1, 'broker_professional', 2999); verify(B1, o, pay(o)); check('renewal while running adds 6 months at the end', days(items(BR)['brk1']['packageExpiry']) == 360, items(BR)['brk1'])
 b = items(BR)['brk1']; b['packageExpiry'] = iso(-10); req('PUT', '/store/' + BR, {'value': [b], 'knownIds': ['brk1']}, AT)
 b = items(PR)['bp1']; b['expiresAt'] = iso(-10); req('PUT', '/store/' + PR, {'value': [b], 'knownIds': ['bp1']}, AT)
 check('expired: listing hidden', 'bp1' not in {x['id'] for x in req('GET', '/store/' + PR)['value'] or []} and req('GET', '/store/' + PR)['value'] == [])
 o = order(B1, 'broker_professional', 2999); verify(B1, o, pay(o))
-check('expired renewal starts today and brings the listing back', days(items(BR)['brk1']['packageExpiry']) == 365 and [x['id'] for x in req('GET', '/store/' + PR)['value']] == ['bp1'])
-o = order(B1, 'broker_enterprise', 4999); verify(B1, o, pay(o)); check('upgrade starts now', items(BR)['brk1']['package'] == 'broker_enterprise' and days(items(BR)['brk1']['packageExpiry']) == 365)
+check('expired renewal starts today and brings the listing back', days(items(BR)['brk1']['packageExpiry']) == 180 and [x['id'] for x in req('GET', '/store/' + PR)['value']] == ['bp1'])
+o = order(B1, 'broker_enterprise', 5999); verify(B1, o, pay(o)); check('upgrade starts now', items(BR)['brk1']['package'] == 'broker_enterprise' and days(items(BR)['brk1']['packageExpiry']) == 365)
 check('smaller package refused while the bigger one runs', order(B1, 'broker_professional', 2999)['HTTP'] == 409)
 
 # --- webhook only, failure, wrong amount, manual capture, Razorpay down ------------------
@@ -90,7 +96,7 @@ check('failed payment: no package, no bill, reason kept', a['status'] == 'create
 p = pay(o); hook('order.paid', p['payment']); check('next try on the same order works, browser closed (webhook only)', items(BR)['brk3'].get('package') == 'broker_professional')
 stale = {'id': 'brk3', 'status': 'approved', 'personal': {'fullName': 'New Name', 'mobile': '9812345678', 'email': 'brk3@x.in'}}
 req('PUT', '/store/' + BR, {'value': [stale], 'knownIds': ['brk3']}, AT); b = items(BR)['brk3']
-check('an old admin tab does not undo a paid package', b['personal']['fullName'] == 'New Name' and b.get('package') == 'broker_professional' and days(b['packageExpiry']) == 365, b)
+check('an old admin tab does not undo a paid package', b['personal']['fullName'] == 'New Name' and b.get('package') == 'broker_professional' and days(b['packageExpiry']) == 180, b)
 b['package'] = 'broker_free'; req('PUT', '/store/' + BR, {'value': [b], 'knownIds': ['brk3']}, AT); check('admin can still change it on purpose', items(BR)['brk3']['package'] == 'broker_free')
 B4 = broker('brk4'); o = order(B4, 'broker_professional', 2999); p = pay(o, amount=100); hook('payment.captured', p['payment'])
 a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]; check('wrong amount at Razorpay: held for review, no package, no bill', a['status'] == 'review' and not a['invoice'] and 'package' not in items(BR)['brk4'], a)
@@ -100,7 +106,7 @@ check('Razorpay not reachable: waits, gives nothing yet', r['payment']['status']
 check('and a new order is refused politely', order(broker('brk7'), 'broker_professional', 2999)['HTTP'] == 502)
 mock('/_down', {'down': False}); r = req('GET', '/payments/mine', tok=B6); check('finished on the next look', r['value'][0]['status'] == 'paid' and items(BR)['brk6']['package'] == 'broker_professional', r)
 p2 = pay(o); hook('payment.captured', p2['payment']); a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]
-check('second payment on one order: noted for refund, one bill', a['extraPayments'] == [p2['payment']['id']] and days(items(BR)['brk6']['packageExpiry']) == 365, a)
+check('second payment on one order: noted for refund, one bill', a['extraPayments'] == [p2['payment']['id']] and days(items(BR)['brk6']['packageExpiry']) == 180, a)
 hook('refund.processed', {**p['payment'], 'amount_refunded': 100000}); s1 = req('GET', '/payments/mine', tok=B6)['value'][0]; hook('refund.processed', {**p['payment'], 'amount_refunded': 299900}); s2 = req('GET', '/payments/mine', tok=B6)['value'][0]
 check('refund made in Razorpay shows', s1['status'] == 'part_refunded' and s1['refunded'] == 1000 and s2['status'] == 'refunded', (s1, s2))
 
@@ -142,6 +148,11 @@ opt = req('GET', '/payments/options', tok=U2); check('checkout knows my projects
 check('Basic (1 project) cannot renew 2 projects', order(U2, 'builder_basic', 2999, renew=True)['HTTP'] == 409)
 o = order(U2, 'builder_silver', 6999, renew=True); r = verify(U2, o, pay(o)); check('builder renewal: both to 360 days', days(items(PJ)['pj1']['packageExpiry']) == 360 and days(items(PJ)['pj2']['packageExpiry']) == 360 and r['payment']['activation']['state'] == 'active', r)
 
+# --- brokers who bought at the earlier 1-year rate --------------------------------------------------------------
+OLD = broker('old1'); old = iso(300); req('PUT', '/store/' + BR, {'value': [{**items(BR)['old1'], 'package': 'broker_professional', 'packageExpiry': old}]}, AT)
+check('a broker from the 1-year rate keeps the end date', items(BR)['old1']['packageExpiry'] == old and req('PUT', '/store/' + BR, {'value': [{**items(BR)['old1'], 'reviewerNotes': 'x'}]}, AT)['HTTP'] == 200 and items(BR)['old1']['packageExpiry'] == old)
+o = order(OLD, 'broker_professional', 2999); verify(OLD, o, pay(o)); check('and the renewal adds 6 months after it', days(items(BR)['old1']['packageExpiry']) == 480, items(BR)['old1'])
+
 # --- many at once -----------------------------------------------------------------------------------
 toks = [broker('par%d' % i) for i in range(10)]; os_ = [order(t, 'broker_professional', 2999) for t in toks]; ps = [pay(o) for o in os_]
 with ThreadPoolExecutor(12) as ex: res = list(ex.map(lambda k: verify(toks[k // 3], os_[k // 3], ps[k // 3])['HTTP'] if k % 3 == 0 else hook(['payment.captured', 'order.paid'][k % 3 - 1], ps[k // 3]['payment'])[0], range(30)))
@@ -149,7 +160,7 @@ inv = req('GET', '/admin/backup', tok=AT)['onlinePayments']['invoices']; nums = 
 paid = [x for x in req('GET', '/payments', tok=AT)['value'] if x['status'] in ('paid', 'refunded')]
 check('30 notices at once for 10 payments: all answered', all(c == 200 for c in res), res)
 check('bill numbers without gap or repeat, one per payment', nums == list(range(1, len(nums) + 1)) and len(paid) == len(nums), (nums, len(paid)))
-check('each package only once', all(days(items(BR)['par%d' % i]['packageExpiry']) == 365 for i in range(10)))
+check('each package only once', all(days(items(BR)['par%d' % i]['packageExpiry']) == 180 for i in range(10)))
 
 # --- test keys have their own bill series ---------------------------------------------------------------
 B8 = broker('brk8'); check('test mode: visitor cannot pay', order(B8, 'broker_professional', 2999, TEST)['HTTP'] == 403)
@@ -161,7 +172,7 @@ def tool(name, args): return json.loads(raw(f'{LIVE}/api/mcp/{MCP}', 'POST', jso
 t = tool('list_payments', {'search': 'brk', 'limit': 5}); check('connector lists payments', 'on (live mode)' in t and 'bill_link' in tool('list_payments', {'limit': 2}), t)
 check('connector cannot switch payments on or off', "not a field" in tool('update_package', {'package_id': 'owner_premium', 'changes': {'paymentsEnabled': True}}))
 check('sample bill for the admin', 'SAMPLE' in req('GET', '/payments/sample-invoice', tok=AT)['text'] and req('GET', '/payments/sample-invoice')['HTTP'] == 403)
-o = order(B8, 'broker_enterprise', 4999); p = pay(o); req('PUT', '/payments/settings', {'enabled': False}, AT)
+o = order(B8, 'broker_enterprise', 5999); p = pay(o); req('PUT', '/payments/settings', {'enabled': False}, AT)
 check('switched off: no new orders', order(B4, 'broker_professional', 2999)['HTTP'] == 403 and req('GET', '/packages')['value']['paymentsEnabled'] is False)
 hook('payment.captured', p['payment']); check('a payment already made still gets its package and bill', items(BR)['brk8']['package'] == 'broker_enterprise')
 check('settings never show keys', KEYSEC not in json.dumps(req('GET', '/payments', tok=AT)) and HOOK not in json.dumps(req('GET', '/payments', tok=AT)))

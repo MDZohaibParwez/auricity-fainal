@@ -308,13 +308,19 @@ function gst_year(int $ms): string {
   return sprintf('%02d-%02d', $y % 100, ($y + 1) % 100);
 }
 
+/** The validity in the same words as the packages page (validityText), with the exact days. */
+function pay_validity(int $d): string {
+  $n = $d % 365 === 0 ? intdiv($d, 365) : ($d > 30 && $d % 30 === 0 ? intdiv($d, 30) : 0);
+  return $n ? $n . ($d % 365 === 0 ? ' year' : ' month') . ($n > 1 ? 's' : '') . " ($d days)" : "$d days";
+}
+
 function pay_invoice_data(array $r, string $number, object $s): object {
   $c = $r['data']->customer; $pkg = $r['data']->package;
   $rate = (float)$s->gstRate; $home = substr((string)$s->gstin, 0, 2);
   return (object)['number' => $number, 'date' => gmdate('Y-m-d', intdiv((int)$r['paid_at'], 1000) + 19800),
     'seller' => (object)['name' => $s->businessName, 'proprietor' => $s->proprietor, 'address' => $s->address, 'gstin' => $s->gstin, 'phone' => $s->phone, 'email' => $s->email, 'state' => $home],
     'buyer' => (object)['name' => $c->name, 'company' => $c->company ?? '', 'address' => $c->address, 'gstin' => $c->gstin ?? '', 'phone' => $c->phone, 'email' => $c->email, 'state' => $c->state],
-    'item' => (object)['text' => $s->itemText . ': ' . ucfirst($r['grp']) . ' ' . $pkg->name . ', ' . $pkg->days . ' days', 'for' => (string)($r['data']->targetName ?? ''), 'sac' => $s->sac],
+    'item' => (object)['text' => $s->itemText . ': ' . ucfirst($r['grp']) . ' ' . $pkg->name . ', ' . pay_validity((int)$pkg->days), 'for' => (string)($r['data']->targetName ?? ''), 'sac' => $s->sac],
     'rate' => $rate, 'total' => $r['amount'], 'tax' => (object)gst_split($r['amount'], $rate, $c->state === $home),
     'payment' => (object)['id' => $r['payment_id'], 'order' => $r['order_id'], 'method' => $r['data']->method ?? ''], 'test' => $r['mode'] !== 'live'];
 }

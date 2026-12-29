@@ -1,5 +1,6 @@
 <?php
 // Listing packages for owners, brokers and builders (client's price list, Dec 2026).
+// Broker prices and validity are the ones in his Terms and Refund policy (29 Dec 2026).
 //
 // The defaults below can be changed without code: the admin (or the Claude
 // connector, section "packages") may save auricity_packages with the same
@@ -22,9 +23,9 @@ const PACKAGE_DEFAULTS = [
   'broker' => [
     ['id' => 'broker_free', 'name' => 'Free', 'price' => 0, 'days' => 30, 'listings' => 2, 'images' => 5, 'featured' => 0, 'video' => false,
       'profile' => 'Broker profile', 'enquiry' => 'Call / WhatsApp enquiry', 'dashboard' => false, 'verifiedBadge' => false, 'leadHistory' => false, 'performanceReport' => false],
-    ['id' => 'broker_professional', 'name' => 'Professional', 'price' => 2999, 'days' => 365, 'listings' => 10, 'images' => 10, 'featured' => 2, 'video' => true,
+    ['id' => 'broker_professional', 'name' => 'Professional', 'price' => 2999, 'days' => 180, 'listings' => 10, 'images' => 10, 'featured' => 2, 'video' => true,
       'profile' => 'Broker profile', 'enquiry' => 'WhatsApp enquiry', 'dashboard' => true, 'verifiedBadge' => false, 'leadHistory' => false, 'performanceReport' => false],
-    ['id' => 'broker_enterprise', 'name' => 'Enterprise', 'price' => 4999, 'days' => 365, 'listings' => 25, 'images' => 15, 'featured' => 5, 'video' => true,
+    ['id' => 'broker_enterprise', 'name' => 'Enterprise', 'price' => 5999, 'days' => 365, 'listings' => 25, 'images' => 15, 'featured' => 5, 'video' => true,
       'profile' => 'Broker profile with verified badge', 'enquiry' => 'Enquiry dashboard management', 'dashboard' => true, 'verifiedBadge' => true, 'leadHistory' => true, 'performanceReport' => true],
   ],
   'builder' => [

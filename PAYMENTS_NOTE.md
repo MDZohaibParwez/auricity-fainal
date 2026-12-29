@@ -52,6 +52,13 @@ Code: `api/lib/payments.php`. Tables: `auricity_payments`, `auricity_invoices`,
 `auricity_invoice_counters`, `auricity_payment_events` (made on first use, part
 of the backup download).
 
+## Broker rates (30 Dec 2026)
+
+Moved to the rates in the client's Terms and Refund policy: Professional ₹2,999
+for 6 months (180 days, 10 listings), Enterprise ₹5,999 for 1 year (25 listings).
+Brokers who already have a package keep their end date; the new rate applies when
+they renew. If a rate changes again, the documents name it too.
+
 ## Policy pages
 
 `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`. The client's three

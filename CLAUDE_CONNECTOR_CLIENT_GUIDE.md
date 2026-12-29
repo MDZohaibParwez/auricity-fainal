@@ -51,7 +51,7 @@ Claude hamesha pehle aapse poochega).
 - "Website par 'Free Site Visit' wala text kahan-kahan hai?"
 
 **Packages**
-- "Ram broker ko Professional package de do, 1 saal ke liye." (paisa milne ke baad)
+- "Ram broker ko Professional package de do, 6 mahine ke liye." (paisa milne ke baad)
 - "CIDCO wali owner listing ko Premium kar do."
 - "Sky Towers project ko Gold builder package do."
 - "Broker Professional package ka price 3,499 kar do."
