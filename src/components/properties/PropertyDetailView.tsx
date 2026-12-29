@@ -1,3 +1,4 @@
+import { listingSearchTitle, setPageHead } from '../../utils/pageHead';
 import { listingContact } from '../../utils/siteContact';
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -106,7 +107,7 @@ export const PropertyDetailView: React.FC = () => {
     if (!item) return;
     const path = listingPath(item, isProject ? 'project' : 'property');
     if (window.location.pathname !== path) { try { window.history.replaceState(window.history.state, '', path); } catch {} }
-    document.title = `${(item as any).title || (item as any).name} | Auricity`;
+    setPageHead(listingSearchTitle(item, isProject), undefined, path);
   }, [item, isProject]);
 
   // Photo Gallery State (uses listing-owned media; never fabricates property photos)

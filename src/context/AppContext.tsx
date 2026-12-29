@@ -331,6 +331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const viewFromPath = (path: string): string => {
     if (path.startsWith('/properties/')) return 'property-detail';
     if (path.startsWith('/projects/')) return 'project-detail';
+    if (path.startsWith('/blogs/')) return 'blogs';
     if (path.startsWith('/services/')) return 'service-detail';
     if (path.startsWith('/offers/')) return 'offer-detail';
     if (/^\/realtors\/[^/]+\/?$/.test(path)) return 'realtor-profile';

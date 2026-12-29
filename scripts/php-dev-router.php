@@ -4,7 +4,7 @@
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $root = dirname(__DIR__);
 if (preg_match('#^/api(/|$)#', $path)) { require $root . '/api/index.php'; return; }
-if (preg_match('#^/(properties|projects)/[^/]+/?$#', $path)) { require $root . '/api/page.php'; return; }
+if (preg_match('#^/(sitemap\.xml|robots\.txt)?$#', $path) || preg_match('#^/(properties|projects|blogs)/[^/]+/?$#', $path)) { require $root . '/api/page.php'; return; }
 $dist = $root . '/dist';
 $uploads = getenv('UPLOAD_DIR') ?: $root . '/uploads';
 if (strpos($path, '/uploads/') === 0 && is_file($uploads . substr($path, 8))) {
@@ -18,5 +18,4 @@ if ($path !== '/' && is_file($dist . $path)) {
   header('Content-Type: ' . ($types[$ext] ?? (mime_content_type($dist . $path) ?: 'application/octet-stream')));
   readfile($dist . $path); return;
 }
-header('Content-Type: text/html; charset=utf-8');
-readfile($dist . '/index.html');
+require $root . '/api/page.php';

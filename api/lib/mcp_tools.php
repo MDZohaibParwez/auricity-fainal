@@ -812,7 +812,7 @@ function blog_summary($b): array {
     'date' => get($b, 'publishAt') ? ist((string)get($b, 'publishAt')) : (get($b, 'publishedAt') ?? get($b, 'publishDate')),
     'category' => get($b, 'category'), 'words' => str_word_count(strip_tags((string)get($b, 'content'))),
     'seo_title' => get($b, 'seoTitle') ? 'yes' : 'missing', 'meta_description' => get($b, 'metaDescription') ? 'yes' : 'missing',
-    'cover_photo' => get($b, 'coverImage') ? 'yes' : 'missing'];
+    'cover_photo' => get($b, 'coverImage') ? 'yes' : 'missing', 'link' => site_base_url() . blog_path($b)];
 }
 
 function tool_list_blogs(object $a) {
@@ -910,7 +910,7 @@ function tool_create_blog(object $a) {
   mcp_item_put($key, $b, null);
   $st = blog_status($b);
   return ['message' => 'Blog ' . ($st === 'published' ? 'published' : ($st === 'draft' ? 'saved as draft' : 'scheduled for ' . ist((string)$b->publishAt))) . ': ' . $b->title,
-    'id' => $b->id, 'slug' => $b->slug, 'status' => $st, 'where_on_website' => site_base_url() . ($training ? '/broker-knowledge-hub' : '/knowledge-hub'), 'notes' => $notes];
+    'id' => $b->id, 'slug' => $b->slug, 'status' => $st, 'where_on_website' => site_base_url() . ($training ? '/broker-knowledge-hub' : blog_path($b)), 'notes' => $notes];
 }
 
 function tool_update_blog(object $a) {

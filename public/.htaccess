@@ -10,8 +10,9 @@ RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-# Property / project pages: same website, with their own link preview
-RewriteRule ^(properties|projects)/[^/]+/?$ api/page.php [L]
+# Every page of the website: same index.html, with its own title, text and preview for Google and WhatsApp
+RewriteRule ^(sitemap\.xml|robots\.txt)?$ api/page.php [L]
+RewriteRule ^(properties|projects|blogs)/[^/]+/?$ api/page.php [L]
 
 # API: everything under /api goes to api/index.php
 # (api/page.php is reached again after the rule above and must stay as it is)
@@ -24,7 +25,7 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # Every other path is a page of the single-page app
-RewriteRule ^ index.html [L]
+RewriteRule ^ api/page.php [L]
 
 <IfModule mod_headers.c>
   <FilesMatch "^index\.html$">
