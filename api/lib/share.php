@@ -47,7 +47,7 @@ function seo_old_text(string $t): bool {
   return $t === '';
 }
 function plain_text($v, int $max = 200): string {
-  $t = trim((string)preg_replace('/\s+/u', ' ', (string)preg_replace('/[#*_>`|]+/', ' ', strip_tags((string)$v))));
+  $t = trim((string)preg_replace('/\s+/u', ' ', (string)preg_replace('/[#*_>`|]+/', ' ', (string)preg_replace('/\[([^\]\n]+)\]\([^\s)]+\)/', '$1', strip_tags((string)$v)))));
   if (mb_strlen($t) <= $max) return $t;
   $c = mb_substr($t, 0, $max - 1); $k = mb_strrpos($c, ' ');
   return ($k > $max * .6 ? mb_substr($c, 0, $k) : $c) . '…';

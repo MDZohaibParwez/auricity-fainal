@@ -173,7 +173,7 @@ function photo_args_schema(): array {
 function blog_field_schema(): array {
   return [
     'title' => s_str('Blog title'),
-    'content' => s_str('Full article text. Use short paragraphs; "### " starts a sub-heading.'),
+    'content' => s_str('Full article text. Use short paragraphs; "### " starts a sub-heading, "- " a point, **bold**, and [words](/properties/... or https://...) is a link.'),
     'excerpt' => s_str('1-2 line summary shown on the blog card'),
     'category' => s_str("For public blogs: \"Real Estate Buyer's Guide\" or \"Real Estate Trends & News\" (other text also works)"),
     'tags' => s_list('Tags'),
