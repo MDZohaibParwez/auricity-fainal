@@ -16,18 +16,27 @@ exec 3<"$TTY" || stop "terminal se type nahi ho pa raha"
 
 echo "Folder: $dir"
 echo "Razorpay Dashboard > Account & Settings > API Keys se dono cheezein copy karke yahan paste karo."
-printf 'Key ID (rzp_live_...): '; IFS= read -r id <&3; id=$(printf %s "$id" | tr -d '[:space:]')
-[[ $id =~ ^rzp_(live|test)_[A-Za-z0-9]{6,}$ ]] || stop "Key ID rzp_live_ ya rzp_test_ se shuru hoti hai"
-printf 'Key Secret (paste karne par dikhega nahi, Enter dabao): '; IFS= read -rs secret <&3; echo
-secret=$(printf %s "$secret" | tr -d '[:space:]')
-[[ $secret =~ ^[A-Za-z0-9_-]{10,}$ ]] || stop "Key Secret sahi se paste nahi hua"
-
-code=$(printf 'user = "%s:%s"\n' "$id" "$secret" | curl -sS -m 25 -K - -o /dev/null -w '%{http_code}' "$API/orders?count=1")
-case $code in
-  200) echo "Razorpay ne keys maan li." ;;
-  401) stop "Razorpay ne mana kiya: Key ID ya Key Secret galat hai" ;;
-  *) stop "Razorpay se baat nahi ho payi (jawab: $code), thodi der baad try karo" ;;
-esac
+# The Secret stays hidden, so say how much arrived: pasted twice or the wrong thing pasted is the usual mistake.
+ok=""; id=""
+for try in 1 2 3; do
+  if [ -z "$id" ]; then
+    printf 'Key ID (rzp_live_...): '; IFS= read -r id <&3; id=$(printf %s "$id" | tr -d '[:space:]')
+    [[ $id =~ ^rzp_(live|test)_[A-Za-z0-9]{6,}$ ]] || { echo "Ye Key ID nahi hai: wo rzp_live_ ya rzp_test_ se shuru hoti hai. Dobara paste karo."; id=""; continue; }
+  fi
+  printf 'Key Secret (EK baar paste karo, dikhega nahi, phir Enter): '; IFS= read -rs secret <&3; echo
+  secret=$(printf %s "$secret" | tr -d '[:space:]'); n=${#secret}
+  if [ "$n" -gt 0 ] && [ $((n % 2)) -eq 0 ] && [ "${secret:0:n/2}" = "${secret:n/2}" ]; then secret=${secret:0:n/2}; n=$((n / 2)); echo "Secret do baar paste hua tha, ek hi liya."; fi
+  if [[ $secret == rzp_* ]]; then echo "Ye Secret nahi, Key ID hai. Secret copy karke dobara paste karo."; continue; fi
+  [[ $secret =~ ^[A-Za-z0-9_-]{10,}$ ]] || { echo "Key Secret sahi se paste nahi hua ($n akshar mile). Dobara paste karo."; continue; }
+  echo "Secret mila: $n akshar."
+  code=$(printf 'user = "%s:%s"\n' "$id" "$secret" | curl -sS -m 25 -K - -o /dev/null -w '%{http_code}' "$API/orders?count=1")
+  case $code in
+    200) echo "Razorpay ne keys maan li."; ok=1; break ;;
+    401) echo "Razorpay ne mana kiya: ye Key ID aur Secret ek jodi ke nahi hain, ya key band ho chuki hai."; [ "$n" = 24 ] || echo "(Razorpay ka Secret aam taur par 24 akshar ka hota hai, ye $n ka hai.)"; id="" ;;
+    *) stop "Razorpay se baat nahi ho payi (jawab: $code), thodi der baad try karo" ;;
+  esac
+done
+[ -n "$ok" ] || stop "sahi keys nahi mili"
 
 hook=$(printf '%s\n%s\n' "$id" "$secret" | php -r '
   [$id, $sec] = array_map("trim", explode("\n", stream_get_contents(STDIN)));
