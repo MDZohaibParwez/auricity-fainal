@@ -167,10 +167,98 @@ B8 = broker('brk8'); check('test mode: visitor cannot pay', order(B8, 'broker_pr
 o = order(B8 + ',' + AT, 'broker_professional', 2999, TEST); r = verify(B8 + ',' + AT, o, pay(o), base=TEST); h = req('GET', r['payment']['invoice']['url'][4:])['text']
 check('test payment: TEST number and mark on the bill', r['payment']['invoice']['number'] == f'TEST/{FY}/00001' and 'ye asli bill nahi hai' in h, r)
 
+# --- Admin → Packages & Price: prices, new packages, off sale ------------------------------------------------
+adm = lambda: {x['id']: x for g in ('owner', 'broker', 'builder') for x in req('GET', '/packages/admin', tok=AT)['value'][g]}
+pub = lambda tok=None: {x['id']: x for g in ('owner', 'broker', 'builder') for x in req('GET', '/packages', tok=tok)['value'][g]}
+put = lambda *c, **k: req('PUT', '/packages', {'changes': list(c), **k}, AT)
+UP = req('POST', '/auth/user/register', {'record': {'id': 'upk', 'name': 'Pkg Owner', 'email': 'upk@x.in', 'phone': '9700000077'}, 'password': 'Ghar2026x'})['token']
+B9 = broker('brk9')
+check('packages: only the admin can read the list, change, add or delete', all(req(m, u, b, t)['HTTP'] == 403 for t in (None, UP, B9) for m, u, b in
+  (('GET', '/packages/admin', None), ('PUT', '/packages', {'changes': [{'id': 'broker_professional', 'price': 1}]}), ('POST', '/packages', {'group': 'broker', 'package': {'name': 'X1', 'price': 1, 'days': 1}}), ('DELETE', '/packages/broker_professional', None)))
+  and pub()['broker_professional']['price'] == 2999)
+before = pub()
+bad = [({'price': 0}, 'Price'), ({'price': -5}, 'Price'), ({'price': 'abc'}, 'Price'), ({'price': 99.5}, 'Price'), ({'price': 600000}, 'Price'), ({'days': 0}, 'Validity'), ({'days': 5000}, 'Validity'), ({'images': 0}, 'Photos'),
+       ({'name': ' '}, 'naam'), ({'name': 'enterprise'}, 'pehle se'), ({'video': 'yes'}, 'video'), ({'points': 'x'}, 'points'), ({'nope': 1}, 'not a field')]
+res = [put({'id': 'broker_professional', **c}) for c, _ in bad]
+check('packages: wrong values refused with the reason', all(r['HTTP'] == 400 and w in r['error'] for r, (_, w) in zip(res, bad)), [(r['HTTP'], r.get('error')) for r in res])
+check('packages: one wrong value saves nothing at all', put({'id': 'broker_professional', 'price': 3999}, {'id': 'broker_enterprise', 'days': 0})['HTTP'] == 400 and pub() == before)
+check('packages: Free stays free and visible', put({'id': 'broker_free', 'price': 10})['HTTP'] == 400 and put({'id': 'owner_free', 'hidden': True})['HTTP'] == 400 and put({'id': 'nobody_x', 'price': 5})['HTTP'] == 400)
+
+# price and validity: page, checkout, bill, people who already have it
+o = order(B9, 'broker_professional', 2999, days=180); r = verify(B9, o, pay(o)); old = items(BR)['brk9']['packageExpiry']
+B10 = broker('brk10'); oo = order(B10, 'broker_professional', 2999)   # window open while the admin changes the price
+r = put({'id': 'broker_professional', 'price': 3499, 'days': 365})
+check('new price and validity on the public list, the rest untouched', r['HTTP'] == 200 and (pub()['broker_professional']['price'], pub()['broker_professional']['days'], pub()['broker_professional']['listings']) == (3499, 365, 10) and {k: v for k, v in pub().items() if k != 'broker_professional'} == {k: v for k, v in before.items() if k != 'broker_professional'}, r)
+check('who has it keeps the date', items(BR)['brk9']['packageExpiry'] == old and days(old) == 180)
+r = verify(B10, oo, pay(oo)); check('paid at the old price just before: gets what was shown', r['payment']['amount'] == 2999 and days(items(BR)['brk10']['packageExpiry']) == 180, r)
+B11 = broker('brk11'); check('old price or old validity in the browser refused', order(B11, 'broker_professional', 2999)['HTTP'] == 409 and '1 year' in order(B11, 'broker_professional', 3499, days=180).get('error', ''))
+o = order(B11, 'broker_professional', 3499, days=365); r = verify(B11, o, pay(o)); h = req('GET', r['payment']['invoice']['url'][4:])['text']
+check('checkout and GST bill use the new price and validity', o['checkout']['amount'] == 349900 and days(items(BR)['brk11']['packageExpiry']) == 365 and '₹3,499.00' in h and 'Broker Professional, 1 year (365 days)' in h, r)
+
+# a completely new package, all the way through
+r = req('POST', '/packages', {'group': 'broker', 'package': {'name': 'Gold <b>', 'price': '4499', 'days': 270, 'listings': 15, 'images': 12, 'featured': 3, 'video': True, 'profile': 'Gold profile', 'tag': 'Best value', 'points': ['Priority support', ' ', 'Photo shoot'], 'evil': 1} }, AT)
+check('new package: unknown field refused', r['HTTP'] == 400)
+r = req('POST', '/packages', {'group': 'broker', 'package': {'name': 'Gold & Co', 'price': '4499', 'days': 270, 'listings': 3, 'images': 12, 'featured': 1, 'video': True, 'profile': 'Gold profile', 'tag': 'Best value', 'points': ['Priority support', ' ', 'Photo shoot']}}, AT); G = r.get('id', '')
+check('new package: saved and public', r['HTTP'] == 200 and re.fullmatch('broker_c[0-9a-f]{10}', G) and pub()[G]['points'] == ['Priority support', 'Photo shoot'] and pub()[G]['price'] == 4499 and adm()[G]['canDelete'] is True, r)
+check('new package: same name or missing price refused', req('POST', '/packages', {'group': 'broker', 'package': {'name': 'gold & co', 'price': 5, 'days': 30}}, AT)['HTTP'] == 400 and req('POST', '/packages', {'group': 'broker', 'package': {'name': 'Silver', 'days': 30}}, AT)['HTTP'] == 400)
+B12 = broker('brk12'); img = lambda n: ['/uploads/a%d.jpg' % i for i in range(n)]
+o = order(B12, G, 4499, days=270); r = verify(B12, o, pay(o)); h = req('GET', r['payment']['invoice']['url'][4:])['text']
+check('new package: bought, active, on the bill', r['payment']['status'] == 'paid' and items(BR)['brk12']['package'] == G and days(items(BR)['brk12']['packageExpiry']) == 270 and 'Broker Gold &amp; Co, 9 months (270 days)' in h, (r, h[-900:]))
+post = lambda i, n, tok=B12, **k: req('PUT', '/store/' + PR, {'value': [{'id': i, 'title': i, 'images': img(n), **k}]}, tok)
+check('new package: its limits count', post('g1', 12, featured=True, videoUrl='https://youtu.be/x').get('saved') == 1 and post('g2', 13)['HTTP'] == 403 and post('g2', 2).get('saved') == 1 and items(PR)['g1']['featured'] is True and 'videoUrl' in items(PR)['g1'])
+check('dashboard gets the own package', req('GET', '/packages', tok=B12)['value']['mine']['broker']['name'] == 'Gold & Co')
+
+# lower limits later: who has it keeps the old ones, new buyers get the new ones
+r = put({'id': G, 'listings': 2, 'images': 4, 'video': False}); mine = req('GET', '/packages', tok=B12)['value']['mine']['broker']
+check('lower limits: the holder keeps the old ones', (mine['listings'], mine['images'], mine['video']) == (3, 12, True) and post('g3', 11).get('saved') == 1 and post('g4', 1)['HTTP'] == 403, (r, mine))
+check('lower limits: editing does not cut photos or video', post('g1', 12, videoUrl='https://youtu.be/x').get('HTTP') == 200 and len(items(PR)['g1']['images']) == 12 and 'videoUrl' in items(PR)['g1'], items(PR)['g1'])
+B13 = broker('brk13'); o = order(B13, G, 4499); verify(B13, o, pay(o)); mine = req('GET', '/packages', tok=B13)['value']['mine']['broker']
+check('lower limits: a new buyer gets the new ones', (mine['listings'], mine['images'], mine['video']) == (2, 4, False) and post('h1', 5, B13)['HTTP'] == 403, mine)
+put({'id': G, 'listings': 20}); check('higher limits: everybody gets them', req('GET', '/packages', tok=B12)['value']['mine']['broker']['listings'] == 20 and req('GET', '/packages', tok=B13)['value']['mine']['broker']['listings'] == 20)
+B14 = broker('brk14'); oo = order(B14, G, 4499); put({'id': G, 'listings': 1}); verify(B14, oo, pay(oo))
+check('limits lowered between order and payment: gets what was paid for', req('GET', '/packages', tok=B14)['value']['mine']['broker']['listings'] == 20)
+
+# off sale
+oo = order(B11, G, 4499); r = put({'id': G, 'hidden': True}); a = adm()[G]
+check('off sale: gone for visitors, still there for the admin', G not in pub() and G not in pub(B12) and a['hidden'] is True and a['holders'] == 3 and a['canDelete'] is False and req('GET', '/store/auricity_packages').get('value') in (None, {}), (r, a))
+check('off sale: cannot be bought, the holder keeps it', order(B12, G, 4499)['HTTP'] == 409 and req('GET', '/packages', tok=B12)['value']['mine']['broker']['id'] == G and post('g3', 3).get('HTTP') == 200)
+check('off sale: a payment window that was already open still works', verify(B11, oo, pay(oo))['payment']['status'] == 'paid' and items(BR)['brk11']['package'] == G)
+check('a package somebody has cannot be deleted, a built-in one neither', req('DELETE', '/packages/' + G, tok=AT)['HTTP'] == 400 and req('DELETE', '/packages/broker_enterprise', tok=AT)['HTTP'] == 409 and G in adm())
+r = req('POST', '/packages', {'group': 'builder', 'package': {'name': 'Test', 'price': 100, 'days': 30, 'projects': 2}}, AT)
+check('an unused new package can be deleted', req('DELETE', '/packages/' + r['id'], tok=AT)['HTTP'] == 200 and r['id'] not in adm() and req('DELETE', '/packages/' + r['id'], tok=AT)['HTTP'] == 404)
+
+# order of the packages, Free stays the fallback
+r = put(order={'broker': ['broker_enterprise', 'broker_professional', 'broker_free', 'made_up']})
+check('order: saved, new ones at the end', [x['id'] for x in r['value']['broker']] == ['broker_enterprise', 'broker_professional', 'broker_free', G], r['value']['broker'])
+B15 = broker('brk15'); check('order: a broker without a package still has Free', req('GET', '/packages', tok=B15)['value']['mine']['broker']['id'] == 'broker_free' and post('f1', 6, B15)['HTTP'] == 403)
+
+# owner package with the badge, builder package
+r = req('POST', '/packages', {'group': 'owner', 'package': {'name': 'Super', 'price': 499, 'days': 120, 'images': 20, 'video': True, 'premiumBadge': True}}, AT); S = r['id']
+req('PUT', '/store/' + PR, {'value': [{'id': 'pk1', 'title': 'PK1', 'images': img(2)}]}, UP); a = items(PR)['pk1']; req('PUT', '/store/' + PR, {'value': [{**a, 'approvalStatus': 'approved', 'published': True}], 'allIds': list(items(PR))}, AT)
+o = order(UP, S, 499, listingId='pk1'); r = verify(UP, o, pay(o)); a = items(PR)['pk1']
+check('new owner package: active on the listing, more photos, badge', a['listingPackage'] == S and days(a['expiresAt']) == 120 and S in req('GET', '/packages')['value']['badge']['packages'] and post('pk1', 18, UP, videoUrl='https://youtu.be/y')['HTTP'] == 200 and len(items(PR)['pk1']['images']) == 18, (r, a))
+put({'id': S, 'images': 5, 'premiumBadge': False, 'hidden': True}); v = req('GET', '/packages')['value']
+check('owner limits lowered: listing keeps photos and badge', S not in v['badge']['packages'] and v['badge']['listings'] == ['pk1'] and post('pk1', 19, UP)['HTTP'] == 200 and len(items(PR)['pk1']['images']) == 19 and req('GET', '/packages', tok=UP)['value']['mine']['owner'][0]['name'] == 'Super', v['badge'])
+r = req('POST', '/packages', {'group': 'builder', 'package': {'name': 'Mega', 'price': 49999, 'days': 730, 'projects': 8, 'images': 30, 'featured': True}}, AT); M = r['id']
+o = order(UP, M, 49999, projectName='Mega Tower'); r = verify(UP, o, pay(o)); req('PUT', '/store/' + PJ, {'value': [*items(PJ).values(), {'id': 'mt1', 'name': 'Mega Tower'}]}, AT)
+r = req('POST', '/payments/' + o['id'] + '/projects', {'projectIds': ['mt1']}, AT); a = items(PJ)['mt1']
+check('new builder package: linked to the project', a['builderPackage'] == M and days(a['packageExpiry']) == 730 and a['featured'] is True, (r, a))
+check('note for closed payments: changed, not empty', put(paymentNote='Phone karein')['value']['paymentNote'] == 'Phone karein' and req('GET', '/packages')['value']['paymentNote'] == 'Phone karein' and put(paymentNote=' ')['HTTP'] == 400)
+req('POST', '/admin/reset-content', {}, AT); check('content reset leaves the price list alone', pub()['broker_professional']['price'] == 3499)
+
 # --- connector, sample bill, switching off --------------------------------------------------------------------
 def tool(name, args): return json.loads(raw(f'{LIVE}/api/mcp/{MCP}', 'POST', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}).encode(), {'content-type': 'application/json'})[1])['result']['content'][0]['text']
 t = tool('list_payments', {'search': 'brk', 'limit': 5}); check('connector lists payments', 'on (live mode)' in t and 'bill_link' in tool('list_payments', {'limit': 2}), t)
 check('connector cannot switch payments on or off', "not a field" in tool('update_package', {'package_id': 'owner_premium', 'changes': {'paymentsEnabled': True}}))
+t = tool('list_packages', {}); check('connector: sees new packages', 'Gold & Co' in t and '"Mega"' in t.replace('\\"', '"'), t[:400])
+t = tool('create_package', {'group': 'broker', 'name': 'Diamond', 'price': 9999, 'days': 365, 'limits': {'listings': 50}}); D = next(k for k, x in adm().items() if x['name'] == 'Diamond')
+check('connector: adds and changes a package', pub()[D]['listings'] == 50 and 'updated' in tool('update_package', {'package_id': D, 'changes': {'price': 8999, 'hidden': False}}) and pub()[D]['price'] == 8999, t)
+check('connector: gives it to a broker', 'is now on Diamond' in tool('set_broker_package', {'broker_id': 'brk15', 'package': D}) and items(BR)['brk15']['package'] == D)
+log = json.loads(raw(f'{LIVE}/api/mcp/{MCP}', 'POST', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'get_activity_log', 'arguments': {}}}).encode(), {'content-type': 'application/json'})[1])['result']['content'][0]['text']
+aid = next((x['activity_id'] for x in json.loads(log) if x['tool'] == 'create_package'), 0)
+check('connector: undo cannot remove a package somebody has', aid and "can't be undone" in tool('undo_change', {'activity_id': aid, 'confirm': True}) and D in adm(), log[:600])
+check('connector: wrong price refused', 'Price' in tool('update_package', {'package_id': D, 'changes': {'price': -1}}) and pub()[D]['price'] == 8999)
+check('connector: package choices are the current ones', D in raw(f'{LIVE}/api/mcp/{MCP}', 'POST', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}).encode(), {'content-type': 'application/json'})[1].decode())
 check('sample bill for the admin', 'SAMPLE' in req('GET', '/payments/sample-invoice', tok=AT)['text'] and req('GET', '/payments/sample-invoice')['HTTP'] == 403)
 o = order(B8, 'broker_enterprise', 5999); p = pay(o); req('PUT', '/payments/settings', {'enabled': False}, AT)
 check('switched off: no new orders', order(B4, 'broker_professional', 2999)['HTTP'] == 403 and req('GET', '/packages')['value']['paymentsEnabled'] is False)

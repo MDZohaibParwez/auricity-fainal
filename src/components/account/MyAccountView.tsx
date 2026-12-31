@@ -23,7 +23,8 @@ export const MyAccountView: React.FC = () => {
   const [pw, setPw] = useState({ current: '', next: '' });
   const [pwBusy, setPwBusy] = useState(false);
   const packages = usePackages();
-  const premium = packages?.paymentsEnabled ? packages.owner.find(p => p.price > 0) : undefined;
+  const paid = packages?.paymentsEnabled ? packages.owner.filter(p => p.price > 0 && !p.hidden) : [];
+  const packageName = (id: string) => [...(packages?.owner || []), ...(packages?.mine?.owner || [])].find(p => p.id === id)?.name || (id === 'owner_premium' ? 'Premium' : 'Free');
   const [buying, setBuying] = useState<CheckoutTarget | null>(null);
 
   if (accountKind !== 'user' || !currentUser) {
@@ -106,6 +107,8 @@ export const MyAccountView: React.FC = () => {
             <div className="space-y-3">
               {myListings.map((p: any) => {
                 const st = statusOf(p);
+                const renew = paid.find(x => x.id === p.listingPackage);
+                const offer = renew || (paid.length === 1 ? paid[0] : undefined);   // several to choose from: on the packages page
                 return (
                   <div key={p.id} className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3 min-w-0">
@@ -115,16 +118,16 @@ export const MyAccountView: React.FC = () => {
                         <p className="text-xs text-slate-500">{p.locality} • {p.priceDisplay}</p>
                         {p.listingPackage && (
                           <p className="text-[10px] font-bold text-[#214E9B]">
-                            {p.listingPackage === 'owner_premium' ? 'Premium' : 'Free'} listing{p.expiresAt && st.label !== 'Expired' ? ` • ${expiryLabel(p.expiresAt)}` : ''}
+                            {packageName(p.listingPackage)} listing{p.expiresAt && st.label !== 'Expired' ? ` • ${expiryLabel(p.expiresAt)}` : ''}
                           </p>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black ${st.cls}`}>{st.label}</span>
-                      {premium && st.label !== 'Rejected' && p.status !== 'Sold' && (
-                        <button onClick={() => setBuying({ group: 'owner', pkg: premium, listingId: p.id })} className="rounded-lg bg-[#F2621E] px-3 py-2 text-[11px] font-black text-white">
-                          {p.listingPackage === premium.id ? 'Renew karein' : 'Premium lein'}
+                      {paid.length > 0 && st.label !== 'Rejected' && p.status !== 'Sold' && (
+                        <button onClick={() => (offer ? setBuying({ group: 'owner', pkg: offer, listingId: p.id }) : setActiveView('packages'))} className="rounded-lg bg-[#F2621E] px-3 py-2 text-[11px] font-black text-white">
+                          {renew ? 'Renew karein' : `${offer?.name || 'Package'} lein`}
                         </button>
                       )}
                       {st.label === 'Live' && <button onClick={() => navigateToPropertyDetail(p.id)} className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600" title="View"><Eye className="h-4 w-4" /></button>}

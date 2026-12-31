@@ -27,7 +27,7 @@ import {
 import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
 import { MyPayments } from '../packages/MyPayments';
-import { usePackages, findPackage, brokerPackageId, expiryLabel, daysLeft, toDateInput, fromDateInput, formatRupees } from '../../utils/packages';
+import { usePackages, brokerPackageId, brokerPackageOf, packageLabel, expiryLabel, daysLeft, toDateInput, fromDateInput, formatRupees } from '../../utils/packages';
 import { RichText, plainText } from '../common/RichText';
 import confetti from 'canvas-confetti';
 
@@ -1502,7 +1502,7 @@ function AdminPortal({
                         }}
                         className="w-full text-xs rounded-xl border border-slate-200 p-2.5 bg-white focus:outline-none focus:border-[#214E9B]"
                       >
-                        {(packages?.broker || []).map(p => <option key={p.id} value={p.id}>{p.name} ({formatRupees(p.price)}) • {p.listings} listings</option>)}
+                        {(packages?.broker || []).map(p => <option key={p.id} value={p.id}>{packageLabel(p)} ({formatRupees(p.price)}) • {p.listings} listings</option>)}
                       </select>
                     </div>
                     <div>
@@ -1618,7 +1618,7 @@ function BrokerDashboard({
 
   // Package: active listings, photos and featured listings allowed (the server checks the same).
   const packages = usePackages();
-  const pkg = findPackage(packages?.broker, brokerPackageId(app));
+  const pkg = brokerPackageOf(packages, app as any);
   const activeListings = brokerProperties.filter((p: any) => p.status !== 'Sold' && !((daysLeft(p.expiresAt) ?? 1) < 0));
   const featuredUsed = activeListings.filter((p: any) => p.featured).length;
   const listingLimitReached = !!pkg && activeListings.length >= pkg.listings;

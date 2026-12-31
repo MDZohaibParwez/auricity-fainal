@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, X, MessageSquare, Crown, Building2, UserRound, Briefcase } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { usePackages, formatRupees, validityText } from '../../utils/packages';
+import { onSale, usePackages, formatRupees, validityText } from '../../utils/packages';
 import { siteWa } from '../../utils/siteContact';
 import { CheckoutTarget, PackageCheckout } from './PackageCheckout';
 
@@ -10,10 +10,15 @@ const No = () => <X className="w-4 h-4 text-slate-300 mx-auto" />;
 const cell = (v: boolean | string | number) =>
   typeof v === 'boolean' ? (v ? <Yes /> : <No />) : <span className="font-bold text-[var(--text-primary)]">{v}</span>;
 
+const Tag: React.FC<{ text: string }> = ({ text }) => <span className="inline-block rounded-full bg-[#F2621E] px-2.5 py-0.5 text-[10px] font-black text-white">{text}</span>;
+/** Extra lines the admin added to a package. */
+const Points: React.FC<{ lines: string[] }> = ({ lines }) => <>{lines.map(t => <li key={t} className="flex justify-between items-center gap-2"><span>{t}</span><Check className="w-4 h-4 shrink-0 text-emerald-600" /></li>)}</>;
+
 /** Plans & pricing page: owner, builder and broker listing packages. */
 export const PackagesView: React.FC = () => {
   const { setActiveView } = useApp();
-  const list = usePackages();
+  const all = usePackages();
+  const list = all && { ...all, owner: onSale(all.owner), broker: onSale(all.broker), builder: onSale(all.builder) };   // the admin also gets the ones off sale
   const [buying, setBuying] = useState<CheckoutTarget | null>(null);
 
   const enquire = (group: string, name: string, price: number) => {
@@ -74,12 +79,14 @@ export const PackagesView: React.FC = () => {
                     <h3 className="text-lg font-black text-[var(--text-primary)] inline-flex items-center gap-1.5">{p.premiumBadge && <Crown className="w-4 h-4 text-[#F2621E]" />}{p.name}</h3>
                     <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
                   </div>
+                  {p.tag && <Tag text={p.tag} />}
                   <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
                     <li className="flex justify-between"><span>Validity</span><b className="text-[var(--text-primary)]">{validityText(p.days)}</b></li>
                     <li className="flex justify-between"><span>Photos</span><b className="text-[var(--text-primary)]">{p.images}</b></li>
                     <li className="flex justify-between items-center"><span>Video / Reel</span>{p.video ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                     <li className="flex justify-between items-center"><span>Premium badge</span>{p.premiumBadge ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                     <li className="flex justify-between items-center"><span>WhatsApp enquiry</span>{p.whatsappEnquiry ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
+                    <Points lines={p.points} />
                   </ul>
                   {p.price > 0
                     ? priceButton('owner', p)
@@ -103,6 +110,7 @@ export const PackagesView: React.FC = () => {
                       <th key={p.id} className="p-3">
                         <div className="text-sm font-black text-[var(--text-primary)]">{p.name}</div>
                         <div className="text-base font-black text-[#1E4FA8]">{formatRupees(p.price)}</div>
+                        {p.tag && <Tag text={p.tag} />}
                       </th>
                     ))}
                   </tr>
@@ -126,6 +134,12 @@ export const PackagesView: React.FC = () => {
                       {list.builder.map(p => <td key={p.id} className="p-3">{cell(val(p))}</td>)}
                     </tr>
                   ))}
+                  {list.builder.some(p => p.points.length > 0) && (
+                    <tr>
+                      <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Aur bhi</td>
+                      {list.builder.map(p => <td key={p.id} className="p-3 align-top">{p.points.length ? p.points.map(t => <div key={t} className="font-bold text-[var(--text-primary)]">{t}</div>) : <No />}</td>)}
+                    </tr>
+                  )}
                   <tr>
                     <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Fee (GST ke saath)</td>
                     {list.builder.map(p => <td key={p.id} className="p-3 min-w-[120px]">{priceButton('builder', p)}</td>)}
@@ -147,6 +161,7 @@ export const PackagesView: React.FC = () => {
                     <h3 className="text-lg font-black text-[var(--text-primary)]">{p.name}</h3>
                     <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
                   </div>
+                  {p.tag && <Tag text={p.tag} />}
                   <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
                     <li className="flex justify-between"><span>Validity</span><b className="text-[var(--text-primary)]">{validityText(p.days)}</b></li>
                     <li className="flex justify-between"><span>Active listings</span><b className="text-[var(--text-primary)]">{p.listings}</b></li>
@@ -155,7 +170,8 @@ export const PackagesView: React.FC = () => {
                     <li className="flex justify-between gap-2"><span>Profile</span><b className="text-[var(--text-primary)] text-right">{p.profile}</b></li>
                     <li className="flex justify-between gap-2"><span>Enquiry</span><b className="text-[var(--text-primary)] text-right">{p.enquiry}</b></li>
                     <li className="flex justify-between items-center"><span>Reels / Videos</span>{p.video ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
-                    {(p.leadHistory || p.performanceReport) && <li className="flex justify-between"><span>Lead history, performance report</span><Check className="w-4 h-4 text-emerald-600" /></li>}
+                    {(p.leadHistory || p.performanceReport) && <li className="flex justify-between"><span>{[p.leadHistory && 'Lead history', p.performanceReport && 'performance report'].filter(Boolean).join(', ').replace(/^p/, 'P')}</span><Check className="w-4 h-4 text-emerald-600" /></li>}
+                    <Points lines={p.points} />
                   </ul>
                   {p.price > 0
                     ? priceButton('broker', p)

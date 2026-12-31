@@ -51,6 +51,7 @@ Claude hamesha pehle aapse poochega).
 - "Website par 'Free Site Visit' wala text kahan-kahan hai?"
 
 **Packages**
+- "Broker ke liye Gold package banao: ₹4,499, 9 mahine, 15 listings."
 - "Ram broker ko Professional package de do, 6 mahine ke liye." (paisa milne ke baad)
 - "CIDCO wali owner listing ko Premium kar do."
 - "Sky Towers project ko Gold builder package do."

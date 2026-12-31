@@ -6,7 +6,7 @@ import { SelectWithCustom } from '../common/SelectWithCustom';
 import { useApp } from '../../../context/AppContext';
 import { Project } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
-import { usePackages, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
+import { usePackages, packageLabel, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
 import { 
   Building2, 
   Plus, 
@@ -701,7 +701,7 @@ export const ProjectsManager: React.FC = () => {
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-[#1E4FA8]"
                       >
                         <option value="">Koi package nahi (hamesha live)</option>
-                        {builderPackages.map(p => <option key={p.id} value={p.id}>{p.name} ({formatRupees(p.price)}) • {p.images} photos{p.homepageBannerDays ? ` • banner ${p.homepageBannerDays} din` : ''}</option>)}
+                        {builderPackages.map(p => <option key={p.id} value={p.id}>{packageLabel(p)} ({formatRupees(p.price)}) • {p.images} photos{p.homepageBannerDays ? ` • banner ${p.homepageBannerDays} din` : ''}</option>)}
                       </select>
                     </div>
                     <div>

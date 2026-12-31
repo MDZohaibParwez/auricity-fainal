@@ -6,7 +6,7 @@ import { AmenitiesPicker } from '../common/AmenitiesPicker';
 import { SelectWithCustom } from '../common/SelectWithCustom';
 import { Property, ListingType, PropertyType, PropertyStatus } from '../../../types';
 import { useModalBackHandler } from '../../../utils/useModalBackHandler';
-import { usePackages, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
+import { usePackages, packageLabel, expiryLabel, toDateInput, fromDateInput, formatRupees } from '../../../utils/packages';
 import { 
   Building2, 
   Home, 
@@ -1001,7 +1001,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                 {/* Listing package (owner Free / Premium). Broker listings follow the broker's package. */}
                 {String((form as any).listingPackage || '').startsWith('broker_') ? (
                   <p className="text-[11px] text-slate-500 font-semibold">
-                    Broker package listing ({String((form as any).listingPackage).replace('broker_', '')}){(form as any).expiresAt ? ` • ${expiryLabel((form as any).expiresAt)}` : ''}. Broker ka package Broker Admin mein badlein.
+                    Broker package listing ({packages?.broker.find(p => p.id === (form as any).listingPackage)?.name || 'Broker'}){(form as any).expiresAt ? ` • ${expiryLabel((form as any).expiresAt)}` : ''}. Broker ka package Broker Admin mein badlein.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1017,7 +1017,7 @@ export const PropertiesInventoryManager: React.FC = () => {
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
                       >
                         <option value="">Koi package nahi (hamesha live)</option>
-                        {ownerPackages.map(p => <option key={p.id} value={p.id}>Owner {p.name} ({formatRupees(p.price)}, {p.days} din, {p.images} photos)</option>)}
+                        {ownerPackages.map(p => <option key={p.id} value={p.id}>Owner {packageLabel(p)} ({formatRupees(p.price)}, {p.days} din, {p.images} photos)</option>)}
                       </select>
                     </div>
                     <div>

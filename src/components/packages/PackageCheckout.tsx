@@ -57,7 +57,7 @@ export const PackageCheckout: React.FC<{ target: CheckoutTarget; onClose: () => 
     setError('');
     if (group === 'owner' && !listingId) return setError('Wo property chunein jiske liye package lena hai.');
     setStep('paying');
-    const r = await payForPackage({ packageId: pkg.id, price: pkg.price, customer: c, ...(group === 'owner' ? { listingId } : {}), ...(group === 'builder' ? { renew, projectName } : {}) }, () => setStep('confirming'));
+    const r = await payForPackage({ packageId: pkg.id, price: pkg.price, days: pkg.days, customer: c, ...(group === 'owner' ? { listingId } : {}), ...(group === 'builder' ? { renew, projectName } : {}) }, () => setStep('confirming'));
     if (r.ok) {
       setPayment(r.payment);
       setStep('done');
@@ -103,7 +103,7 @@ export const PackageCheckout: React.FC<{ target: CheckoutTarget; onClose: () => 
           </div>
         ) : group === 'owner' && listings.length === 0 ? (
           <div className="space-y-4 text-center py-4">
-            <p className="text-sm text-slate-600">Premium ek property ke liye hota hai. Pehle apni property post karein, phir uske liye Premium lein.</p>
+            <p className="text-sm text-slate-600">{pkg.name} ek property ke liye hota hai. Pehle apni property post karein, phir uske liye {pkg.name} lein.</p>
             <button type="button" onClick={() => { onClose(); setActiveView('post-property'); }} className="w-full rounded-xl bg-[#F2621E] py-3 text-sm font-black text-white">Property post karein</button>
           </div>
         ) : !opts ? (
