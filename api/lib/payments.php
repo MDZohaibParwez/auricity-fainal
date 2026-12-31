@@ -107,6 +107,11 @@ function pay_settings(): object {
   return $out;
 }
 
+/** The GST rate that comes on top of every package price (null = not filled in yet). */
+function pay_gst_rate(): ?float {
+  try { $r = pay_settings()->gstRate; return is_numeric($r) && $r > 0 ? (float)$r : null; } catch (Throwable $e) { return null; }
+}
+
 function gstin_problem(string $g): ?string {
   if (!preg_match('/^(\d{2})[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/', $g, $m) || !isset(GST_STATES[$m[1]])) return 'GSTIN 15 characters ka hota hai, jaise 27ABCDE1234F1Z5.';
   $c = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; $sum = 0;
@@ -301,7 +306,13 @@ function pay_keep_package(string $key, $prev, object $next): object {
 // ---------------------------------------------------------------------------
 // GST invoice
 // ---------------------------------------------------------------------------
-/** Split a GST-inclusive amount (paise). CGST and SGST are always equal. */
+/** GST on top of the package price (paise): price = taxable value, total = price + tax. Same sums as gstOn() in src/utils/packages.ts. */
+function gst_add(int $price, float $rate, bool $sameState): array {
+  $r = (int)round($rate * 100);
+  if ($sameState) { $half = intdiv($price * $r + 10000, 20000); return ['taxable' => $price, 'cgst' => $half, 'sgst' => $half, 'igst' => 0]; }
+  return ['taxable' => $price, 'cgst' => 0, 'sgst' => 0, 'igst' => intdiv($price * $r + 5000, 10000)];
+}
+/** Orders made before 31 Dec 2026 had the GST inside the price: split that amount (paise). CGST and SGST are always equal. */
 function gst_split(int $total, float $rate, bool $sameState): array {
   if ($sameState) { $half = (int)round($total * $rate / (2 * (100 + $rate))); return ['taxable' => $total - 2 * $half, 'cgst' => $half, 'sgst' => $half, 'igst' => 0]; }
   $tax = (int)round($total * $rate / (100 + $rate));
@@ -322,11 +333,15 @@ function pay_validity(int $d): string {
 function pay_invoice_data(array $r, string $number, object $s): object {
   $c = $r['data']->customer; $pkg = $r['data']->package;
   $rate = (float)$s->gstRate; $home = substr((string)$s->gstin, 0, 2);
+  // The tax was worked out when the order was made, and that is what the customer paid.
+  $tax = $r['data']->tax ?? null;
+  if ($tax && $tax->taxable + $tax->cgst + $tax->sgst + $tax->igst === $r['amount']) $rate = (float)$r['data']->gst->rate;
+  else $tax = (object)gst_split($r['amount'], $rate, $c->state === $home);
   return (object)['number' => $number, 'date' => gmdate('Y-m-d', intdiv((int)$r['paid_at'], 1000) + 19800),
     'seller' => (object)['name' => $s->businessName, 'proprietor' => $s->proprietor, 'address' => $s->address, 'gstin' => $s->gstin, 'phone' => $s->phone, 'email' => $s->email, 'state' => $home],
     'buyer' => (object)['name' => $c->name, 'company' => $c->company ?? '', 'address' => $c->address, 'gstin' => $c->gstin ?? '', 'phone' => $c->phone, 'email' => $c->email, 'state' => $c->state],
     'item' => (object)['text' => $s->itemText . ': ' . ucfirst($r['grp']) . ' ' . $pkg->name . ', ' . pay_validity((int)$pkg->days), 'for' => (string)($r['data']->targetName ?? ''), 'sac' => $s->sac],
-    'rate' => $rate, 'total' => $r['amount'], 'tax' => (object)gst_split($r['amount'], $rate, $c->state === $home),
+    'rate' => $rate, 'total' => $r['amount'], 'tax' => $tax,
     'payment' => (object)['id' => $r['payment_id'], 'order' => $r['order_id'], 'method' => $r['data']->method ?? ''], 'test' => $r['mode'] !== 'live'];
 }
 
@@ -600,7 +615,10 @@ function route_pay_order(): void {
   if (!rate_hit('pay-order', 60, 3600000)) fail(429, 'Bahut baar koshish ho gayi. Thodi der baad try karein.');
   $s = pay_settings();
   $data->gst = (object)['rate' => (float)$s->gstRate, 'sac' => $s->sac];
-  $amount = $pkg['price'] * 100;
+  $data->tax = (object)gst_add($pkg['price'] * 100, $data->gst->rate, $data->customer->state === substr((string)$s->gstin, 0, 2));
+  $amount = array_sum(get_object_vars($data->tax));
+  // Only the total the customer saw is charged. A page opened before the GST changed does not know it.
+  if ((int)round((float)($b->total ?? 0) * 100) !== $amount) fail(409, 'Package ke price par ' . rtrim(rtrim(number_format($data->gst->rate, 2, '.', ''), '0'), '.') . '% GST alag se lagta hai: total ₹' . rupees($amount) . '. Page dobara kholein.', ['total' => $amount / 100]);
 
   // The same purchase was started a little earlier: maybe it is already paid, otherwise go on with that order.
   foreach (pay_rows("buyer = ? AND package_id = ? AND target = ? AND mode = ? AND status = 'created' AND created_at > ?", [$buyer, $id, $target, pay_mode(), now_ms() - 86400000], 1) as $old) {
@@ -621,7 +639,7 @@ function route_pay_order(): void {
 function pay_respond_order(array $r, object $s): void {
   $c = $r['data']->customer;
   respond(200, ['id' => $r['id'], 'checkout' => ['key' => rzp_cfg('key_id'), 'order_id' => $r['order_id'], 'amount' => $r['amount'], 'currency' => 'INR', 'name' => $s->businessName,
-    'description' => ucfirst($r['grp']) . ' ' . $r['data']->package->name . ' package', 'prefill' => ['name' => $c->name, 'email' => $c->email, 'contact' => '+91' . $c->phone]]]);
+    'description' => ucfirst($r['grp']) . ' ' . $r['data']->package->name . ' package, GST ke saath', 'prefill' => ['name' => $c->name, 'email' => $c->email, 'contact' => '+91' . $c->phone]]]);
 }
 
 /** The payment, if it belongs to the person asking (or the admin asks). */
@@ -722,7 +740,7 @@ function route_pay_settings(): void {
   $b = body(); $s = pay_settings();
   foreach (['businessName' => 160, 'proprietor' => 120, 'address' => 300, 'phone' => 40, 'email' => 160, 'itemText' => 120] as $k => $max) if (property_exists($b, $k)) $s->$k = clean_text($b->$k, $max);
   if (property_exists($b, 'gstin')) { $s->gstin = strtoupper(preg_replace('/\s+/', '', (string)$b->gstin)); if ($bad = gstin_problem($s->gstin)) fail(400, $bad); }
-  if (property_exists($b, 'gstRate')) { $v = $b->gstRate; if ($v !== null && $v !== '' && (!is_numeric($v) || $v <= 0 || $v > 40)) fail(400, 'GST rate 0 se bada aur 40 tak hona chahiye.'); $s->gstRate = $v === null || $v === '' ? null : (float)$v; }
+  if (property_exists($b, 'gstRate')) { $v = $b->gstRate; if ($v !== null && $v !== '' && (!is_numeric($v) || $v < 0.01 || $v > 40)) fail(400, 'GST rate 0 se bada aur 40 tak hona chahiye.'); $s->gstRate = $v === null || $v === '' ? null : round((float)$v, 2); }
   if (property_exists($b, 'sac')) { $s->sac = trim((string)$b->sac); if ($s->sac !== '' && !preg_match('/^99\d{4}$/', $s->sac)) fail(400, 'SAC code 6 digit ka hota hai aur 99 se shuru hota hai.'); }
   if (property_exists($b, 'prefix')) { $s->prefix = strtoupper(trim((string)$b->prefix)); if (!preg_match('/^[A-Z0-9]{1,4}$/', $s->prefix) || $s->prefix === 'TEST') fail(400, 'Bill number ka prefix 1 se 4 letters/numbers ka rakhein (TEST nahi).'); }
   if (property_exists($b, 'enabled')) $s->enabled = $b->enabled === true;
@@ -740,8 +758,9 @@ function route_pay_sample(): void {
   $s->gstRate = is_numeric($s->gstRate) && $s->gstRate > 0 ? $s->gstRate : 0.0; $s->sac = $s->sac ?: '(baaki)';
   $paid = array_values(array_filter(packages_all()['broker'], fn($p) => $p['price'] > 0 && !$p['hidden']));
   $pkg = $paid[0] ?? package_get('broker', 'broker_professional');
-  $r = ['id' => 'sample', 'payment_id' => 'pay_XXXXXXXXXXXXXX', 'order_id' => 'order_XXXXXXXXXXXXXX', 'mode' => 'live', 'grp' => 'broker', 'amount' => $pkg['price'] * 100, 'paid_at' => now_ms(),
-    'data' => (object)['package' => (object)$pkg, 'method' => 'upi', 'targetName' => '', 'customer' => (object)['name' => 'Customer ka naam', 'company' => '', 'address' => 'Customer ka address, Chhatrapati Sambhajinagar', 'gstin' => '', 'phone' => '98XXXXXXXX', 'email' => 'customer@example.com', 'state' => substr((string)$s->gstin, 0, 2)]]];
+  $tax = (object)gst_add($pkg['price'] * 100, (float)$s->gstRate, true);
+  $r = ['id' => 'sample', 'payment_id' => 'pay_XXXXXXXXXXXXXX', 'order_id' => 'order_XXXXXXXXXXXXXX', 'mode' => 'live', 'grp' => 'broker', 'amount' => array_sum(get_object_vars($tax)), 'paid_at' => now_ms(),
+    'data' => (object)['tax' => $tax, 'gst' => (object)['rate' => $s->gstRate], 'package' => (object)$pkg, 'method' => 'upi', 'targetName' => '', 'customer' => (object)['name' => 'Customer ka naam', 'company' => '', 'address' => 'Customer ka address, Chhatrapati Sambhajinagar', 'gstin' => '', 'phone' => '98XXXXXXXX', 'email' => 'customer@example.com', 'state' => substr((string)$s->gstin, 0, 2)]]];
   pay_send_html(pay_invoice_html(pay_invoice_data($r, $s->prefix . '/' . gst_year(now_ms()) . '/00000', $s), true));
 }
 /** Admin links a builder's payment to the projects it was bought for. */

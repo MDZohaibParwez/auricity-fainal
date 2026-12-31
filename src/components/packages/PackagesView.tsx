@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, X, MessageSquare, Crown, Building2, UserRound, Briefcase } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { onSale, usePackages, formatRupees, validityText } from '../../utils/packages';
+import { gstOn, onSale, usePackages, formatRupees, validityText } from '../../utils/packages';
+import { rupeeText } from '../../utils/payments';
 import { siteWa } from '../../utils/siteContact';
 import { CheckoutTarget, PackageCheckout } from './PackageCheckout';
 
@@ -11,6 +12,7 @@ const cell = (v: boolean | string | number) =>
   typeof v === 'boolean' ? (v ? <Yes /> : <No />) : <span className="font-bold text-[var(--text-primary)]">{v}</span>;
 
 const Tag: React.FC<{ text: string }> = ({ text }) => <span className="inline-block rounded-full bg-[#F2621E] px-2.5 py-0.5 text-[10px] font-black text-white">{text}</span>;
+const Price: React.FC<{ n: number }> = ({ n }) => <>{formatRupees(n)}{n > 0 && <small className="text-[11px] font-bold"> + GST</small>}</>;
 /** Extra lines the admin added to a package. */
 const Points: React.FC<{ lines: string[] }> = ({ lines }) => <>{lines.map(t => <li key={t} className="flex justify-between items-center gap-2"><span>{t}</span><Check className="w-4 h-4 shrink-0 text-emerald-600" /></li>)}</>;
 
@@ -21,8 +23,11 @@ export const PackagesView: React.FC = () => {
   const list = all && { ...all, owner: onSale(all.owner), broker: onSale(all.broker), builder: onSale(all.builder) };   // the admin also gets the ones off sale
   const [buying, setBuying] = useState<CheckoutTarget | null>(null);
 
+  const rate = all?.gstRate || 0;
+  const total = (price: number) => (rate && price > 0 ? rupeeText(gstOn(price, rate).total) : '');
+
   const enquire = (group: string, name: string, price: number) => {
-    const text = `Namaste Auricity! Mujhe ${group} "${name}" package (${formatRupees(price)}) lena hai.`;
+    const text = `Namaste Auricity! Mujhe ${group} "${name}" package (${formatRupees(price)} + GST) lena hai.`;
     window.open(`https://wa.me/${siteWa()}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -39,7 +44,7 @@ export const PackagesView: React.FC = () => {
       </div>
     ) : price > 0 ? (
       <button type="button" onClick={() => setBuying({ group, pkg: p })} className="w-full rounded-xl bg-[#F2621E] hover:bg-[#d95214] text-white text-[11px] font-black py-2 cursor-pointer">
-        {formatRupees(price)} mein lein
+        {formatRupees(price)} + GST mein lein
       </button>
     ) : (
       <div className="rounded-xl bg-blue-50 text-[#1E4FA8] text-[11px] font-black py-2 text-center">Free</div>
@@ -54,7 +59,7 @@ export const PackagesView: React.FC = () => {
             <ArrowLeft className="w-3.5 h-3.5" /><span>Back to Home</span>
           </button>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight">Listing Packages</h1>
-          <p className="text-sm text-blue-100/90 max-w-2xl">Owners, builders aur brokers ke liye Auricity par property aur project list karne ke plans. Saare price GST ke saath.</p>
+          <p className="text-sm text-blue-100/90 max-w-2xl">Owners, builders aur brokers ke liye Auricity par property aur project list karne ke plans. {rate ? `Price ke upar ${rate}% GST alag se lagega.` : 'Price ke upar GST alag se lagega.'}</p>
         </div>
       </div>
 
@@ -77,7 +82,7 @@ export const PackagesView: React.FC = () => {
                 <div key={p.id} className={`rounded-3xl border bg-[var(--surface)] p-5 space-y-3 ${p.premiumBadge ? 'border-[#F2621E]' : 'border-[var(--border)]'}`}>
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-black text-[var(--text-primary)] inline-flex items-center gap-1.5">{p.premiumBadge && <Crown className="w-4 h-4 text-[#F2621E]" />}{p.name}</h3>
-                    <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
+                    <span className="text-xl font-black text-[#1E4FA8] text-right"><Price n={p.price} /></span>
                   </div>
                   {p.tag && <Tag text={p.tag} />}
                   <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
@@ -87,6 +92,7 @@ export const PackagesView: React.FC = () => {
                     <li className="flex justify-between items-center"><span>Premium badge</span>{p.premiumBadge ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                     <li className="flex justify-between items-center"><span>WhatsApp enquiry</span>{p.whatsappEnquiry ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                     <Points lines={p.points} />
+                    {total(p.price) && <li className="flex justify-between"><span>Total, {rate}% GST ke saath</span><b className="text-[var(--text-primary)]">{total(p.price)}</b></li>}
                   </ul>
                   {p.price > 0
                     ? priceButton('owner', p)
@@ -109,7 +115,7 @@ export const PackagesView: React.FC = () => {
                     {list.builder.map(p => (
                       <th key={p.id} className="p-3">
                         <div className="text-sm font-black text-[var(--text-primary)]">{p.name}</div>
-                        <div className="text-base font-black text-[#1E4FA8]">{formatRupees(p.price)}</div>
+                        <div className="text-base font-black text-[#1E4FA8]"><Price n={p.price} /></div>
                         {p.tag && <Tag text={p.tag} />}
                       </th>
                     ))}
@@ -140,8 +146,14 @@ export const PackagesView: React.FC = () => {
                       {list.builder.map(p => <td key={p.id} className="p-3 align-top">{p.points.length ? p.points.map(t => <div key={t} className="font-bold text-[var(--text-primary)]">{t}</div>) : <No />}</td>)}
                     </tr>
                   )}
+                  {rate > 0 && (
+                    <tr>
+                      <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Total, {rate}% GST ke saath</td>
+                      {list.builder.map(p => <td key={p.id} className="p-3">{cell(total(p.price) || '₹0')}</td>)}
+                    </tr>
+                  )}
                   <tr>
-                    <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Fee (GST ke saath)</td>
+                    <td className="text-left p-3 font-semibold text-[var(--text-secondary)]">Fee</td>
                     {list.builder.map(p => <td key={p.id} className="p-3 min-w-[120px]">{priceButton('builder', p)}</td>)}
                   </tr>
                 </tbody>
@@ -159,7 +171,7 @@ export const PackagesView: React.FC = () => {
                 <div key={p.id} className={`rounded-3xl border bg-[var(--surface)] p-5 space-y-3 ${p.verifiedBadge ? 'border-[#F2621E]' : 'border-[var(--border)]'}`}>
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-black text-[var(--text-primary)]">{p.name}</h3>
-                    <span className="text-xl font-black text-[#1E4FA8]">{formatRupees(p.price)}</span>
+                    <span className="text-xl font-black text-[#1E4FA8] text-right"><Price n={p.price} /></span>
                   </div>
                   {p.tag && <Tag text={p.tag} />}
                   <ul className="text-xs space-y-1.5 text-[var(--text-secondary)]">
@@ -172,6 +184,7 @@ export const PackagesView: React.FC = () => {
                     <li className="flex justify-between items-center"><span>Reels / Videos</span>{p.video ? <Check className="w-4 h-4 text-emerald-600" /> : <X className="w-4 h-4 text-slate-300" />}</li>
                     {(p.leadHistory || p.performanceReport) && <li className="flex justify-between"><span>{[p.leadHistory && 'Lead history', p.performanceReport && 'performance report'].filter(Boolean).join(', ').replace(/^p/, 'P')}</span><Check className="w-4 h-4 text-emerald-600" /></li>}
                     <Points lines={p.points} />
+                    {total(p.price) && <li className="flex justify-between"><span>Total, {rate}% GST ke saath</span><b className="text-[var(--text-primary)]">{total(p.price)}</b></li>}
                   </ul>
                   {p.price > 0
                     ? priceButton('broker', p)

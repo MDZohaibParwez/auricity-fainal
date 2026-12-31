@@ -3,7 +3,7 @@ import { CheckCircle2, FileText, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getAuthToken } from '../../utils/apiStore';
 import { useModalBackHandler } from '../../utils/useModalBackHandler';
-import { validityText } from '../../utils/packages';
+import { gstOn, validityText } from '../../utils/packages';
 import { BillingDetails, CheckoutOptions, dayText, getJson, Payment, payForPackage, rupeeText } from '../../utils/payments';
 
 export type PackageGroup = 'owner' | 'broker' | 'builder';
@@ -52,12 +52,17 @@ export const PackageCheckout: React.FC<{ target: CheckoutTarget; onClose: () => 
     setActiveView(group === 'broker' ? 'broker-login' : 'signin');
   };
 
+  // GST comes on top of the price: CGST + SGST in the business's own state, IGST in any other.
+  const rate = opts?.gstRate || 0;
+  const buyerState = (c.gstin.length === 15 && c.gstin.slice(0, 2)) || c.state;
+  const bill = gstOn(pkg.price, rate, !buyerState || buyerState === opts?.homeState);
+
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (group === 'owner' && !listingId) return setError('Wo property chunein jiske liye package lena hai.');
     setStep('paying');
-    const r = await payForPackage({ packageId: pkg.id, price: pkg.price, days: pkg.days, customer: c, ...(group === 'owner' ? { listingId } : {}), ...(group === 'builder' ? { renew, projectName } : {}) }, () => setStep('confirming'));
+    const r = await payForPackage({ packageId: pkg.id, price: pkg.price, total: bill.total, days: pkg.days, customer: c, ...(group === 'owner' ? { listingId } : {}), ...(group === 'builder' ? { renew, projectName } : {}) }, () => setStep('confirming'));
     if (r.ok) {
       setPayment(r.payment);
       setStep('done');
@@ -147,13 +152,17 @@ export const PackageCheckout: React.FC<{ target: CheckoutTarget; onClose: () => 
               {c.gstin && <Field label="Company / firm ka naam" wide><input value={c.company} onChange={set('company')} maxLength={160} className={inputCls} /></Field>}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-600">Total{opts.gstRate ? `, ${opts.gstRate}% GST ke saath` : ''}</span>
-              <span className="text-xl font-black text-[#1E4FA8]">{rupeeText(pkg.price)}</span>
+            <div id="package-total" className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 space-y-1.5 text-xs font-bold text-slate-600">
+              <div className="flex justify-between"><span>Package price</span><span className="text-slate-900">{rupeeText(pkg.price)}</span></div>
+              {bill.igst > 0
+                ? <div className="flex justify-between"><span>IGST {rate}%</span><span className="text-slate-900">{rupeeText(bill.igst)}</span></div>
+                : <><div className="flex justify-between"><span>CGST {rate / 2}%</span><span className="text-slate-900">{rupeeText(bill.cgst)}</span></div>
+                  <div className="flex justify-between"><span>SGST {rate / 2}%</span><span className="text-slate-900">{rupeeText(bill.sgst)}</span></div></>}
+              <div className="flex items-center justify-between border-t border-slate-200 pt-2"><span>Total, GST ke saath</span><span className="text-xl font-black text-[#1E4FA8]">{rupeeText(bill.total)}</span></div>
             </div>
             {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
             <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#F2621E] py-3 text-sm font-black text-white disabled:opacity-60 inline-flex items-center justify-center gap-2">
-              {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {step === 'confirming' ? 'Payment confirm ho raha hai…' : 'Payment window khul rahi hai…'}</> : `${rupeeText(pkg.price)} pay karein`}
+              {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {step === 'confirming' ? 'Payment confirm ho raha hai…' : 'Payment window khul rahi hai…'}</> : `${rupeeText(bill.total)} pay karein`}
             </button>
             <p className="text-[11px] leading-relaxed text-slate-500 flex gap-1.5">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
