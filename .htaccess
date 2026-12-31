@@ -1,0 +1,41 @@
+# AURICITY — auricity.in (static site + PHP API on the same domain)
+Options -Indexes
+DirectoryIndex index.html
+RewriteEngine On
+
+# Pass the login header through to PHP (some servers drop custom headers).
+RewriteCond %{HTTP:X-Auricity-Auth} .
+RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
+# ...and the Authorization header (Claude connector key sent as "Bearer").
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# ...and the signature on Razorpay's payment messages.
+RewriteCond %{HTTP:X-Razorpay-Signature} .
+RewriteRule .* - [E=HTTP_X_RAZORPAY_SIGNATURE:%{HTTP:X-Razorpay-Signature}]
+
+# Every page of the website: same index.html, with its own title, text and preview for Google and WhatsApp
+RewriteRule ^(sitemap\.xml|robots\.txt)?$ api/page.php [L]
+RewriteRule ^(properties|projects|blogs)/[^/]+/?$ api/page.php [L]
+
+# API: everything under /api goes to api/index.php
+# (api/page.php is reached again after the rule above and must stay as it is)
+RewriteCond %{REQUEST_URI} !/api/page\.php$
+RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
+
+# Real files (assets, images, uploads) are served directly
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Every other path is a page of the single-page app
+RewriteRule ^ api/page.php [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+</IfModule>

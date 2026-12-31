@@ -1,0 +1,11 @@
+# Only index.php and page.php may be requested directly; library code and config stay private.
+Options -Indexes
+<FilesMatch "\.(php|txt)$">
+  Require all denied
+</FilesMatch>
+<Files "index.php">
+  Require all granted
+</Files>
+<Files "page.php">
+  Require all granted
+</Files>
