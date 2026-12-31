@@ -370,41 +370,80 @@ function rupees_in_words(int $paise): string {
   return 'Rupees ' . ($r ? $words($r) : 'Zero') . ($p ? ' and ' . $two($p) . ' Paise' : '') . ' Only';
 }
 
+/** The Auricity logo inside the page itself: the sample opens as a blob and saved bills must keep it. */
+function pay_logo(): string {
+  $png = @file_get_contents(__DIR__ . '/invoice-logo.png');
+  return $png ? '<img class="logo" alt="Auricity" width="720" height="267" src="data:image/png;base64,' . base64_encode($png) . '">' : '';
+}
+/** The bill as a page: A4 for print and PDF, one column on a phone. Colours are the logo's own blue and orange. */
 function pay_invoice_html(object $i, bool $sample = false): string {
   $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
   $state = fn($c) => $c . '-' . (GST_STATES[$c] ?? '');
   $rate = fn(float $r) => rtrim(rtrim(number_format($r, 2, '.', ''), '0'), '.') . '%';
   $t = $i->tax; $intra = $t->igst === 0; $half = $rate($i->rate / 2);
-  $taxRows = $intra
-    ? "<tr><td>CGST $half</td><td>₹" . rupees($t->cgst) . "</td></tr><tr><td>SGST $half</td><td>₹" . rupees($t->sgst) . '</td></tr>'
-    : '<tr><td>IGST ' . $rate($i->rate) . '</td><td>₹' . rupees($t->igst) . '</td></tr>';
+  $row = fn(string $k, int $paise) => "<tr><td>$k</td><td>₹" . rupees($paise) . '</td></tr>';
+  $taxRows = $intra ? $row("CGST $half", $t->cgst) . $row("SGST $half", $t->sgst) : $row('IGST ' . $rate($i->rate), $t->igst);
   $mark = $sample ? 'SAMPLE: ye asli bill nahi hai' : ($i->test ? 'TEST: Razorpay test mode, ye asli bill nahi hai' : '');
-  $line = fn(string $k, $v) => trim((string)$v) === '' ? '' : "<div><span>$k:</span> {$e($v)}</div>";
+  $line = fn(string $k, $v) => trim((string)$v) === '' ? '' : "<div class=\"kv\"><span>$k</span><b>{$e($v)}</b></div>";
+  $text = fn($v) => trim((string)$v) === '' ? '' : "<div>{$e($v)}</div>";
+  $fact = fn(string $k, $v) => "<div><span>$k</span><b>{$e($v)}</b></div>";
+  $s = $i->seller; $b = $i->buyer;
+  $css = <<<'CSS'
+:root{--blue:#17517c;--deep:#0b2f4c;--orange:#d84a27;--soft:#eef4f8;--line:#d5e0e8;--ink:#16232e;--grey:#5b6b78}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#e6ecf1;color:var(--ink);font:13.5px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+.go{display:block;margin:20px auto 0;background:var(--orange);color:#fff;border:0;border-radius:8px;padding:12px 24px;font:700 14px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.sheet{position:relative;display:flex;flex-direction:column;width:210mm;max-width:calc(100% - 24px);min-height:296.8mm;margin:20px auto;background:#fff;box-shadow:0 6px 30px rgba(11,47,76,.18);overflow:hidden;overflow-wrap:anywhere}
+.bar{height:9px;background:linear-gradient(90deg,var(--blue) 0 72%,var(--orange) 72% 100%)}
+.in{flex:1;display:flex;flex-direction:column;padding:26px 38px 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:24px}
+.logo{display:block;width:232px;height:auto}
+.kind{text-align:right}.kind h1{margin:0;color:var(--blue);font-size:29px;line-height:1.15;font-weight:800;letter-spacing:.05em}
+.kind div{display:inline-block;margin-top:7px;padding:2px 10px;border:1px solid var(--orange);border-radius:99px;color:var(--orange);font-size:11px;font-weight:600}
+.facts{display:grid;grid-template-columns:1.25fr .9fr 1.25fr .85fr;margin:22px 0;background:var(--blue);border-left:6px solid var(--orange);color:#fff}
+.facts>div{padding:11px 14px;border-left:1px solid rgba(255,255,255,.22)}.facts>div:first-child{border-left:0}
+.facts span{display:block;font-size:11px;color:#c9dbe8}.facts b{font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);border-top:3px solid var(--blue);padding:13px 16px 14px}.card.to{border-top-color:var(--orange)}
+h2{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}.to h2{color:var(--orange)}
+.who{font-size:16px;font-weight:700;color:var(--deep);line-height:1.35}
+.kv{display:flex;gap:8px;margin-top:2px}.kv span{flex:0 0 62px;color:var(--grey)}.kv b{font-weight:600;min-width:0}.card div:not(.kv)+.kv{margin-top:8px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+.items{margin-top:22px}.items th{background:var(--blue);color:#fff;font-size:12px;font-weight:600;text-align:left;padding:10px 14px}
+.items td{padding:15px 14px;border-bottom:1px solid var(--line);vertical-align:top}.items td:first-child{font-weight:600}
+.items small{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:var(--grey)}.n{text-align:right!important}.items th+th,.items td+td{white-space:nowrap;overflow-wrap:normal;width:1%;padding-left:22px}
+.end{display:grid;grid-template-columns:1fr 292px;gap:28px;margin-top:22px;align-items:start}
+.words{background:var(--soft);border-left:4px solid var(--blue);padding:11px 14px;margin-bottom:16px}.words b{color:var(--deep)}
+.pay .kv span{flex-basis:92px}
+.sum td{padding:7px 14px;border-bottom:1px solid var(--line)}.sum td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.sum .all td{background:var(--blue);color:#fff;border:0;padding:12px 14px;font-size:14px;font-weight:700}.sum .all td:last-child{font-size:19px;box-shadow:inset -6px 0 0 var(--orange);padding-right:20px}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:auto;padding-top:34px;font-size:12px;color:var(--grey)}.foot b{color:var(--deep);font-size:13.5px}
+.base{display:flex;flex-wrap:wrap;gap:4px 26px;background:var(--deep);color:#fff;padding:11px 38px;font-size:12px}
+.mark{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:700;padding:8px 12px;margin-bottom:18px;text-align:center}
+@media screen and (max-width:640px){body{background:#fff}.sheet{width:auto;max-width:none;min-height:0;margin:16px 0 0;box-shadow:none}.in{padding:18px 16px}
+.top{flex-direction:column;align-items:flex-start;gap:14px}.logo{width:200px}.kind{text-align:left}.kind h1{font-size:24px}
+.facts{grid-template-columns:1fr 1fr;margin:18px 0}.facts>div:nth-child(3){border-left:0}.facts>div{padding:9px 12px}
+.cols,.end{grid-template-columns:1fr}.end{gap:18px}.sum{grid-row:1}.items th,.items td,.items th+th,.items td+td{padding:10px 9px}.foot{padding-top:24px}.base{padding:11px 16px}}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.go{display:none}.sheet{width:210mm;max-width:none;margin:0;box-shadow:none}.in{padding:22px 38px 16px}.facts{margin:18px 0}.items,.end{margin-top:18px}.foot{padding-top:16px}.card,.end,.facts,tr{break-inside:avoid}}
+CSS;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-    . "<title>Tax Invoice {$e($i->number)}</title><style>"
-    . '*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#0f172a;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
-    . '.sheet{max-width:800px;margin:20px auto;background:#fff;border:1px solid #dbe2ea;border-radius:12px;padding:28px}'
-    . 'h1{font-size:20px;margin:0}h2{font-size:12px;margin:0 0 4px;color:#1E4FA8;text-transform:uppercase;letter-spacing:.05em}.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid #1E4FA8;padding-bottom:14px}'
-    . '.kind{text-align:right}.kind b{font-size:18px;color:#1E4FA8}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:18px 0}span{color:#64748b}'
-    . 'table{width:100%;border-collapse:collapse}.items th,.items td{border:1px solid #dbe2ea;padding:8px;text-align:left;vertical-align:top}.items th{background:#f1f5f9;font-size:12px}.n{text-align:right!important;white-space:nowrap}'
-    . '.sum{width:300px;max-width:100%;margin:14px 0 0 auto}.sum td{padding:4px 8px}.sum td:last-child{text-align:right;white-space:nowrap}.sum .all td{border-top:2px solid #0f172a;font-weight:700;font-size:16px}'
-    . '.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:22px;border-top:1px solid #dbe2ea;padding-top:14px;font-size:12px}.mark{background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:700;padding:8px 12px;border-radius:8px;margin-bottom:16px;text-align:center}'
-    . '.go{display:block;margin:20px auto 0;background:#1E4FA8;color:#fff;border:0;border-radius:10px;padding:12px 22px;font:700 14px system-ui;cursor:pointer}'
-    . '@media(max-width:560px){.sheet{margin:0;border:0;border-radius:0;padding:18px}.cols{grid-template-columns:1fr}.kind{text-align:left}.items{font-size:12px}.items th,.items td{padding:6px}}'
-    . '@media print{body{background:#fff}.sheet{margin:0;border:0;max-width:none;padding:0}.go{display:none}}</style></head><body>'
-    . '<button class="go" onclick="window.print()">Print / PDF save karein</button><div class="sheet">'
+    . "<title>Tax Invoice {$e($i->number)}</title><style>$css</style></head><body>"
+    . '<button class="go" onclick="window.print()">Print / PDF save karein</button><div class="sheet"><div class="bar"></div><div class="in">'
     . ($mark !== '' ? "<div class=\"mark\">$mark</div>" : '')
-    . "<div class=\"top\"><div><h1>{$e($i->seller->name)}</h1>" . ($i->seller->proprietor !== '' ? "<div>Prop. {$e($i->seller->proprietor)}</div>" : '') . "<div>{$e($i->seller->address)}</div>"
-    . "<div><b>GSTIN: {$e($i->seller->gstin)}</b></div><div>{$e($i->seller->phone)} • {$e($i->seller->email)}</div></div>"
-    . "<div class=\"kind\"><b>TAX INVOICE</b><div>Original for recipient</div><div><span>Invoice no.:</span> <b style=\"font-size:14px;color:#0f172a\">{$e($i->number)}</b></div><div><span>Date:</span> " . gmdate('d M Y', strtotime($i->date . 'T00:00:00Z')) . '</div></div></div>'
-    . '<div class="cols"><div><h2>Bill to</h2><div><b>' . $e($i->buyer->company !== '' ? $i->buyer->company : $i->buyer->name) . '</b></div>' . ($i->buyer->company !== '' ? "<div>{$e($i->buyer->name)}</div>" : '')
-    . "<div>{$e($i->buyer->address)}</div>" . $line('State', $state($i->buyer->state)) . $line('GSTIN', $i->buyer->gstin ?: 'Unregistered') . $line('Phone', $i->buyer->phone) . $line('Email', $i->buyer->email) . '</div>'
-    . '<div><h2>Payment</h2>' . $line('Place of supply', $state($i->buyer->state)) . $line('Reverse charge', 'No') . $line('Paid through', 'Razorpay' . ($i->payment->method !== '' ? ' (' . strtoupper($i->payment->method) . ')' : '')) . $line('Payment ID', $i->payment->id) . $line('Order ID', $i->payment->order) . '</div></div>'
+    . '<div class="top">' . pay_logo() . '<div class="kind"><h1>TAX INVOICE</h1><div>Original for recipient</div></div></div>'
+    . '<div class="facts">' . $fact('Invoice no.', $i->number) . $fact('Date', gmdate('d M Y', strtotime($i->date . 'T00:00:00Z'))) . $fact('Place of supply', $state($b->state)) . $fact('Reverse charge', 'No') . '</div>'
+    . "<div class=\"cols\"><div class=\"card\"><h2>From</h2><div class=\"who\">{$e($s->name)}</div>" . ($s->proprietor !== '' ? "<div>Prop. {$e($s->proprietor)}</div>" : '') . $text($s->address)
+    . $line('GSTIN', $s->gstin) . $line('Phone', $s->phone) . $line('Email', $s->email) . '</div>'
+    . '<div class="card to"><h2>Bill to</h2><div class="who">' . $e($b->company !== '' ? $b->company : $b->name) . '</div>' . ($b->company !== '' ? $text($b->name) : '') . $text($b->address)
+    . $line('GSTIN', $b->gstin ?: 'Unregistered') . $line('State', $state($b->state)) . $line('Phone', $b->phone) . $line('Email', $b->email) . '</div></div>'
     . '<table class="items"><tr><th>Description</th><th>SAC</th><th class="n">Taxable value</th></tr>'
-    . "<tr><td>{$e($i->item->text)}" . ($i->item->for !== '' ? "<div><span>For:</span> {$e($i->item->for)}</div>" : '') . "</td><td>{$e($i->item->sac)}</td><td class=\"n\">₹" . rupees($t->taxable) . '</td></tr></table>'
-    . '<table class="sum"><tr><td>Taxable value</td><td>₹' . rupees($t->taxable) . "</td></tr>$taxRows<tr class=\"all\"><td>Total (incl. GST)</td><td>₹" . rupees($i->total) . '</td></tr></table>'
-    . '<div><b>' . rupees_in_words($i->total) . '</b></div>'
-    . "<div class=\"foot\"><div>Computer generated invoice.</div><div>For {$e($i->seller->name)}</div></div></div></body></html>";
+    . "<tr><td>{$e($i->item->text)}" . ($i->item->for !== '' ? "<small>For: {$e($i->item->for)}</small>" : '') . "</td><td>{$e($i->item->sac)}</td><td class=\"n\">₹" . rupees($t->taxable) . '</td></tr></table>'
+    . '<div class="end"><div><div class="words"><h2>Amount in words</h2><b>' . rupees_in_words($i->total) . '</b></div>'
+    . '<div class="pay"><h2>Payment</h2>' . $line('Paid through', 'Razorpay' . ($i->payment->method !== '' ? ' (' . strtoupper($i->payment->method) . ')' : '')) . $line('Payment ID', $i->payment->id) . $line('Order ID', $i->payment->order) . '</div></div>'
+    . '<table class="sum">' . $row('Taxable value', $t->taxable) . $taxRows . '<tr class="all"><td>Total (incl. GST)</td><td>₹' . rupees($i->total) . '</td></tr></table></div>'
+    . "<div class=\"foot\"><div>Computer generated invoice.</div><div>For <b>{$e($s->name)}</b></div></div></div>"
+    . "<div class=\"base\"><span>{$e($s->phone)}</span><span>{$e($s->email)}</span></div></div></body></html>";
 }
 
 function pay_send_html(string $html): void {

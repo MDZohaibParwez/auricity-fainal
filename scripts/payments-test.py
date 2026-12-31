@@ -72,6 +72,8 @@ check('CGST 9% + SGST 9% inside 2999', a['tax'] == {'taxable': 254152, 'cgst': 2
 h = req('GET', v['invoice']['url'][4:])['text']
 check('bill has every field', all(t in h for t in ['TAX INVOICE', '27BPYPS4772R2ZA', 'Auricity Developers', 'Vinod A. Sonawane', 'Oasis Insignia', 'Ram Patil', 'CIDCO N-7', '998365', 'CGST 9%', 'SGST 9%', '₹2,541.52', '₹228.74', '₹2,999.00', '27-Maharashtra', 'Reverse charge', 'Broker Professional, 6 months (180 days)', p['payment']['id'], 'Two Thousand Nine Hundred Ninety Nine']), h[-1800:])
 
+check('bill carries the logo inside the page and prints as A4', 'src="data:image/png;base64,iVBOR' in h and '@page{size:A4' in h and 'src="/' not in h)
+
 # --- repeats ---------------------------------------------------------------------
 exp = acc['packageExpiry']
 c1 = hook('payment.captured', p['payment'], 'evt_same'); c2 = hook('payment.captured', p['payment'], 'evt_same'); c3 = hook('order.paid', p['payment']); verify(B1, o, p)
