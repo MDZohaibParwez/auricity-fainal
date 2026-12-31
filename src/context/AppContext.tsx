@@ -740,7 +740,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // (which could otherwise briefly overwrite real data already on the
   // server with whatever was left over in this browser's localStorage).
   const hydratedRef = useRef(false);
-  const syncTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const syncTimersRef = useRef<Record<string, { timer: ReturnType<typeof setTimeout>; run: () => Promise<void> }>>({});
 
   useEffect(() => {
     const setters: Record<string, (v: any) => void> = {
@@ -771,7 +771,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       auricity_custom_services: setCustomServiceDetails
     };
 
+    const takeWaitingSaves = () => {
+      const waiting = Object.values(syncTimersRef.current);
+      syncTimersRef.current = {};
+      waiting.forEach(w => clearTimeout(w.timer));
+      return waiting;
+    };
     const hydrate = async () => {
+      // A save that is still waiting belongs to the list loaded before. Sent after the
+      // reload it would look as if every record that is new in the list had been deleted.
+      await Promise.all(takeWaitingSaves().map(w => w.run()));
       resetStoreMemory();
       await Promise.all(
         Object.entries(setters).map(async ([key, setter]) => {
@@ -840,6 +849,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return () => {
       cancel();
+      takeWaitingSaves();
       window.removeEventListener('auricity-auth-changed', onAuthChanged);
       window.removeEventListener('auricity-admin-session-expired', onAdminExpired);
     };
@@ -878,8 +888,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const syncToServer = (key: string, value: any, label: string) => {
     const existing = syncTimersRef.current[key];
-    if (existing) clearTimeout(existing);
-    syncTimersRef.current[key] = setTimeout(async () => {
+    if (existing) clearTimeout(existing.timer);
+    const run = async () => {
+      delete syncTimersRef.current[key];
       const ok = await pushStore(key, value);
       if (!ok) {
         const now = Date.now();
@@ -890,8 +901,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           showToast(serverMsg && serverMsg !== 'Not allowed' ? serverMsg : `${label} save nahi hua — file bahut badi ho sakti hai ya connection issue. Dobara try karo.`, 'error');
         }
       }
-      delete syncTimersRef.current[key];
-    }, 650);
+    };
+    syncTimersRef.current[key] = { timer: setTimeout(run, 650), run };
   };
 
   // Sync state to localStorage (and, once hydrated, to the shared server

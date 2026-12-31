@@ -240,6 +240,9 @@ function pay_until($currentPackage, $currentExpiry, string $newPackage, int $day
 
 function pay_activate(array $r): object {
   $d = $r['data']; $pk = $r['package_id']; $days = (int)$d->package->days;
+  // The limits went down between the order and the payment: they get what they paid for.
+  $bought = get_object_vars($d->package);
+  $keep = fn(string $until) => ($now = package_find($r['grp'], $pk)) && package_is_lower($r['grp'], $now, $bought + $now) ? package_terms_add([[$r['grp'], $r['target'], $bought + $now, $until]]) : null;
   if ($r['grp'] === 'broker') {
     $key = ACCOUNT_KEYS['broker'];
     $a = pay_item($key, $r['target']);
@@ -247,6 +250,7 @@ function pay_activate(array $r): object {
     $a->packageExpiry = pay_until(get($a, 'package'), get($a, 'packageExpiry'), $pk, $days);
     $a->package = $pk; $a->packageSetAt = now_iso(); $a->packageRef = $r['id'];
     records_upsert($key, [['id' => $r['target'], 'value' => $a]]);
+    $keep($a->packageExpiry);
     broker_package_sync($r['target']);
     return (object)['state' => 'active', 'until' => $a->packageExpiry];
   }
@@ -258,6 +262,7 @@ function pay_activate(array $r): object {
     $v->listingPackage = $pk; $v->packageRef = $r['id'];
     if ($until) { $v->expiresAt = $until; $v->approvedAt = $v->approvedAt ?? now_iso(); } else unset($v->expiresAt);   // the days start when the admin approves
     records_upsert('auricity_properties', [['id' => $r['target'], 'value' => $v]]);
+    $keep($until ?? iso_in_days($days + 90));
     return $until ? (object)['state' => 'active', 'until' => $until] : (object)['state' => 'waiting_approval', 'message' => 'Listing approve hote hi package ke din shuru honge.'];
   }
   $ids = is_array($d->projects ?? null) ? $d->projects : [];
@@ -508,6 +513,7 @@ function route_pay_order(): void {
   $pkg = null;
   foreach (['owner', 'broker', 'builder'] as $g) if ($g === $group) foreach (packages_all()[$g] as $x) if ($x['id'] === $id) $pkg = $x;
   if (!$pkg || $pkg['price'] <= 0) fail(400, 'Ye package online payment ke liye nahi hai.');
+  if ($pkg['hidden']) fail(409, 'Ye package ab band ho gaya hai. Packages page dobara kholkar doosra package chunein.');
   $data = (object)['package' => (object)$pkg];
   $priceOf = function (?string $pk) use ($group): int { foreach (packages_all()[$group] as $x) if ($x['id'] === $pk) return $x['price']; return 0; };
   // A cheaper package never replaces a dearer one that is still running.
@@ -551,6 +557,7 @@ function route_pay_order(): void {
   }
   $data->customer = pay_customer($b->customer ?? null);
   if ((int)($b->price ?? -1) !== $pkg['price']) fail(409, 'Is package ka price badal gaya hai: ab ₹' . rupees($pkg['price'] * 100) . '. Page dobara kholein.', ['price' => $pkg['price']]);
+  if (property_exists($b, 'days') && (int)$b->days !== $pkg['days']) fail(409, 'Is package ki validity badal gayi hai: ab ' . pay_validity($pkg['days']) . '. Page dobara kholein.', ['days' => $pkg['days']]);
   if (!rate_hit('pay-order', 60, 3600000)) fail(429, 'Bahut baar koshish ho gayi. Thodi der baad try karein.');
   $s = pay_settings();
   $data->gst = (object)['rate' => (float)$s->gstRate, 'sac' => $s->sac];
@@ -692,7 +699,8 @@ function route_pay_sample(): void {
   require_admin();
   $s = pay_settings();
   $s->gstRate = is_numeric($s->gstRate) && $s->gstRate > 0 ? $s->gstRate : 0.0; $s->sac = $s->sac ?: '(baaki)';
-  $pkg = packages_all()['broker'][1];
+  $paid = array_values(array_filter(packages_all()['broker'], fn($p) => $p['price'] > 0 && !$p['hidden']));
+  $pkg = $paid[0] ?? package_get('broker', 'broker_professional');
   $r = ['id' => 'sample', 'payment_id' => 'pay_XXXXXXXXXXXXXX', 'order_id' => 'order_XXXXXXXXXXXXXX', 'mode' => 'live', 'grp' => 'broker', 'amount' => $pkg['price'] * 100, 'paid_at' => now_ms(),
     'data' => (object)['package' => (object)$pkg, 'method' => 'upi', 'targetName' => '', 'customer' => (object)['name' => 'Customer ka naam', 'company' => '', 'address' => 'Customer ka address, Chhatrapati Sambhajinagar', 'gstin' => '', 'phone' => '98XXXXXXXX', 'email' => 'customer@example.com', 'state' => substr((string)$s->gstin, 0, 2)]]];
   pay_send_html(pay_invoice_html(pay_invoice_data($r, $s->prefix . '/' . gst_year(now_ms()) . '/00000', $s), true));

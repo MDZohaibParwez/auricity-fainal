@@ -457,7 +457,7 @@ function route_reset_content(): void {
   require_admin();
   $cleared = [];
   foreach (policies() as $key => $policy) {
-    if ($policy['kind'] === 'content' && $key !== 'auricity_properties' && $key !== 'auricity_settings') { key_clear($key); $cleared[] = $key; }
+    if ($policy['kind'] === 'content' && !in_array($key, ['auricity_properties', 'auricity_settings', 'auricity_packages'], true)) { key_clear($key); $cleared[] = $key; }
   }
   respond(200, ['ok' => true, 'cleared' => $cleared]);
 }

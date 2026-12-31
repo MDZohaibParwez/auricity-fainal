@@ -3,6 +3,7 @@ import { AuricityLogo } from '../common/AuricityLogo';
 import { postJson } from '../../utils/apiStore';
 import { UsersManager } from './cms/UsersManager';
 import { PaymentsManager } from './cms/PaymentsManager';
+import { PackagesManager } from './cms/PackagesManager';
 import { useApp } from '../../context/AppContext';
 import { ThemeCustomizerPanel } from './ThemeCustomizerPanel';
 import { PageContentEditor } from './cms/PageContentEditor';
@@ -90,7 +91,8 @@ export type AdminTab =
   | 'ai_editor'
   | 'settings'
   | 'users'
-  | 'payments';
+  | 'payments'
+  | 'packages';
 
 interface NavGroup {
   title: string;
@@ -223,6 +225,7 @@ export const SuperAdminHub: React.FC = () => {
         { id: 'bookings', label: 'Service Bookings', hint: 'Doorstep service orders', icon: FileCheck, badge: totalBookings },
         { id: 'contact', label: 'Contact Messages', hint: 'Public form submissions', icon: PhoneCall, badge: contactMessages?.length || 0 },
         { id: 'users', label: 'Website Users (Owners)', hint: 'Accounts, listings & password reset', icon: UserRound },
+        { id: 'packages', label: 'Packages & Price', hint: 'Package ka price, validity aur naye package', icon: Tag },
         { id: 'payments', label: 'Payments & GST Bills', hint: 'Package payments, bills & Razorpay settings', icon: Landmark }
       ]
     },
@@ -794,6 +797,7 @@ export const SuperAdminHub: React.FC = () => {
           )}
 
           {activeTab === 'users' && <UsersManager />}
+          {activeTab === 'packages' && <PackagesManager />}
           {activeTab === 'payments' && <PaymentsManager />}
 
         </main>

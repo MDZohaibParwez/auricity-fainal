@@ -70,7 +70,7 @@ second server to pay for or keep alive.
 | Photos | `upload_photos_from_links`, `create_photo_upload_link` (48-hour private page for picking photos on the phone), `get_uploaded_photos` |
 | All other content | `list_sections`, `get_section`, `update_section` (home page, pages + their SEO title/description, menu and footer, contact page, site settings, services, knowledge hub, club cards, offers page, theme) |
 | Lists and inbox | `list_items`, `get_item`, `save_item`, `delete_item` (leads, bookings, contact messages, realtors, offers, banner ads, media library, broker/affiliate applications, referrals …) |
-| Packages | `list_packages`, `update_package` (price / limits / payment note), `set_broker_package`; property tools take `listing_package` + `valid_until`, project tools take `builder_package` + `package_valid_until` |
+| Packages | `list_packages`, `update_package` (name / price / validity / limits / off sale / payment note), `create_package`, `set_broker_package`; property tools take `listing_package` + `valid_until`, project tools take `builder_package` + `package_valid_until` |
 | Payments | `list_payments` (read only: who paid, status, GST bill link, what needs the owner) |
 | Safety | `get_activity_log`, `undo_change` |
 
@@ -78,7 +78,8 @@ second server to pay for or keep alive.
 
 Owner (per listing), broker (per account) and builder (per project) packages
 from the client's price list live in `api/lib/packages.php` (`GET /api/packages`,
-page `/packages`). Saved values in `auricity_packages` override prices/limits.
+page `/packages`). Values saved in `auricity_packages` (Admin → Packages & Price, or
+the connector) override them and add new packages.
 Online payment (Razorpay + GST bill, see `PAYMENTS_NOTE.md`) is off until it is set
 up: paid plans then show "Online payment abhi available nahi" with a WhatsApp
 button. The admin can always give packages by hand (Broker Admin → package picker,

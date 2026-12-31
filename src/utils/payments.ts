@@ -25,7 +25,7 @@ export interface CheckoutOptions {
   projects: { id: string; name: string; package: string; until: string }[];
   customer: BillingDetails | null;
 }
-export interface OrderInput { packageId: string; price: number; customer: BillingDetails; listingId?: string; projectName?: string; renew?: boolean }
+export interface OrderInput { packageId: string; price: number; days?: number; customer: BillingDetails; listingId?: string; projectName?: string; renew?: boolean }
 
 export async function getJson<T>(url: string): Promise<T | null> {
   try { const r = await authFetch(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; }

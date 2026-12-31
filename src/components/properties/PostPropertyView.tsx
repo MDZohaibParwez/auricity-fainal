@@ -46,7 +46,7 @@ export const PostPropertyView: React.FC = () => {
   // Owner listings start on the Free package (photo limit, validity); Premium is given by the admin.
   const packages = usePackages();
   const freePkg = findPackage(packages?.owner, 'owner_free');
-  const premiumPkg = packages?.owner.find(p => p.id === 'owner_premium');
+  const premiumPkg = packages?.owner.find(p => p.price > 0 && !p.hidden);
   const maxPhotos = freePkg?.images ?? 5;
 
   // Primary Classification
@@ -1003,7 +1003,7 @@ export const PostPropertyView: React.FC = () => {
             {/* Package note: Free = photos + validity; Premium is bought after posting (My Account) */}
             <div className="rounded-2xl bg-blue-50 border border-blue-100 px-4 py-3 text-xs text-[#1E4FA8] font-semibold leading-relaxed">
               Free listing: {maxPhotos} photos, {validityText(freePkg?.days ?? 30)} (approval ke baad).
-              {premiumPkg && <> Premium {formatRupees(premiumPkg.price)}: {premiumPkg.images} photos, video, premium badge, {validityText(premiumPkg.days)}. {packages?.paymentsEnabled ? 'Listing post karne ke baad My Account se Premium le sakte hain.' : 'Online payment abhi available nahi, Premium ke liye Auricity team se baat karein.'}</>}{' '}
+              {premiumPkg && <> {premiumPkg.name} {formatRupees(premiumPkg.price)}: {premiumPkg.images} photos{premiumPkg.video && ', video'}{premiumPkg.premiumBadge && ', premium badge'}, {validityText(premiumPkg.days)}. {packages?.paymentsEnabled ? `Listing post karne ke baad My Account se ${premiumPkg.name} le sakte hain.` : `Online payment abhi available nahi, ${premiumPkg.name} ke liye Auricity team se baat karein.`}</>}{' '}
               <button type="button" onClick={() => setActiveView('packages')} className="underline font-black cursor-pointer">Saare packages dekhein</button>
             </div>
 

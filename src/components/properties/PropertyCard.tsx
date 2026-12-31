@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   Percent
 } from 'lucide-react';
+import { usePremiumBadge } from '../../utils/packages';
 import { formatPriceINR, normalizeListingType } from '../../utils/propertyUtils';
 
 interface PropertyCardProps {
@@ -25,6 +26,7 @@ interface PropertyCardProps {
 }
 
 export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }) => {
+  const premiumBadge = usePremiumBadge(property as any);
   const { toggleFavorite, isFavorite, showToast } = useApp();
   const [activeImgIndex] = useState(0);
   const favorited = isFavorite(property.id);
@@ -96,7 +98,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property, onSelect }
             </span>
           )}
 
-          {(property as any).listingPackage === 'owner_premium' && (
+          {premiumBadge && (
             <span className="bg-[#F2621E] text-white text-[8px] sm:text-[10px] font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md flex items-center space-x-0.5 sm:space-x-1">
               <Award className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               <span>Premium</span>

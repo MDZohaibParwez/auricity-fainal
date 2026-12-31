@@ -59,6 +59,24 @@ for 6 months (180 days, 10 listings), Enterprise ₹5,999 for 1 year (25 listing
 Brokers who already have a package keep their end date; the new rate applies when
 they renew. If a rate changes again, the documents name it too.
 
+## Changing packages: Admin → Packages & Price
+
+Name, price, validity, limits, label, extra lines and order of every package, new
+packages, and taking a package off sale. Shown on the site at once.
+
+- Prices and validity count for new buyers. Whoever has the package keeps the
+  date, and a payment window that was already open is charged what it showed.
+- Lower limits (listings, photos, video, badge) do not touch people who have the
+  package: they keep the old limits until it ends (`_package_terms`).
+- "Band karein" = off sale. It keeps running for those who have it. Only a package
+  that was added in the admin and that nobody ever took can be deleted.
+- Free packages stay free and visible: everybody starts there and falls back to them.
+- The Refund and Terms documents name ₹2,999 / ₹5,999 as examples. They do not
+  change by themselves.
+
+Code: `api/lib/packages.php` (checks and rules), `PackagesManager.tsx`. API, admin
+only: `GET /api/packages/admin`, `PUT` / `POST /api/packages`, `DELETE /api/packages/{id}`.
+
 ## Policy pages
 
 `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`. The client's three

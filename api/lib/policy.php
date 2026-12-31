@@ -36,6 +36,9 @@ function policies(): array {
     'auricity_custom_services', 'auricity_theme_config', 'auricity_packages',
   ] as $k) $P[$k] = ['kind' => 'content'];
 
+  // Visitors get the price list from GET /api/packages, without packages that are off sale.
+  $P['auricity_packages']['publicView'] = fn($v) => new stdClass();
+
   // Projects whose builder package has run out are hidden from visitors.
   $P['auricity_projects'] = ['kind' => 'content', 'publicFilter' => fn($v, $p) => !(get($v, 'builderPackage') && is_past(get($v, 'packageExpiry')))];
 

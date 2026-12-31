@@ -112,7 +112,7 @@ function property_field_schema(): array {
     'verified' => s_bool('Show the Verified badge'),
     'zero_brokerage' => s_bool('Show the 0% brokerage badge'),
     'category' => s_str('Residential, Commercial, Industrial, Plots or Land (made automatically if left out)'),
-    'listing_package' => s_str('Owner listing package: owner_free (30 days, 5 photos), owner_premium (90 days, 10 photos, video, Premium badge) or none (admin listing, never expires). Broker listings follow the broker\'s package.', ['enum' => ['owner_free', 'owner_premium', 'none']]),
+    'listing_package' => s_str('Owner listing package: ' . package_choices('owner') . ' or none (admin listing, never expires). Broker listings follow the broker\'s package.', ['enum' => [...array_column(packages_all()['owner'], 'id'), 'none']]),
     'valid_until' => s_str('Date the listing goes off the website, e.g. "2027-03-31" (India time). Set automatically from the package if left out.'),
     'extra' => s_obj('Any other field of the property record, as JSON (advanced)'),
   ];
@@ -156,7 +156,7 @@ function project_field_schema(): array {
     'nearby_places' => s_rows('Nearby places', ['place' => 'Place', 'distance' => 'Distance']),
     'featured' => s_bool('Featured project'),
     'published' => s_bool('Show on website'),
-    'builder_package' => s_str('Builder package: builder_free, builder_basic, builder_silver, builder_gold, builder_platinum or none. The project hides from visitors after its package date.', ['enum' => ['builder_free', 'builder_basic', 'builder_silver', 'builder_gold', 'builder_platinum', 'none']]),
+    'builder_package' => s_str('Builder package: ' . package_choices('builder') . ' or none. The project hides from visitors after its package date.', ['enum' => [...array_column(packages_all()['builder'], 'id'), 'none']]),
     'package_valid_until' => s_str('Builder package end date, e.g. "2027-12-31" (set automatically from the package if left out)'),
     'extra' => s_obj('Any other field of the project record, as JSON (advanced)'),
   ];
@@ -271,17 +271,26 @@ function mcp_tools(): array {
       'description' => 'Owner, broker and builder packages with price, validity and limits (photos, listings, featured …), plus whether online payment is on. While it is off, packages are given by the admin.',
       'schema' => schema([]), 'run' => 'tool_list_packages'],
     'update_package' => ['title' => 'Change a package\'s price or limits',
-      'description' => 'Change one package (e.g. Broker Professional price, Owner Free photos). Only send what changes. Can also switch the "online payment abhi available nahi" note.',
+      'description' => 'Change one package (e.g. Broker Professional price, Owner Free photos). Only send what changes. {"hidden": true} takes it off sale; people who have it keep it. New prices and limits apply to new buyers. Can also change the "online payment abhi available nahi" note.',
       'schema' => schema([
         'package_id' => s_str('e.g. owner_premium, broker_professional, builder_gold (see list_packages)'),
-        'changes' => s_obj('Fields to change, e.g. {"price": 3499, "listings": 12}. Fields: price, days, images, listings, featured, projects, homepageBannerDays, socialPostsPerMonth, video, premiumBadge …'),
+        'changes' => s_obj('Fields to change, e.g. {"price": 3499, "listings": 12}. Fields: price, days, images, listings, featured, projects, homepageBannerDays, socialPostsPerMonth, video, premiumBadge, name, tag (small label), points (list of extra lines on the price page), hidden …'),
         'payment_note' => s_str('Text shown on paid packages while online payment is off'),
       ]), 'run' => 'tool_update_package'],
+    'create_package' => ['title' => 'Add a new package',
+      'description' => 'Add a package for owners, brokers or builders to the price page. Ask the owner for name, price (rupees, GST included) and validity first. Everything else can be left out: it starts like the Free package.',
+      'schema' => schema([
+        'group' => s_str('Who it is for', ['enum' => PACKAGE_GROUPS]),
+        'name' => s_str('Name, e.g. "Gold"'),
+        'price' => s_int('Price in rupees, GST included'),
+        'days' => s_int('Validity in days (6 months = 180, 1 year = 365)'),
+        'limits' => s_obj('Other fields as in update_package, e.g. {"listings": 15, "images": 12, "video": true, "points": ["Priority support"]}'),
+      ], ['group', 'name', 'price', 'days']), 'run' => 'tool_create_package'],
     'set_broker_package' => ['title' => 'Give a broker a package',
       'description' => 'Set a broker\'s package by hand (e.g. after a cash or bank payment). Packages paid online start by themselves. Their listings follow the new package and end date.',
       'schema' => schema([
         'broker_id' => s_str('Broker id (list_items section broker_applications)'),
-        'package' => s_str('broker_free, broker_professional or broker_enterprise', ['enum' => ['broker_free', 'broker_professional', 'broker_enterprise']]),
+        'package' => s_str(package_choices('broker'), ['enum' => array_column(packages_all()['broker'], 'id')]),
         'valid_until' => s_str('End date, e.g. "2027-12-31" (default: package validity from today)'),
       ], ['broker_id', 'package']), 'run' => 'tool_set_broker_package'],
 
@@ -597,11 +606,11 @@ function apply_property_fields(object $p, object $a, array &$notes): object {
   }
   if (($v = str_arg($a, 'listing_package', 30)) !== null) {
     if ($v === 'none' || $v === '') { unset($p->listingPackage, $p->expiresAt); }
-    elseif (in_array($v, ['owner_free', 'owner_premium'], true)) {
+    elseif (package_find('owner', $v)) {
       if (strpos((string)(get($p, 'listingPackage') ?? ''), 'broker_') === 0) throw new McpError('This is a broker listing: change the broker\'s package with set_broker_package.');
       $p->listingPackage = $v;
       if (str_arg($a, 'valid_until') === null) $p->expiresAt = iso_in_days(package_get('owner', $v)['days']);
-    } else throw new McpError('listing_package must be owner_free, owner_premium or none');
+    } else throw new McpError('listing_package must be one of: ' . package_choices('owner') . ' or none');
   }
   if (($v = str_arg($a, 'valid_until', 40)) !== null) {
     $p->expiresAt = $v === '' ? null : date_arg_iso($v);
@@ -610,7 +619,7 @@ function apply_property_fields(object $p, object $a, array &$notes): object {
   $p->images = apply_photo_args(photo_list(get($p, 'images')), $a, $notes);
   $pk = (string)(get($p, 'listingPackage') ?? '');
   if ($pk !== '') {
-    $pkg = strpos($pk, 'broker_') === 0 ? broker_package_for((string)get($p, 'brokerId')) : package_get('owner', $pk);
+    $pkg = strpos($pk, 'broker_') === 0 ? broker_package_for((string)get($p, 'brokerId')) : package_with_terms('owner', package_get('owner', $pk), id_of($p));
     if (count($p->images) > $pkg['images']) $notes[] = "Note: the {$pkg['name']} package allows {$pkg['images']} photos; this listing has " . count($p->images) . '.';
   }
   return apply_extra($p, $a);
@@ -1145,6 +1154,10 @@ function tool_undo_change(object $a) {
   if (bool_arg($a, 'confirm') !== true) {
     return "Nothing changed yet. Undo will put back what was there before $what." . ($warn ? "\n" . implode("\n", array_unique($warn)) : '') . "\nAsk the owner; if yes, call again with confirm=true.";
   }
+  foreach ($changes as $c) if ($c->key === 'auricity_packages') {   // a package somebody has must not disappear
+    $then = packages_build($c->before); $used = packages_usage()[1];
+    foreach (PACKAGE_GROUPS as $g) foreach (packages_all()[$g] as $p) if (!empty($used[$p['id']]) && !package_find($g, $p['id'], $then)) throw new McpError("Somebody already has the package \"{$p['name']}\", so it can't be undone. Take it off sale: update_package {$p['id']} changes {\"hidden\": true}.");
+  }
   foreach ($changes as $c) {
     if ($c->id !== null) {
       $cur = mcp_item_get($c->key, (string)$c->id);
@@ -1189,37 +1202,41 @@ function tool_list_payments(object $a) {
   return ['online_payment' => $s['on'] ? "on ({$s['mode']} mode)" : 'off', 'still_missing' => $s['on'] ? [] : $s['problems'], 'received_rupees_total' => $s['received']] + page_slice($rows, $a);
 }
 
-function tool_update_package(object $a) {
+/** "owner_free (Free, 30 days), owner_premium (Premium, ₹299, 90 days)" */
+function package_choices(string $group): string {
+  return implode(', ', array_map(fn($p) => "{$p['id']} ({$p['name']}" . ($p['price'] ? ", ₹{$p['price']}" : '') . ", {$p['days']} days" . ($p['hidden'] ? ', off sale' : '') . ')', packages_all()[$group]));
+}
+/** Save a changed price list from the connector, with an entry in the activity log. */
+function mcp_packages_save(callable $fn): void {
   $before = doc_get('auricity_packages');
-  $doc = is_object($before) ? clone $before : (object)['owner' => [], 'broker' => [], 'builder' => []];
-  $msg = [];
-  if (($note = str_arg($a, 'payment_note', 300)) !== null) { $doc->paymentNote = $note; $msg[] = 'payment note changed'; }
-  $id = str_arg($a, 'package_id', 40);
-  if ($id !== null && $id !== '') {
-    $group = explode('_', $id)[0];
-    $defaults = PACKAGE_DEFAULTS[$group] ?? null;
-    $def = null;
-    foreach ($defaults ?? [] as $d) if ($d['id'] === $id) $def = $d;
-    if (!$def) throw new McpError("Unknown package \"$id\". Use list_packages.");
-    $changes = $a->changes ?? null;
-    if (!is_object($changes)) throw new McpError('changes must be an object, e.g. {"price": 3499}');
-    $list = is_array($doc->$group ?? null) ? $doc->$group : [];
-    $entry = null; $idx = null;
-    foreach ($list as $i => $e) if (is_object($e) && ($e->id ?? '') === $id) { $entry = clone $e; $idx = $i; }
-    $entry = $entry ?? (object)['id' => $id];
-    foreach (get_object_vars($changes) as $k => $v) {
-      if ($k === 'id' || !array_key_exists($k, $def)) throw new McpError("\"$k\" is not a field of $id. Fields: " . implode(', ', array_diff(array_keys($def), ['id'])));
-      if (is_bool($def[$k])) $entry->$k = (bool)$v;
-      elseif (is_int($def[$k])) { if (!is_numeric($v) || $v < 0) throw new McpError("$k must be a number"); $entry->$k = (int)$v; }
-      else $entry->$k = mb_substr((string)$v, 0, 200);
-    }
-    if ($idx === null) $list[] = $entry; else $list[$idx] = $entry;
-    $doc->$group = array_values($list);
-    $msg[] = "$id updated";
-  }
-  if (!$msg) throw new McpError('Nothing to change: give package_id + changes, or payment_note.');
+  $doc = is_object($before) ? dec(enc($before)) : new stdClass();
+  try { $fn($doc); } catch (PackageStop $e) { throw new McpError($e->getMessage()); }
+  $old = packages_all();
   mcp_doc_put('auricity_packages', $doc, $before);
+  package_terms_stamp($old, packages_all(true));
+}
+function tool_update_package(object $a) {
+  $msg = [];
+  $note = str_arg($a, 'payment_note', 300); $id = str_arg($a, 'package_id', 40);
+  if ($note === null && ($id === null || $id === '')) throw new McpError('Nothing to change: give package_id + changes, or payment_note.');
+  mcp_packages_save(function (object $doc) use ($a, $note, $id, &$msg): void {
+    if ($note !== null) { $doc->paymentNote = $note; $msg[] = 'payment note changed'; }
+    if ($id === null || $id === '') return;
+    if (!package_find(package_group($id), $id)) throw new McpError("Unknown package \"$id\". Use list_packages.");
+    if (!is_object($a->changes ?? null)) throw new McpError('changes must be an object, e.g. {"price": 3499}');
+    package_put($doc, package_group($id), $id, $a->changes);
+    $msg[] = "$id updated";
+  });
   return ['message' => 'Packages saved: ' . implode(', ', $msg), 'see_on_website' => site_base_url() . '/packages'];
+}
+function tool_create_package(object $a) {
+  $g = (string)str_arg($a, 'group', 20);
+  if (!in_array($g, PACKAGE_GROUPS, true)) throw new McpError('group must be owner, broker or builder');
+  $f = is_object($a->limits ?? null) ? clone $a->limits : new stdClass();
+  foreach (['name', 'price', 'days'] as $k) { if (!isset($a->$k)) throw new McpError("$k is needed"); $f->$k = $a->$k; }
+  $id = package_new_id($g);
+  mcp_packages_save(fn(object $doc) => package_put($doc, $g, $id, $f, true));
+  return ['message' => "Package \"$f->name\" added", 'package' => package_find($g, $id), 'see_on_website' => site_base_url() . '/packages'];
 }
 
 function broker_package_sync_logged(string $brokerId): int {
@@ -1237,7 +1254,7 @@ function tool_set_broker_package(object $a) {
   $id = (string)str_arg($a, 'broker_id', 200);
   $before = find_or_fail($key, $id, 'broker');
   $pk = (string)str_arg($a, 'package', 40);
-  if (!in_array($pk, array_column(packages_all()['broker'], 'id'), true)) throw new McpError('package must be broker_free, broker_professional or broker_enterprise');
+  if (!in_array($pk, array_column(packages_all()['broker'], 'id'), true)) throw new McpError('package must be one of: ' . package_choices('broker'));
   $item = clone $before;
   $item->package = $pk;
   $until = str_arg($a, 'valid_until', 40);

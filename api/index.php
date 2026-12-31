@@ -45,6 +45,7 @@ if ($route === 'GET /health') {
 
 // ---- listing packages (public price list) ------------------------------------------
 if ($route === 'GET /packages') route_packages();
+if (($seg[0] ?? '') === 'packages') route_packages_admin($method, $seg);
 
 // ---- online payment + GST invoices --------------------------------------------------
 if (($seg[0] ?? '') === 'payments') route_payments($method, $seg);

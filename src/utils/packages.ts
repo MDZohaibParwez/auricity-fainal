@@ -4,13 +4,15 @@
 import { useEffect, useState } from 'react';
 import { authFetch } from './apiStore';
 
-export interface OwnerPackage { id: string; name: string; price: number; days: number; images: number; video: boolean; premiumBadge: boolean; whatsappEnquiry: boolean }
-export interface BrokerPackage {
-  id: string; name: string; price: number; days: number; listings: number; images: number; featured: number; video: boolean;
+/** Every package: `hidden` = not on sale any more (only the admin gets those), `tag` = small label, `points` = extra lines. */
+interface PackageBase { id: string; name: string; price: number; days: number; hidden: boolean; tag: string; points: string[] }
+export interface OwnerPackage extends PackageBase { images: number; video: boolean; premiumBadge: boolean; whatsappEnquiry: boolean }
+export interface BrokerPackage extends PackageBase {
+  listings: number; images: number; featured: number; video: boolean;
   profile: string; enquiry: string; dashboard: boolean; verifiedBadge: boolean; leadHistory: boolean; performanceReport: boolean;
 }
-export interface BuilderPackage {
-  id: string; name: string; price: number; days: number; projects: number; images: number; video: boolean; reel: boolean; brochure: boolean;
+export interface BuilderPackage extends PackageBase {
+  projects: number; images: number; video: boolean; reel: boolean; brochure: boolean;
   projectPage: boolean; featured: boolean; homepageBannerDays: number; socialPostsPerMonth: number; enquiryDashboard: boolean;
 }
 export interface PackageList {
@@ -21,41 +23,71 @@ export interface PackageList {
   owner: OwnerPackage[];
   broker: BrokerPackage[];
   builder: BuilderPackage[];
+  /** What the signed-in person has now, with their own limits (also when it is off sale). */
+  mine?: { broker?: BrokerPackage; owner?: OwnerPackage[] };
+  /** Owner packages (and single listings) that show the Premium badge. */
+  badge?: { packages: string[]; listings: string[] };
 }
 
 let cache: PackageList | null = null;
 let pending: Promise<PackageList | null> | null = null;
+let version = 0;
+
+// Admin signed in or out (whether payment is open may have changed), or a package was
+// changed: ask again. Here and not in the hook, because the page that shows the list
+// is usually not open at that moment.
+const CHANGED = ['auricity-auth-changed', 'auricity-packages-changed'];
+CHANGED.forEach(e => window.addEventListener(e, () => { version++; cache = null; pending = null; }));
 
 export function loadPackages(): Promise<PackageList | null> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
+    const v = version;
     pending = authFetch('/api/packages', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null))
-      .then(d => (cache = (d && d.value) || null))
+      .then(d => { const list = (d && d.value) || null; if (v === version) cache = list; return list; })
       .catch(() => null)
-      .finally(() => { pending = null; });
+      .finally(() => { if (v === version) pending = null; });
   }
   return pending;
 }
 
 /** The package price list (null while loading or if the server can't be reached). */
-export function usePackages(): PackageList | null {
+export function usePackages(needed = true): PackageList | null {
   const [list, setList] = useState<PackageList | null>(cache);
   useEffect(() => {
+    if (!needed) return;
     let alive = true;
-    if (!cache) loadPackages().then(l => { if (alive) setList(l); });
-    // Admin signed in or out: whether payment is open may have changed.
-    const again = () => { cache = null; loadPackages().then(l => { if (alive && l) setList(l); }); };
-    const events = ['auricity-auth-changed', 'auricity-packages-changed'];
-    events.forEach(e => window.addEventListener(e, again));
-    return () => { alive = false; events.forEach(e => window.removeEventListener(e, again)); };
-  }, []);
+    const load = () => { loadPackages().then(l => { if (alive && l) setList(l); }); };
+    load();
+    CHANGED.forEach(e => window.addEventListener(e, load));
+    return () => { alive = false; CHANGED.forEach(e => window.removeEventListener(e, load)); };
+  }, [needed]);
   return list;
 }
 
+/** Does this listing show the Premium badge? (Asks the server only for owner package listings.) */
+export function usePremiumBadge(listing: { id: string; listingPackage?: string }): boolean {
+  const pk = listing.listingPackage || '';
+  const owner = pk.startsWith('owner_');
+  const badge = usePackages(owner)?.badge;
+  if (!owner) return false;
+  return badge ? badge.packages.includes(pk) || badge.listings.includes(listing.id) : pk === 'owner_premium';
+}
+
+/** The broker's own package with the limits they have (their old ones, if the admin lowered them later). */
+export function brokerPackageOf(list: PackageList | null, account: { package?: string; packageExpiry?: string } | null | undefined): BrokerPackage | undefined {
+  const id = brokerPackageId(account);
+  return list?.mine?.broker?.id === id ? list.mine.broker : findPackage(list?.broker, id);
+}
+
+export const onSale = <T extends { hidden: boolean }>(list: T[]): T[] => list.filter(p => !p.hidden);
+/** Name for the admin's package pickers. */
+export const packageLabel = (p: { name: string; hidden: boolean }) => (p.hidden ? `${p.name} (band)` : p.name);
+
 export function findPackage<T extends { id: string }>(list: T[] | undefined, id?: string | null): T | undefined {
   if (!list || !list.length) return undefined;
-  return list.find(p => p.id === id) || list[0];
+  return list.find(p => p.id === id) || list.find(p => p.id.endsWith('_free')) || list[0];
 }
 
 /** A broker's current package id (falls back to Free once a paid package has run out). */
