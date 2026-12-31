@@ -54,9 +54,12 @@ export interface BrokerAccount {
   reraNumber?: string;
   rating?: number;
   dealsClosed?: number;
-  /** Listing package given by the admin (broker_free / broker_professional / broker_enterprise) */
+  /** Listing package: paid online or given by the admin (broker_free / broker_professional / broker_enterprise) */
   package?: string;
   packageExpiry?: string;
+  packageSetAt?: string;
+  /** Online payment this package came from; kept so an old admin tab cannot undo it. */
+  packageRef?: string;
 }
 
 export const BROKER_STORAGE_KEY = 'auricity_broker_applications_v1';
@@ -178,6 +181,11 @@ export function normalizeBrokerAccount(raw: any): BrokerAccount {
     reraNumber: raw?.reraNumber || '',
     rating: typeof raw?.rating === 'number' ? raw.rating : 4.8,
     dealsClosed: typeof raw?.dealsClosed === 'number' ? raw.dealsClosed : 0,
+    // The listing package must survive loading and saving (it used to be dropped here).
+    ...(raw?.package ? { package: String(raw.package) } : {}),
+    ...(raw?.packageExpiry ? { packageExpiry: String(raw.packageExpiry) } : {}),
+    ...(raw?.packageSetAt ? { packageSetAt: String(raw.packageSetAt) } : {}),
+    ...(raw?.packageRef ? { packageRef: String(raw.packageRef) } : {}),
     personal: {
       fullName: String(raw?.personal?.fullName || raw?.fullName || 'Auricity Broker').trim(),
       email: String(raw?.personal?.email || raw?.email || '').trim().toLowerCase(),

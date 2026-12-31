@@ -17,5 +17,8 @@
   "/packages": [null, "Listing Packages for Owners and Brokers | Auricity", "Listing packages of Auricity for owners, brokers and builders in Chhatrapati Sambhajinagar.", "Listing packages"],
   "/about": ["about", "About Auricity Developers, Chhatrapati Sambhajinagar", "Auricity Developers is a real estate company in Chhatrapati Sambhajinagar (Aurangabad). Read who we are and how we work.", "About Auricity Developers"],
   "/contact": ["contact", "Contact Auricity, Chhatrapati Sambhajinagar", "Call or write to Auricity for buying, selling or renting property in Chhatrapati Sambhajinagar (Aurangabad).", "Contact Auricity"],
-  "/legal": ["legal", "Terms and Privacy Policy | Auricity", "Terms of use, privacy policy and RERA notes of Auricity.", "Terms and privacy policy"]
+  "/legal": ["legal", "Terms and Privacy Policy | Auricity", "Terms of use, privacy policy and RERA notes of Auricity.", "Terms and privacy policy"],
+  "/privacy-policy": [null, "Privacy Policy | Auricity", "How we collect, use, disclose and protect personal information.", "Privacy Policy"],
+  "/terms-and-conditions": [null, "Terms & Conditions | Auricity", "Rules governing access to and use of the AuriCity website and services.", "Terms & Conditions"],
+  "/refund-policy": [null, "Refund & Cancellation Policy | Auricity", "Conditions for cancellation, refunds and payment-related issues.", "Refund & Cancellation Policy"]
 }

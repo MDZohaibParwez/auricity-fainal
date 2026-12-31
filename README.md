@@ -24,4 +24,6 @@ Access rules per data key live in `api/lib/policy.php`.
 
 ## Payments
 
-No payment gateway yet. When one is built, every payment must issue a GST invoice with Auricity's GST number. See [PAYMENTS_NOTE.md](PAYMENTS_NOTE.md).
+Razorpay for listing packages, with a GST bill for every payment. Off until the keys
+are on the server and the admin switches it on. See [PAYMENTS_NOTE.md](PAYMENTS_NOTE.md).
+Tests: `scripts/payments-test.sh` (fresh local MySQL, no real keys).

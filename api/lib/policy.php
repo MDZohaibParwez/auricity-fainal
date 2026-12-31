@@ -65,7 +65,7 @@ function policies(): array {
       if ($p['brokerId']) {
         $pkg = broker_package_for($p['brokerId']);
         $mine = array_filter($existing, fn($v) => get($v, 'brokerId') === $p['brokerId'] && listing_active($v));
-        if (count($mine) >= $pkg['listings']) return "Aapke {$pkg['name']} package mein {$pkg['listings']} active listings tak lag sakti hain. Purani listing Sold/delete karein ya package upgrade ke liye Auricity team se WhatsApp par baat karein.";
+        if (count($mine) >= $pkg['listings']) return "Aapke {$pkg['name']} package mein {$pkg['listings']} active listings tak lag sakti hain. Purani listing Sold/delete karein ya " . (payments_open() ? 'Packages page se package upgrade karein.' : 'package upgrade ke liye Auricity team se WhatsApp par baat karein.');
         if (count(images_of($item)) > $pkg['images']) return "Aapke {$pkg['name']} package mein ek property par {$pkg['images']} photos tak lag sakti hain.";
         return null;
       }
@@ -81,7 +81,7 @@ function policies(): array {
     'publicFilter' => fn($v, $p) => property_owned_by($v, $p)
       || (get($v, 'published') !== false && (get($v, 'approvalStatus') ?? 'approved') === 'approved' && !is_past(get($v, 'expiresAt'))),
     'prepareInsert' => function ($v, $p) {
-      $base = with($v, ['createdAt' => get($v, 'createdAt') ?: now_iso(), 'listingPackage' => null, 'expiresAt' => null, 'approvedAt' => null]);
+      $base = with($v, ['createdAt' => get($v, 'createdAt') ?: now_iso(), 'listingPackage' => null, 'expiresAt' => null, 'approvedAt' => null, 'packageRef' => null]);
       if ($p['brokerId']) return broker_listing_prepare($base, $p['brokerId']);
       return owner_listing_prepare(with($base, ['ownerUserId' => $p['userId'], 'approvalStatus' => 'pending', 'published' => false, 'verified' => false, 'featured' => false, 'showOnHomepage' => false]));
     },

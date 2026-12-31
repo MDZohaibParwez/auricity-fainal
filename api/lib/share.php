@@ -131,6 +131,31 @@ function share_html(string $html, string $title, string $desc, string $url, stri
   return str_replace('</head>', $tags . '</head>', $html);
 }
 
+/** The owner's policies (api/content/policies.json); text saved in Admin → Pages Content → Legal wins. */
+function policy_pages(): array {
+  $all = json_decode((string)file_get_contents(__DIR__ . '/../content/policies.json'), true) ?: [];
+  $saved = doc_get('auricity_cms_pages');
+  foreach ($all as $k => $p) if (trim((string)($t = get($saved, 'legal', 'sections', $k, 'bodyText'))) !== '') $all[$k]['body'] = (string)$t;
+  return $all;
+}
+/** Same marks as the website's RichText: "## " headings, "- " points, **bold**. */
+function policy_html(array $p): string {
+  $in = fn(string $s) => preg_replace('/\*\*([^*]+)\*\*/', '<strong>$1</strong>', htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+  $out = '<main style="max-width:56rem;margin:2rem auto;padding:0 1rem"><p>AURICITY DEVELOPERS</p><h1>' . $in($p['title']) . '</h1><p>' . $in($p['subtitle']) . '</p><p>Effective date: ' . $in($p['effectiveDate']) . '</p><p>Website: https://www.auricity.com</p>';
+  foreach (preg_split('/\n{2,}/', str_replace("\r", '', $p['body'])) as $block) {
+    $ul = false;
+    foreach (explode("\n", trim($block)) as $l) {
+      $li = preg_match('/^[-•*]\s+(.*)$/u', $l, $m);
+      if ($ul && !$li) { $out .= '</ul>'; $ul = false; }
+      if ($li) { $out .= ($ul ? '' : '<ul>') . '<li>' . $in($m[1]) . '</li>'; $ul = true; }
+      elseif (preg_match('/^#{1,3}\s+(.*)$/', $l, $m)) $out .= '<h2>' . $in($m[1]) . '</h2>';
+      elseif (trim($l) !== '') $out .= '<p>' . $in($l) . '</p>';
+    }
+    if ($ul) $out .= '</ul>';
+  }
+  return $out . '</main>';
+}
+
 function route_share(string $indexFile): void {
   $path = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
   if ($path === '/robots.txt') route_robots();
@@ -172,6 +197,12 @@ function seo_page_html(string $html, string $path): string {
     $ld = json_ld(['@context' => 'https://schema.org', '@graph' => [['@type' => 'BlogPosting', 'headline' => (string)get($b, 'title'), 'description' => $desc, 'image' => $img, 'url' => $url, 'mainEntityOfPage' => $url, 'datePublished' => (string)get($b, 'publishedAt'), 'dateModified' => (string)(get($b, 'updatedAt') ?: get($b, 'publishedAt')),
       'author' => ['@type' => 'Organization', 'name' => 'Auricity', 'url' => $o], 'publisher' => ['@type' => 'Organization', 'name' => 'Auricity', 'url' => $o]], crumbs([['Auricity', '/'], ['Guides', '/knowledge-hub'], [(string)get($b, 'title'), blog_path($b)]])]]);
     return no_js(share_html($html, $title, $desc, $url, $img, $ld), (string)get($b, 'title'), plain_text(get($b, 'content'), 20000), array_map(fn($x) => [blog_path($x), get($x, 'title')], array_slice($all, 0, 12)));
+  }
+  foreach (preg_match('#^/[a-z-]+$#', $path) ? policy_pages() : [] as $p) {
+    if ($p['path'] !== $path) continue;
+    [, $title, $desc] = seo_pages()[$path];
+    // The whole policy is in the page itself; the website replaces it as soon as it has loaded.
+    return preg_replace_callback('#(<div id="root"[^>]*>)</div>#', fn($m) => $m[1] . policy_html($p) . '</div>', share_html($html, $title, $desc, $o . $path, ''), 1);
   }
   $alias = ['/home' => '/', '/blogs' => '/knowledge-hub'];
   $page = $alias[$path] ?? $path; $P = seo_pages();

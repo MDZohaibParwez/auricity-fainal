@@ -26,6 +26,7 @@ import {
 } from '../../utils/brokerStorage';
 import { getAuthToken, postJson } from '../../utils/apiStore';
 import { PropertyPhotoUploader } from '../properties/PropertyPhotoUploader';
+import { MyPayments } from '../packages/MyPayments';
 import { usePackages, findPackage, brokerPackageId, expiryLabel, daysLeft, toDateInput, fromDateInput, formatRupees } from '../../utils/packages';
 import { RichText, plainText } from '../common/RichText';
 import confetti from 'canvas-confetti';
@@ -417,7 +418,8 @@ export const BrokerPortal: React.FC<{ mode: 'landing' | 'register' | 'status' | 
       </div>
     );
   }
-  const targetBroker = loggedBroker || applications.find(a => a.status === 'approved') || applications[0];
+  // The freshest copy from the server (package, status) wins over the one saved at login.
+  const targetBroker = (loggedBroker && applications.find(a => a.id === loggedBroker.id)) || loggedBroker || applications.find(a => a.status === 'approved') || applications[0];
 
   return <BrokerDashboard 
     app={targetBroker} 
@@ -1484,7 +1486,7 @@ function AdminPortal({
                     />
                   </div>
 
-                  {/* Package (online payment not live yet: the admin gives it here) */}
+                  {/* Package: set by an online payment, or here by the admin */}
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">Broker Package</label>
@@ -1517,7 +1519,7 @@ function AdminPortal({
                       )}
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-500">Online payment abhi available nahi: paisa milne ke baad package yahan se dijiye. Broker ki listings is package ki limit aur date par chalengi.</p>
+                  <p className="text-[10px] text-slate-500">Online payment se liya package apne aap yahan aa jata hai. Cash ya bank se paisa mile to package yahan se dijiye. Broker ki listings is package ki limit aur date par chalengi.</p>
 
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button 
@@ -1622,7 +1624,7 @@ function BrokerDashboard({
   const listingLimitReached = !!pkg && activeListings.length >= pkg.listings;
   const openUpload = () => {
     if (listingLimitReached && pkg) {
-      showToast(`Aapke ${pkg.name} package mein ${pkg.listings} active listings tak lag sakti hain. Upgrade ke liye Auricity team se baat karein.`, 'error');
+      showToast(`Aapke ${pkg.name} package mein ${pkg.listings} active listings tak lag sakti hain. ${packages?.paymentsEnabled ? 'Packages page se upgrade karein.' : 'Upgrade ke liye Auricity team se baat karein.'}`, 'error');
       return;
     }
     setShowUploadModal(true);
@@ -1837,7 +1839,8 @@ function BrokerDashboard({
       </div>
 
       {/* Main Workspace Tabs */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 -mt-6 space-y-6">
+        <MyPayments className="bg-white rounded-3xl border border-slate-200 shadow-xl p-4 sm:p-6" />
         <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-4 sm:p-6 space-y-6">
           
           {/* Navigation Tab Pills */}

@@ -10,6 +10,10 @@ RewriteRule .* - [E=HTTP_X_AURICITY_AUTH:%{HTTP:X-Auricity-Auth}]
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# ...and the signature on Razorpay's payment messages.
+RewriteCond %{HTTP:X-Razorpay-Signature} .
+RewriteRule .* - [E=HTTP_X_RAZORPAY_SIGNATURE:%{HTTP:X-Razorpay-Signature}]
+
 # Every page of the website: same index.html, with its own title, text and preview for Google and WhatsApp
 RewriteRule ^(sitemap\.xml|robots\.txt)?$ api/page.php [L]
 RewriteRule ^(properties|projects|blogs)/[^/]+/?$ api/page.php [L]

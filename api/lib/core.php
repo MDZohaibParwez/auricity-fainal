@@ -18,6 +18,8 @@ function config(): array {
     'db_user' => getenv('MYSQL_USER'), 'db_pass' => getenv('MYSQL_PASSWORD'),
     'admin_pin' => getenv('AURICITY_ADMIN_PIN'), 'gemini_api_key' => getenv('GEMINI_API_KEY'),
     'auth_secret' => getenv('AUTH_SECRET'), 'upload_dir' => getenv('UPLOAD_DIR'),
+    'razorpay_key_id' => getenv('RAZORPAY_KEY_ID'), 'razorpay_key_secret' => getenv('RAZORPAY_KEY_SECRET'),
+    'razorpay_webhook_secret' => getenv('RAZORPAY_WEBHOOK_SECRET'), 'razorpay_api_base' => getenv('RAZORPAY_API_BASE'), 'mcp_api_key' => getenv('AURICITY_MCP_KEY'),
   ];
   foreach ($env as $k => $v) if ($v !== false && $v !== '') $cfg[$k] = $v;
   return $cfg;

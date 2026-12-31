@@ -44,15 +44,16 @@ function mark_collection(string $key): void {
 /** @param array<int, array{id:string, value:mixed}> $records */
 function records_upsert(string $key, array $records): void {
   $pdo = db();
-  $pdo->beginTransaction();
+  $own = !$pdo->inTransaction();   // inside a payment the caller commits everything together
+  if ($own) $pdo->beginTransaction();
   try {
     mark_collection($key);
     $st = $pdo->prepare('INSERT INTO auricity_records (k, id, v, created_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)');
     $now = now_ms();
     foreach ($records as $r) $st->execute([$key, $r['id'], enc($r['value']), $now]);
-    $pdo->commit();
+    if ($own) $pdo->commit();
   } catch (Throwable $e) {
-    $pdo->rollBack();
+    if ($own) $pdo->rollBack();
     throw $e;
   }
 }
