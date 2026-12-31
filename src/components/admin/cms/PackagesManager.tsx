@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { authFetch } from '../../../utils/apiStore';
-import { formatRupees, validityText } from '../../../utils/packages';
+import { formatRupees, gstOn, validityText } from '../../../utils/packages';
+import { rupeeText } from '../../../utils/payments';
 
 const box = 'bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm';
 const input = 'mt-1 w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#1E4FA8] disabled:bg-slate-100 disabled:text-slate-500';
@@ -10,7 +11,7 @@ const small = 'inline-flex items-center justify-center gap-1.5 rounded-xl border
 
 type Group = 'owner' | 'broker' | 'builder';
 type Pkg = { id: string; name: string; price: number; days: number; hidden: boolean; tag: string; points: string[]; holders: number; canDelete: boolean } & Record<string, any>;
-type State = Record<Group, Pkg[]> & { paymentNote: string };
+type State = Record<Group, Pkg[]> & { paymentNote: string; gstRate: number | null };
 /** What is being typed. Numbers stay text until saving, so a field can be emptied while typing. */
 type Form = Record<string, any> & { name: string; price: string; count: string; unit: Unit; points: string };
 
@@ -93,7 +94,7 @@ export const PackagesManager: React.FC = () => {
     if (!free) next.price = form.price.trim();
     for (const [k] of [...LIMITS[group], ...SHOWN[group]]) next[k] = form[k];
     if (!old) {
-      if (!window.confirm(`Naya package "${next.name}" ${formatRupees(Number(next.price) || 0)}, ${validityText(days)} website par lagayein?`)) return;
+      if (!window.confirm(`Naya package "${next.name}" ${formatRupees(Number(next.price) || 0)} + GST, ${validityText(days)} website par lagayein?`)) return;
       if (await call('POST', '', { group, package: next })) { close(); showToast('Naya package lag gaya.', 'success'); }
       return;
     }
@@ -101,7 +102,7 @@ export const PackagesManager: React.FC = () => {
     const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => (Array.isArray(v) ? v.join('\n') !== old[k].join('\n') : String(v) !== String(old[k]))));
     if (!Object.keys(changed).length) return close();
     const big = [
-      'price' in changed && `Price: ${formatRupees(old.price)} se ${formatRupees(Number(changed.price) || 0)}`,
+      'price' in changed && `Price: ${formatRupees(old.price)} se ${formatRupees(Number(changed.price) || 0)} (GST alag)`,
       'days' in changed && `Validity: ${validityText(old.days)} se ${validityText(days)}`,
     ].filter(Boolean);
     if (big.length && !window.confirm(`${old.name}\n${big.join('\n')}\n\nWebsite par turant dikhega. Jinke paas ye package pehle se hai unki date nahi badlegi. Save karein?`)) return;
@@ -140,8 +141,9 @@ export const PackagesManager: React.FC = () => {
           <label className="block text-xs font-bold text-slate-700">Package ka naam
             <input value={form!.name} maxLength={40} required onChange={e => setForm({ ...form!, name: e.target.value })} className={input} />
           </label>
-          <label className="block text-xs font-bold text-slate-700">Price ₹ (GST ke saath)
+          <label className="block text-xs font-bold text-slate-700">Price ₹ (bina GST ke)
             <input value={form!.price} inputMode="numeric" maxLength={6} required disabled={free} onChange={e => setForm({ ...form!, price: e.target.value.replace(/[^\d]/g, '') })} className={input} />
+            {!free && state.gstRate && Number(form!.price) > 0 && <span className="mt-1 block text-[10px] font-medium text-slate-500">{state.gstRate}% GST jodkar customer {rupeeText(gstOn(Number(form!.price), state.gstRate).total)} dega.</span>}
             {free && <span className="mt-1 block text-[10px] font-medium text-slate-500">Free package hamesha free rehta hai, naye log isi se shuru karte hain.</span>}
           </label>
           <div>
@@ -205,7 +207,7 @@ export const PackagesManager: React.FC = () => {
             <div key={p.id} data-package={p.id} className={`rounded-2xl border p-4 ${p.hidden ? 'border-slate-200 bg-slate-50' : 'border-slate-200'}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-black text-slate-900">{p.name} • {formatRupees(p.price)} • {validityText(p.days)}
+                  <p className="text-sm font-black text-slate-900">{p.name} • {formatRupees(p.price)}{p.price > 0 && ' + GST'} • {validityText(p.days)}
                     {p.tag && <span className="ml-2 rounded-full bg-[#F2621E] px-2 py-0.5 text-[10px] text-white">{p.tag}</span>}
                     {p.hidden && <span className="ml-2 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">Band hai</span>}
                   </p>

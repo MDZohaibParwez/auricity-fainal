@@ -30,7 +30,9 @@ def broker(i):
     rec = {'id': i, 'personal': {'fullName': i, 'mobile': '98%08d' % (abs(hash(i)) % 10**8), 'email': i + '@x.in'}}
     req('PUT', '/store/' + BR, {'value': [{**rec, 'status': 'approved', 'password': 'Broker2026'}]}, AT)
     return req('POST', '/auth/broker/login', {'login': i + '@x.in', 'password': 'Broker2026'}).get('token')
-def order(tok, pk, price, base=LIVE, **k): return req('POST', '/payments/order', {'packageId': pk, 'price': price, 'customer': C, **k}, tok, base)
+def T(price, rate=18, same=True):   # GST on top, in rupees
+    b = price * 100; r = round(rate * 100); return (b + (2 * ((b * r + 10000) // 20000) if same else (b * r + 5000) // 10000)) / 100
+def order(tok, pk, price, base=LIVE, **k): return req('POST', '/payments/order', {'packageId': pk, 'price': price, 'total': T(price), 'customer': C, **k}, tok, base)
 def verify(tok, o, p, sig=None, base=LIVE): return req('POST', '/payments/verify', {'id': o['id'], 'razorpay_payment_id': p['payment']['id'], 'razorpay_order_id': o['checkout']['order_id'], 'razorpay_signature': sig or p['signature']}, tok, base)
 def pay(o, **k): return mock('/_pay', {'order_id': o['checkout']['order_id'], **k})
 
@@ -56,7 +58,11 @@ check('needs sign-in', order(None, 'broker_professional', 2999)['HTTP'] == 401)
 check('changed amount from the browser refused', order(B1, 'broker_professional', 1)['HTTP'] == 409)
 check('free / unknown package refused', order(B1, 'broker_free', 0)['HTTP'] == 400 and order(B1, 'broker_xyz', 5)['HTTP'] == 400)
 req('PUT', '/store/' + PR, {'value': [{'id': 'bp1', 'title': 'B1', 'images': ['/uploads/a.jpg']}]}, B1)
-o = order(B1, 'broker_professional', 2999); check('order made with the server price', o['HTTP'] == 200 and o['checkout']['amount'] == 299900, o)
+o = order(B1, 'broker_professional', 2999); check('order made with the server price', o['HTTP'] == 200 and o['checkout']['amount'] == 353882, o)
+check('GST rate on the public price list', req('GET', '/packages')['value']['gstRate'] == 18)
+r = req('POST', '/payments/order', {'packageId': 'broker_professional', 'price': 2999, 'customer': C}, B1)
+check('a page from before GST came on top is refused, with the new total', r['HTTP'] == 409 and r['total'] == 3538.82 and '18% GST' in r['error'] and '3,538.82' in r['error'], r)
+check('total without GST refused', req('POST', '/payments/order', {'packageId': 'broker_professional', 'price': 2999, 'total': 2999, 'customer': C}, B1)['HTTP'] == 409)
 check('no secret in the answer', KEYSEC not in json.dumps(o))
 o2 = order(B1, 'broker_professional', 2999); check('second click goes on with the same order', o2['checkout']['order_id'] == o['checkout']['order_id'])
 p = pay(o); r = verify(B1, o, p, 'f' * 64)
@@ -68,9 +74,9 @@ check('listings follow the package', days(items(PR)['bp1']['expiresAt']) == 180 
 fy = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=330); y = fy.year if fy.month > 3 else fy.year - 1; FY = '%02d-%02d' % (y % 100, (y + 1) % 100)
 check('first bill number', v['invoice']['number'] == f'AUR/{FY}/00001', v)
 a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]
-check('CGST 9% + SGST 9% inside 2999', a['tax'] == {'taxable': 254152, 'cgst': 22874, 'sgst': 22874, 'igst': 0}, a['tax'])
+check('CGST 9% + SGST 9% on top of 2999', a['tax'] == {'taxable': 299900, 'cgst': 26991, 'sgst': 26991, 'igst': 0} and a['amount'] == 3538.82, a['tax'])
 h = req('GET', v['invoice']['url'][4:])['text']
-check('bill has every field', all(t in h for t in ['TAX INVOICE', '27BPYPS4772R2ZA', 'Auricity Developers', 'Vinod A. Sonawane', 'Oasis Insignia', 'Ram Patil', 'CIDCO N-7', '998365', 'CGST 9%', 'SGST 9%', '₹2,541.52', '₹228.74', '₹2,999.00', '27-Maharashtra', 'Reverse charge', 'Broker Professional, 6 months (180 days)', p['payment']['id'], 'Two Thousand Nine Hundred Ninety Nine']), h[-1800:])
+check('bill has every field', all(t in h for t in ['TAX INVOICE', '27BPYPS4772R2ZA', 'Auricity Developers', 'Vinod A. Sonawane', 'Oasis Insignia', 'Ram Patil', 'CIDCO N-7', '998365', 'CGST 9%', 'SGST 9%', '₹2,999.00', '₹269.91', '₹3,538.82', '27-Maharashtra', 'Reverse charge', 'Broker Professional, 6 months (180 days)', p['payment']['id'], 'Three Thousand Five Hundred Thirty Eight and Eighty Two Paise']), h[-1800:])
 
 check('bill carries the logo inside the page and prints as A4', 'src="data:image/png;base64,iVBOR' in h and '@page{size:A4' in h and 'src="/' not in h)
 
@@ -109,7 +115,7 @@ check('and a new order is refused politely', order(broker('brk7'), 'broker_profe
 mock('/_down', {'down': False}); r = req('GET', '/payments/mine', tok=B6); check('finished on the next look', r['value'][0]['status'] == 'paid' and items(BR)['brk6']['package'] == 'broker_professional', r)
 p2 = pay(o); hook('payment.captured', p2['payment']); a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]
 check('second payment on one order: noted for refund, one bill', a['extraPayments'] == [p2['payment']['id']] and days(items(BR)['brk6']['packageExpiry']) == 180, a)
-hook('refund.processed', {**p['payment'], 'amount_refunded': 100000}); s1 = req('GET', '/payments/mine', tok=B6)['value'][0]; hook('refund.processed', {**p['payment'], 'amount_refunded': 299900}); s2 = req('GET', '/payments/mine', tok=B6)['value'][0]
+hook('refund.processed', {**p['payment'], 'amount_refunded': 100000}); s1 = req('GET', '/payments/mine', tok=B6)['value'][0]; hook('refund.processed', {**p['payment'], 'amount_refunded': 353882}); s2 = req('GET', '/payments/mine', tok=B6)['value'][0]
 check('refund made in Razorpay shows', s1['status'] == 'part_refunded' and s1['refunded'] == 1000 and s2['status'] == 'refunded', (s1, s2))
 
 # --- owner ----------------------------------------------------------------------------
@@ -129,11 +135,11 @@ check('listing deleted meanwhile: money billed, left to the admin', r['payment']
 
 # --- customer details, other state ----------------------------------------------------------
 req('PUT', '/store/' + PR, {'value': [{'id': 'op3', 'title': 'Flat 3', 'images': []}]}, U2)
-bad = lambda **k: req('POST', '/payments/order', {'packageId': 'owner_premium', 'price': 299, 'listingId': 'op3', 'customer': {**C, **k}}, U2)['HTTP']
+bad = lambda **k: req('POST', '/payments/order', {'packageId': 'owner_premium', 'price': 299, 'total': 352.82, 'listingId': 'op3', 'customer': {**C, **k}}, U2)['HTTP']
 check('bill details are checked', [bad(name=''), bad(phone='123'), bad(email='x'), bad(address=''), bad(state='99'), bad(gstin='29ABCDE1234F1Z5')] == [400] * 6)
-o = req('POST', '/payments/order', {'packageId': 'owner_premium', 'price': 299, 'listingId': 'op3', 'customer': {**C, 'name': '<script>alert(1)</script>', 'company': 'A & B', 'gstin': '29AAGCB7383J1Z4', 'state': '27'}}, U2)
+o = req('POST', '/payments/order', {'packageId': 'owner_premium', 'price': 299, 'total': 352.82, 'listingId': 'op3', 'customer': {**C, 'name': '<script>alert(1)</script>', 'company': 'A & B', 'gstin': '29AAGCB7383J1Z4', 'state': '27'}}, U2)
 r = verify(U2, o, pay(o)); a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]; h = req('GET', r['payment']['invoice']['url'][4:])['text']
-check('other state (from the GSTIN): IGST 18%', a['tax'] == {'taxable': 25339, 'cgst': 0, 'sgst': 0, 'igst': 4561} and 'IGST 18%' in h and '29-Karnataka' in h and 'CGST' not in h, a['tax'])
+check('other state (from the GSTIN): IGST 18%', a['tax'] == {'taxable': 29900, 'cgst': 0, 'sgst': 0, 'igst': 5382} and 'IGST 18%' in h and '29-Karnataka' in h and 'CGST' not in h, a['tax'])
 check('customer text is escaped on the bill', '<script>' not in h and '&lt;script&gt;' in h and 'A &amp; B' in h)
 check('bill link cannot be guessed', req('GET', '/payments/invoice/' + 'a' * 32)['HTTP'] == 404 and re.search(r'/invoice/[0-9a-f]{32}$', r['payment']['invoice']['url']))
 check('own payments only', len(req('GET', '/payments/mine', tok=U2)['value']) == 1 and req('GET', '/payments/mine')['value'] == [])
@@ -192,10 +198,10 @@ B10 = broker('brk10'); oo = order(B10, 'broker_professional', 2999)   # window o
 r = put({'id': 'broker_professional', 'price': 3499, 'days': 365})
 check('new price and validity on the public list, the rest untouched', r['HTTP'] == 200 and (pub()['broker_professional']['price'], pub()['broker_professional']['days'], pub()['broker_professional']['listings']) == (3499, 365, 10) and {k: v for k, v in pub().items() if k != 'broker_professional'} == {k: v for k, v in before.items() if k != 'broker_professional'}, r)
 check('who has it keeps the date', items(BR)['brk9']['packageExpiry'] == old and days(old) == 180)
-r = verify(B10, oo, pay(oo)); check('paid at the old price just before: gets what was shown', r['payment']['amount'] == 2999 and days(items(BR)['brk10']['packageExpiry']) == 180, r)
+r = verify(B10, oo, pay(oo)); check('paid at the old price just before: gets what was shown', r['payment']['amount'] == 3538.82 and days(items(BR)['brk10']['packageExpiry']) == 180, r)
 B11 = broker('brk11'); check('old price or old validity in the browser refused', order(B11, 'broker_professional', 2999)['HTTP'] == 409 and '1 year' in order(B11, 'broker_professional', 3499, days=180).get('error', ''))
 o = order(B11, 'broker_professional', 3499, days=365); r = verify(B11, o, pay(o)); h = req('GET', r['payment']['invoice']['url'][4:])['text']
-check('checkout and GST bill use the new price and validity', o['checkout']['amount'] == 349900 and days(items(BR)['brk11']['packageExpiry']) == 365 and '₹3,499.00' in h and 'Broker Professional, 1 year (365 days)' in h, r)
+check('checkout and GST bill use the new price and validity', o['checkout']['amount'] == 412882 and days(items(BR)['brk11']['packageExpiry']) == 365 and '₹3,499.00' in h and '₹4,128.82' in h and 'Broker Professional, 1 year (365 days)' in h, r)
 
 # a completely new package, all the way through
 r = req('POST', '/packages', {'group': 'broker', 'package': {'name': 'Gold <b>', 'price': '4499', 'days': 270, 'listings': 15, 'images': 12, 'featured': 3, 'video': True, 'profile': 'Gold profile', 'tag': 'Best value', 'points': ['Priority support', ' ', 'Photo shoot'], 'evil': 1} }, AT)
@@ -261,6 +267,15 @@ aid = next((x['activity_id'] for x in json.loads(log) if x['tool'] == 'create_pa
 check('connector: undo cannot remove a package somebody has', aid and "can't be undone" in tool('undo_change', {'activity_id': aid, 'confirm': True}) and D in adm(), log[:600])
 check('connector: wrong price refused', 'Price' in tool('update_package', {'package_id': D, 'changes': {'price': -1}}) and pub()[D]['price'] == 8999)
 check('connector: package choices are the current ones', D in raw(f'{LIVE}/api/mcp/{MCP}', 'POST', json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}).encode(), {'content-type': 'application/json'})[1].decode())
+h = req('GET', '/payments/sample-invoice', tok=AT)['text']; sp = [x for x in req('GET', '/packages')['value']['broker'] if x['price'] > 0][0]['price']
+check('sample bill: listed price is the taxable value', re.search(r'Taxable value</td><td>₹%s\.00<' % format(sp, ','), h) is not None, sp)
+# The tax rate changes while a payment window is open: the bill keeps what was charged.
+Bx = broker('brkx'); o = order(Bx, 'broker_enterprise', 5999); p = pay(o); req('PUT', '/payments/settings', {'gstRate': 5}, AT)
+r = verify(Bx, o, p); a = {x['id']: x for x in req('GET', '/payments', tok=AT)['value']}[o['id']]; h = req('GET', r['payment']['invoice']['url'][4:])['text']
+check('rate changed meanwhile: bill as charged', a['tax'] == {'taxable': 599900, 'cgst': 53991, 'sgst': 53991, 'igst': 0} and 'CGST 9%' in h and '₹7,078.82' in h, a['tax'])
+By = broker('brky'); b = lambda st, tot: req('POST', '/payments/order', {'packageId': 'broker_enterprise', 'price': 5999, 'total': tot, 'customer': {**C, 'state': st}}, By)
+check('5%: half paise are rounded, both states add up', b('27', T(5999, 5))['checkout']['amount'] == 599900 + 2 * 14998 and b('29', T(5999, 5, False))['checkout']['amount'] == 599900 + 29995 and b('29', T(5999, 5))['HTTP'] == 409)
+req('PUT', '/payments/settings', {'gstRate': 18}, AT)
 check('sample bill for the admin', 'SAMPLE' in req('GET', '/payments/sample-invoice', tok=AT)['text'] and req('GET', '/payments/sample-invoice')['HTTP'] == 403)
 o = order(B8, 'broker_enterprise', 5999); p = pay(o); req('PUT', '/payments/settings', {'enabled': False}, AT)
 check('switched off: no new orders', order(B4, 'broker_professional', 2999)['HTTP'] == 403 and req('GET', '/packages')['value']['paymentsEnabled'] is False)

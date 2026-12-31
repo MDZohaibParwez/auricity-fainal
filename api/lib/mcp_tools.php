@@ -271,18 +271,18 @@ function mcp_tools(): array {
       'description' => 'Owner, broker and builder packages with price, validity and limits (photos, listings, featured …), plus whether online payment is on. While it is off, packages are given by the admin.',
       'schema' => schema([]), 'run' => 'tool_list_packages'],
     'update_package' => ['title' => 'Change a package\'s price or limits',
-      'description' => 'Change one package (e.g. Broker Professional price, Owner Free photos). Only send what changes. {"hidden": true} takes it off sale; people who have it keep it. New prices and limits apply to new buyers. Can also change the "online payment abhi available nahi" note.',
+      'description' => 'Change one package (e.g. Broker Professional price, Owner Free photos). Only send what changes. {"hidden": true} takes it off sale; people who have it keep it. Prices are without GST. New prices and limits apply to new buyers. Can also change the "online payment abhi available nahi" note.',
       'schema' => schema([
         'package_id' => s_str('e.g. owner_premium, broker_professional, builder_gold (see list_packages)'),
         'changes' => s_obj('Fields to change, e.g. {"price": 3499, "listings": 12}. Fields: price, days, images, listings, featured, projects, homepageBannerDays, socialPostsPerMonth, video, premiumBadge, name, tag (small label), points (list of extra lines on the price page), hidden …'),
         'payment_note' => s_str('Text shown on paid packages while online payment is off'),
       ]), 'run' => 'tool_update_package'],
     'create_package' => ['title' => 'Add a new package',
-      'description' => 'Add a package for owners, brokers or builders to the price page. Ask the owner for name, price (rupees, GST included) and validity first. Everything else can be left out: it starts like the Free package.',
+      'description' => 'Add a package for owners, brokers or builders to the price page. Ask the owner for name, price (rupees, without GST: GST is added on top) and validity first. Everything else can be left out: it starts like the Free package.',
       'schema' => schema([
         'group' => s_str('Who it is for', ['enum' => PACKAGE_GROUPS]),
         'name' => s_str('Name, e.g. "Gold"'),
-        'price' => s_int('Price in rupees, GST included'),
+        'price' => s_int('Price in rupees without GST (GST is added on top at checkout)'),
         'days' => s_int('Validity in days (6 months = 180, 1 year = 365)'),
         'limits' => s_obj('Other fields as in update_package, e.g. {"listings": 15, "images": 12, "video": true, "points": ["Priority support"]}'),
       ], ['group', 'name', 'price', 'days']), 'run' => 'tool_create_package'],
@@ -295,7 +295,7 @@ function mcp_tools(): array {
       ], ['broker_id', 'package']), 'run' => 'tool_set_broker_package'],
 
     'list_payments' => ['title' => 'Online payments and GST bills', 'readOnly' => true,
-      'description' => 'Package payments made on the website (Razorpay): who paid, package, amount, status, GST bill number and bill link, refunds, and anything that needs the owner (e.g. a builder payment that must be linked to a project). Read only: money, refunds and payment settings are handled in the admin panel and in Razorpay.',
+      'description' => 'Package payments made on the website (Razorpay): who paid, package, amount (with GST), status, GST bill number and bill link, refunds, and anything that needs the owner (e.g. a builder payment that must be linked to a project). Read only: money, refunds and payment settings are handled in the admin panel and in Razorpay.',
       'schema' => schema(['search' => s_str('Name, phone, package, bill number …'), 'status' => s_str('Filter', ['enum' => ['paid', 'refunded', 'part_refunded', 'review', 'created']]), 'limit' => s_int('Default 25, max 100'), 'offset' => s_int('Skip')]), 'run' => 'tool_list_payments'],
 
     // Everything else
@@ -1182,6 +1182,7 @@ function tool_list_packages(object $a) {
     'owner' => 'Per listing. New owner listings start on owner_free; validity starts when the admin approves. Give Premium with update_property listing_package=owner_premium.',
     'broker' => 'Per broker account. Limits: active listings, photos per property, featured listings. Give a package with set_broker_package.',
     'builder' => 'Per project (admin adds projects). Set with update_project builder_package; the project hides after its date.',
+    'price' => 'Prices are without GST. ' . (($g = pay_gst_rate()) ? "$g% GST is added on top at checkout." : 'GST is added on top at checkout.'),
     'payments' => pay_admin_state()['on'] ? 'Online payment is on (' . pay_mode() . ' mode). See list_payments.' : 'Online payment is off: paid plans show "' . $all['paymentNote'] . '"',
   ]];
 }

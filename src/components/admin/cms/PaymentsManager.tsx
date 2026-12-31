@@ -114,7 +114,7 @@ export const PaymentsManager: React.FC = () => {
           </div>
         )}
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mila paisa (refund hata kar)</p><p className="mt-1 text-xl font-black text-slate-900 flex items-center"><IndianRupee className="h-5 w-5" />{rupeeText(state.received).slice(1)}</p></div>
+          <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mila paisa (GST ke saath, refund hata kar)</p><p className="mt-1 text-xl font-black text-slate-900 flex items-center"><IndianRupee className="h-5 w-5" />{rupeeText(state.received).slice(1)}</p></div>
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-4"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payments</p><p className="mt-1 text-xl font-black text-slate-900">{state.count}</p></div>
         </div>
       </div>
@@ -139,7 +139,7 @@ export const PaymentsManager: React.FC = () => {
                 <div key={p.id} className="rounded-2xl border border-slate-200 p-4 space-y-2">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <p className="text-sm font-black text-slate-900">{p.customer.company || p.customer.name} • {rupeeText(p.amount)}{p.test && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">TEST</span>}</p>
+                      <p className="text-sm font-black text-slate-900">{p.customer.company || p.customer.name} • {rupeeText(p.amount)}{p.tax && <span className="font-medium text-slate-500"> ({rupeeText(p.tax.taxable / 100)} + {rupeeText((p.tax.cgst + p.tax.sgst + p.tax.igst) / 100)} GST)</span>}{p.test && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-800">TEST</span>}</p>
                       <p className="text-xs text-slate-500"><span className="capitalize">{p.group}</span> {p.packageName}{p.for ? ` • ${p.for}` : ''} • {dayText(p.paidAt || p.createdAt)}{act?.until ? ` • ${dayText(act.until)} tak` : ''}</p>
                       <p className="text-xs text-slate-500">{p.customer.phone} • {p.customer.email}{p.customer.gstin ? ` • GSTIN ${p.customer.gstin}` : ''}</p>
                       {p.paymentId && <p className="text-[11px] text-slate-400 break-all">{p.paymentId}{p.method ? ` • ${p.method}` : ''}{p.refunded > 0 ? ` • refund ${rupeeText(p.refunded)}` : ''}</p>}
@@ -180,7 +180,7 @@ export const PaymentsManager: React.FC = () => {
         <h3 className="text-lg font-black text-slate-900">GST bill ki settings</h3>
         <p className="text-xs text-slate-500 mt-1">GST rate aur SAC code apne CA se pooch kar bharein. Badlav sirf naye bills par lagta hai, purane bill waise hi rehte hain.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {f('gstRate', 'GST rate (%)', 'Package ka price GST ke saath hi hai, bill mein tax isi mein se alag dikhta hai.')}
+          {f('gstRate', 'GST rate (%)', 'Ye GST har package ke price ke upar judta hai. Badalne par customer ka total turant badal jata hai.')}
           {f('sac', 'SAC code', '6 digit, 99 se shuru')}
           {f('businessName', 'Business ka naam')}
           {f('proprietor', 'Proprietor ka naam')}

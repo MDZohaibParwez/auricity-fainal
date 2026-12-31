@@ -20,6 +20,8 @@ export interface PackageList {
   paymentsEnabled: boolean;
   paymentTest?: boolean;
   paymentNote: string;
+  /** GST that comes on top of every price (null until the admin has filled it in). */
+  gstRate?: number | null;
   owner: OwnerPackage[];
   broker: BrokerPackage[];
   builder: BuilderPackage[];
@@ -98,6 +100,14 @@ export function brokerPackageId(account: { package?: string; packageExpiry?: str
 }
 
 export const formatRupees = (n: number) => (n > 0 ? `₹${n.toLocaleString('en-IN')}` : '₹0');
+
+/** GST on top of a package price, in rupees. The same sums as gst_add() in api/lib/payments.php, in whole paise. */
+export function gstOn(price: number, rate: number, sameState = true) {
+  const base = Math.round(price * 100), r = Math.round(rate * 100);
+  const half = Math.floor((base * r + 10000) / 20000), whole = Math.floor((base * r + 5000) / 10000);
+  const tax = sameState ? 2 * half : whole;
+  return { cgst: sameState ? half / 100 : 0, sgst: sameState ? half / 100 : 0, igst: sameState ? 0 : whole / 100, tax: tax / 100, total: (base + tax) / 100 };
+}
 
 export function validityText(days: number): string {
   if (days >= 365 && days % 365 === 0) return days === 365 ? '1 year' : `${days / 365} years`;

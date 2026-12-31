@@ -39,7 +39,13 @@ ke price se alag ho jati hai aur payment jaanch ke liye ruk jata hai.
   The bill is made in the same database transaction as the payment, so there is
   no paid payment without a bill. Numbers run without gaps per financial year
   (`AUR/26-27/00001`). Bills are never changed later; new settings apply to new
-  bills only. Same state: CGST + SGST, another state: IGST. Prices include GST.
+  bills only. Same state: CGST + SGST, another state: IGST.
+- **GST comes on top of the package price** (client's word, 31 Dec 2026): ₹2,999 is
+  the taxable value, + 18% = ₹3,538.82 to pay. The server works out the tax when
+  the order is made (`gst_add`) and the bill shows exactly that. `gstOn` in
+  `src/utils/packages.ts` does the same sums for the page; the order is refused
+  if the total the customer saw is not the server's. Orders made before that day
+  had the GST inside the price and keep it (`gst_split`).
 - Broker: package on the account. Owner: package on the chosen listing (days
   start when it is approved). Builder: admin links the project to the payment.
 - Renewing adds days after the current end date. Upgrading starts at once.

@@ -25,7 +25,8 @@ export interface CheckoutOptions {
   projects: { id: string; name: string; package: string; until: string }[];
   customer: BillingDetails | null;
 }
-export interface OrderInput { packageId: string; price: number; days?: number; customer: BillingDetails; listingId?: string; projectName?: string; renew?: boolean }
+/** `total` = what the customer saw as the amount to pay, GST included. */
+export interface OrderInput { packageId: string; price: number; total: number; days?: number; customer: BillingDetails; listingId?: string; projectName?: string; renew?: boolean }
 
 export async function getJson<T>(url: string): Promise<T | null> {
   try { const r = await authFetch(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; }
@@ -94,6 +95,7 @@ export async function payForPackage(input: OrderInput, onConfirming: () => void)
   return { ok: false, waiting: true, error: 'Payment ki confirmation aane mein time lag raha hai. Dobara payment na karein, confirm hote hi package aur bill apne aap aa jayega.' };
 }
 
+/** ₹2,999 or ₹3,538.82 */
 export const rupeeText = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 export const dayText = (v?: string | number | null) => (v ? new Date(v).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
 export const paymentLabel: Record<Payment['status'], string> = { created: 'Confirm ho raha hai', paid: 'Paid', part_refunded: 'Kuch refund hua', refunded: 'Refunded', review: 'Check ho raha hai' };

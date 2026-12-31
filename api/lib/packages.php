@@ -388,7 +388,7 @@ function packages_admin_state(): array {
   [$now, $ever] = packages_usage();
   $out = [];
   foreach (PACKAGE_GROUPS as $g) $out[$g] = array_map(fn($p) => $p + ['holders' => $now[$p['id']] ?? 0, 'canDelete' => package_is_custom($p['id']) && empty($ever[$p['id']])], packages_all()[$g]);
-  return $out + ['paymentNote' => packages_all()['paymentNote']];
+  return $out + ['paymentNote' => packages_all()['paymentNote'], 'gstRate' => pay_gst_rate()];
 }
 
 /** Admin only: GET /packages/admin, PUT /packages {changes, order, paymentNote}, POST /packages {group, package}, DELETE /packages/{id} */
@@ -452,5 +452,5 @@ function route_packages(): void {
     $mine['owner'] = array_values(array_filter($all['owner'], fn($x) => isset($ids[$x['id']])));
   }
   if (!$p['admin']) foreach (PACKAGE_GROUPS as $g) $all[$g] = array_values(array_filter($all[$g], fn($x) => !$x['hidden']));
-  respond(200, ['value' => ['paymentsEnabled' => $open, 'paymentTest' => $open && pay_mode() !== 'live', 'badge' => $badge, 'mine' => (object)$mine] + $all]);
+  respond(200, ['value' => ['paymentsEnabled' => $open, 'paymentTest' => $open && pay_mode() !== 'live', 'gstRate' => pay_gst_rate(), 'badge' => $badge, 'mine' => (object)$mine] + $all]);
 }
